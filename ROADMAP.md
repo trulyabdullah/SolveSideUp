@@ -1,0 +1,107 @@
+# SolveSideUp · 14 build days
+
+**Current checkpoint** · Day 1, the Yesterday rule. [Start the lesson](DAY-01.md) · [How the app works](README.md)
+
+Budget 4–5 focused hours per day, or 56–70 hours in two weeks. Aim for a usable private tracker by Day 7 and a small social release by Day 14. The full PDF is ambitious in that window. Items marked **Stretch** stay on this checklist if time runs short. Prioritize privacy, reliable saves and recovery before adding features.
+
+**How we pair** · You install packages, create the app files, write features and tests, and explain decisions. I teach the concepts and tradeoffs first, give you examples and checks, then review your changes and help debug. Start with 20 minutes of prediction, spend two 90-minute blocks building, then use 40–100 minutes for testing, review and notes. Batch questions around a working example or a blocker.
+
+Change `[ ]` to `[x]` as each check passes. Finish each day by recording one decision, the file you changed, the proof and the next step at the bottom. Resume at the first unfinished core task.
+
+## Week 1 · Personal tracker
+
+### Day 1 · A solve in memory · Phase 01
+
+- [x] Review the 10-page plan and check local Node, npm and Git.
+- [x] Decide the earliest allowed day. A solve cannot predate signup.
+- [ ] Write `canLogYesterday` and add your own leap-day test. Pass all six cases.
+- [ ] Set up Vite, React and strict TypeScript. Build URL, title, Today / Yesterday and Mark solved controls yourself.
+- [ ] Log a May 31 solve on June 1. Show one library entry due June 1. Explain which state changes and what a refresh loses.
+
+### Day 2 · Make the library useful · Phase 01
+
+- [ ] Learn controlled inputs and derived state. Add a heading, private tags, difficulty, confidence, optional language and a To solve bookmark action.
+- [ ] Add search and filters for platform, topic, difficulty and confidence. Render both views from one collection. Sketch the narrow layout first.
+- [ ] Add Vitest for pure functions and React Testing Library for the form. Prove that a bookmark schedules nothing until solved and filtering never deletes an entry.
+
+### Day 3 · Sign in and protect a row · Phase 02
+
+- [ ] Trace the OAuth redirects in [the architecture notes](README.md). Configure GitHub and Supabase Auth. Handle loading, signed out, signed in and sign out. Save the account time zone and derive the signup date from the trusted account timestamp.
+- [ ] Write a versioned migration for the private account settings. Set minimum grants and owner-only row policies. Start a new account with an empty library.
+- [ ] Use two accounts and a signed-out browser. Prove B cannot read or change A’s settings through the API. Explain why hiding a button is insufficient.
+
+### Day 4 · Save exactly once · Phase 02
+
+- [ ] Sketch one shared problem and two private entries. Write migrations for problems, entries, events, plans and schedules. Apply ownership policies and uniqueness constraints.
+- [ ] Implement one transactional save function. Validate the day and URL on the backend. Reuse the request ID on retry. Show saving, saved and retry states while retaining failed input.
+- [ ] Trace an ID from submit through the Network panel, database and reload. Double-submit and retry. Verify one first solve and one schedule per entry, including when B independently saves the same problem.
+
+### Day 5 · Reviews due today · Phase 03
+
+- [ ] Test the 1, 3, 7, 14 day gaps. Advance from the actual review day, repeat the last gap and show each overdue item once with its lateness.
+- [ ] Write Need help with an optional retry date. Keep the stage, record the attempt and guard changes with a saved version. Rescheduling alone earns no credit.
+- [ ] Reproduce June 1 solve → June 2 success → June 5 need help → June 6 success → June 13 due. Submit the same stage in two tabs and prove it advances once.
+
+### Day 6 · Calendar and control · Phase 03
+
+- [ ] Show credited attempts separately from current due dates. Pause, resume, restart and archive without erasing history.
+- [ ] Test month end, leap day, daylight saving and a time-zone change. Explain why travel cannot rewrite last week’s streak.
+- [ ] **Stretch** · Edit positive integer gaps, preview dates and choose which entries adopt a new plan version, stage and date.
+
+### Day 7 · Release the tracker · Phases 04 and 08
+
+- [ ] Recognize both Codeforces URL forms for 4/A. Suggest editable titles for readable slugs, recognize CodeChef codes and preserve meaningful unknown URL parameters. Allow manual titles immediately.
+- [ ] Build and deploy to Cloudflare Pages within free quotas. Configure redirects and test sign-in, a hard refresh, a failed save and keyboard use on a narrow screen.
+- [ ] **Personal demo** · Log yesterday, find the review in Today, choose Need help, move the retry, reload and point to the attempt on the calendar. Repeat with an unfamiliar site and no metadata.
+
+## Week 2 · Sharing and proof
+
+### Day 8 · Metadata and catch-up · Phase 04
+
+- [ ] Protect personal edits when a suggested title arrives late. Test duplicate URLs, missing ratings and an unavailable catalog. Fix any incomplete personal demo first.
+- [ ] **Stretch** · Write the separate TypeScript Codeforces catalog importer. Cache source, title, topics, rating and fetch time. Verify a failed refresh leaves existing data usable. Keep other sites on manual or slug-based input.
+
+### Day 9 · Public lists · Phase 05
+
+- [ ] Add React Router routes, stable account IDs, unique handles, display names and up to three validated profile links. Enforce the cap on the backend.
+- [ ] Create ordered lists with titles, descriptions and a publish switch. Separate profile, list, activity and ranking visibility. Keep all sharing opt-in.
+- [ ] Inspect a visitor’s response. Verify private tags and confidence never arrive. Unpublish, reload the direct URL and verify access disappears. Explain why two lists still need one schedule.
+
+### Day 10 · Following · Phase 05
+
+- [ ] Implement one-way follow and unfollow. Reject self-follows and duplicates. Keep private profiles out of discovery.
+- [ ] Show followed accounts’ shared solves and published lists newest first. Paginate and recheck visibility on each read.
+- [ ] Follow A as B, unpublish as A and verify B’s feed and the signed-out page both lose access while the owners retain their entries.
+
+### Day 11 · Weekly board · Phase 06
+
+- [ ] Write the scoring function before the SQL. Use source Easy / Medium / Hard / Unrated points of 1 / 2 / 3 / 1. Treat unmapped ratings as unrated. Award once per account and canonical problem, with rule version.
+- [ ] Group credited local days Monday–Sunday. Switch the default week Monday at 00:00 UTC. Label scores self-reported. Opt in independently, paginate, share ranks on ties and order ties by username.
+- [ ] Test a 5–5 tie, Sunday logged Monday, duplicate URLs, a review, archive and re-add, a personal difficulty edit and opt-out. Explain which can change the board.
+
+### Day 12 · Streaks and badges · Phase 07
+
+- [ ] Compute current and longest streaks from distinct credited days. Count completed due attempts including Need help. Keep yesterday’s streak alive through today.
+- [ ] Separate badge definitions from permanent awards. Write the 10-day badge and display switch. Replay nine days, three reviews on day ten and a missed day twice. Verify one award survives.
+- [ ] **Stretch** · Add 100 days, 50 distinct solves and 20 catalog topics. Allow old events to qualify.
+
+### Day 13 · Insights and regression tests · Phases 07 and 08
+
+- [ ] Use Playwright with isolated sessions for A, B and a visitor. Recheck retries, private writes, opt-out, unpublishing and public fields. Fix any leaks before release.
+- [ ] **Stretch** · Show topic recall ratios with a five-review minimum for ranking, top languages with ties, and weekly comparisons only for shared metrics. Keep free-form tags private.
+
+### Day 14 · Release and explain · Phase 08
+
+- [ ] Run type checks, tests and a production build. Apply migrations in order. Document backup restoration and backend downtime behavior. Check hosting quotas.
+- [ ] Test direct profile and list URLs after refresh, keyboard navigation, focus, loading and errors on the deployed app. Repeat the personal demo.
+- [ ] **Social demo** · Publish, follow from B, inspect as a visitor, explain a score and show an earned badge. Unpublish and prove access is gone. Walk through one request from click to SQL and back without notes.
+
+## After the roadmap
+
+- [ ] Revisit paid profile links, a five-list free allowance and a geometric animated badge with reduced-motion support. Decide what happens to existing lists on downgrade. Enforce any future limits on the backend. No billing work during these two weeks.
+
+## Session log
+
+| Day | Decision and reason | File I changed | Evidence | Next step |
+| --- | --- | --- | --- | --- |
+| 1 | Reject dates before signup to keep practice history bounded | — | Predicted June 1 signup correctly | Write the Yesterday rule |
