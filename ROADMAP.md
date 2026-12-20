@@ -1,6 +1,6 @@
 # SolveSideUp · 14 build days
 
-**Current checkpoint** · Day 1, [block 2 of the lesson](DAY-01.md). Set up React and Vite and render “Log a solve”. [How the app works](README.md)
+**Current checkpoint** · Day 1, [explain the first solve](DAY-01.md). The in-memory demo passes. Trace one submission, then start Day 2 with a To solve bookmark. [How the app works](README.md)
 
 Budget 4–5 focused hours per day, or 56–70 hours in two weeks. Aim for a usable private tracker by Day 7 and a small social release by Day 14. The full PDF is ambitious in that window. Items marked **Stretch** stay on this checklist if time runs short. Prioritize privacy, reliable saves and recovery before adding features.
 
@@ -16,9 +16,13 @@ Change `[ ]` to `[x]` as each check passes. Finish each day by recording one dec
 - [x] Decide the earliest allowed day. A solve cannot predate signup.
 - [x] Write `canLogYesterday` and pass the five starting cases.
 - [x] Use a real leap day in the sixth case and rerun all six checks.
-- [ ] Set up Vite, React and strict TypeScript. Render “Log a solve” and pass the production build.
-- [ ] Build URL, title, Today / Yesterday and Mark solved controls yourself.
-- [ ] Log a May 31 solve on June 1. Show one library entry due June 1. Explain which state changes and what a refresh loses.
+- [x] Install React, Vite and TypeScript. Configure the npm scripts and run the six tests through npm.
+- [x] Configure strict TypeScript and Vite. Render the SolveSideUp heading and tagline and pass the production build.
+- [x] Control the URL and title inputs from state and verify the live preview.
+- [x] Add Today / Yesterday and disable Yesterday for a new account.
+- [x] Submit a valid entry with Mark solved or Enter. Keep the form filled on errors.
+- [x] Log a May 31 solve on June 1. Verify it appears in Today. Log a June 1 solve and verify two library entries and one due review.
+- [ ] Explain which component owns the draft, why one entry can appear in two views and what a refresh loses.
 
 ### Day 2 · Make the library useful · Phase 01
 
@@ -107,3 +111,7 @@ Change `[ ]` to `[x]` as each check passes. Finish each day by recording one dec
 | Day | Decision and reason | File I changed | Evidence | Next step |
 | --- | --- | --- | --- | --- |
 | 1 | Compare valid local dates to prevent logging before signup | `src/domain/practiceDay.ts`, `checks/yesterday.mjs` | All six checks passed, including February 29 to March 1, 2024. | Set up Vite and render the first React component |
+| 1 | Check types before Vite bundles the app | `package.json`, `package-lock.json` | Installed packages match the lockfile. All six npm tests passed and the date rule passed a standalone strict type check. | Create the configuration files and mount App |
+| 1 | Mount React once in `main.tsx` and define the UI in `App.tsx` | `index.html`, `src/main.tsx`, `src/App.tsx`, `src/styles.css`, `tsconfig.json`, `vite.config.ts` | Six tests passed. The production build succeeded. The browser showed the heading and tagline with no console errors or warnings. | Build the solve form |
+| 1 | Start both text fields with empty strings and derive the preview from them | `src/LogSolveForm.tsx`, `src/App.tsx` | Production build and six date tests passed. Browser verified live edits, clearing both fields and invalid URL detection. | Add the day selector and submit the first solve |
+| 1 | Base the first review on the selected practice day. Filter one library to render Today. | `src/LogSolveForm.tsx`, `src/App.tsx`, `src/domain/practiceDay.ts`, `src/styles.css`, `checks/yesterday.mjs` | Nine tests and production build passed. Verified signup eligibility with both dates and the two-solve demo, validation, keyboard controls and refresh in the browser. | Explain the data flow and design the bookmark state |

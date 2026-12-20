@@ -1,0 +1,83 @@
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+	font-family: system-ui, sans-serif;
+	line-height: 1.5;
+	color: #19322f;
+	background: #fffdf8;
+	accent-color: #00675d;
+}
+
+main {
+	max-width: 38rem;
+	margin: 2rem auto;
+	padding-inline: 1rem;
+	overflow-wrap: anywhere;
+}
+
+form,
+main > section {
+	border-top: 1px solid #c8d8d2;
+	margin-top: 1.5rem;
+}
+
+input,
+button {
+	font: inherit;
+}
+
+input:not([type="radio"]) {
+	display: block;
+	width: 100%;
+	margin-top: 0.25rem;
+	padding: 0.5rem;
+	border: 1px solid #67827a;
+	border-radius: 0.3rem;
+}
+
+fieldset {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+fieldset label {
+	display: inline-block;
+	padding: 0.5rem 1rem 0.5rem 0;
+}
+
+input[type="radio"] {
+	margin: 0 0.4rem 0 0;
+}
+
+button {
+	margin-top: 0.75rem;
+	background: #00675d;
+	color: white;
+	padding: 0.6rem 1.2rem;
+	border: 0;
+	border-radius: 0.3rem;
+	cursor: pointer;
+}
+
+:focus-visible {
+	outline: 3px solid #ab5900;
+	outline-offset: 3px;
+}
+
+[role="alert"] {
+	color: #a32215;
+}
+
+a {
+	color: #00675d;
+}
+
+li + li {
+	margin-top: 0.75rem;
+}

@@ -2,7 +2,6 @@
     "name": "solvesideup",
     "version": "1.0.0",
     "description": "Keep a private practice history across coding sites, see what needs review today and choose what to share. Solve on the original site. Log the result here on trust.",
-    "main": "index.js",
     "scripts": {
         "dev": "vite",
         "build": "tsc --noEmit && vite build",

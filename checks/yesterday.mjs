@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { canLogYesterday } from "../src/domain/practiceDay.ts";
+import { canLogYesterday, shiftDay } from "../src/domain/practiceDay.ts";
 
 // Each row is [description, signup day, today, expected result].
 const cases = [
@@ -17,3 +17,15 @@ for (const [description, signupDay, today, expected] of cases) {
 		assert.equal(canLogYesterday(signupDay, today), expected);
 	});
 }
+
+test("Yesterday can be the last day of the previous month", () => {
+	assert.equal(shiftDay("2026-06-01", -1), "2026-05-31");
+});
+
+test("a May 31 solve is due June 1", () => {
+	assert.equal(shiftDay("2026-05-31", 1), "2026-06-01");
+});
+
+test("February 28 advances to leap day in 2024", () => {
+	assert.equal(shiftDay("2024-02-28", 1), "2024-02-29");
+});

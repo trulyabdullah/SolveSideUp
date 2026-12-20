@@ -80,7 +80,7 @@ Create these files yourself. Work from the outside in.
 | `tsconfig.json` | Set `compilerOptions` to the options below. Include `src` so the compiler checks our code. |
 | `vite.config.ts` | Import `defineConfig` from `vite` and default-import `react` from `@vitejs/plugin-react`. Default-export `defineConfig({ plugins: [react()] })`. |
 | `index.html` | Write a document with language, UTF-8, viewport and title SolveSideUp. In the body, add a div with ID `root` and a module script pointing to `/src/main.tsx`. |
-| `src/App.tsx` | Default-export a component named `App`. First render a `main` with the heading “Log a solve”. |
+| `src/App.tsx` | Default-export a component named `App`. First render a `main` with the heading “SolveSideUp” and the tagline “Track. Revise. Improve.” |
 | `src/main.tsx` | Import `createRoot` from `react-dom/client` and `App` from `./App`. Find the div by ID. Throw if missing so TypeScript knows it exists afterwards. Call `createRoot(element).render(<App />)` using your variable name. |
 | `src/styles.css` | Import this file from `main.tsx`. Start with a readable system font, visible focus and a single column that fits a phone. |
 
@@ -115,10 +115,13 @@ const [title, setTitle] = useState('')
 </label>
 ```
 
-1. Import `useState` from `react`. Create `src/LogSolveForm.tsx`. Have `App` render it with two string props, `signupDay` and `today`. Start with `2026-05-31` and `2026-06-01`. These are fixtures you control.
-2. Add a required URL field, editable title, a fieldset with a legend and two radio buttons, and a submit button labeled **Mark solved**. Start on Today. Choose a state type that allows only `'today'` or `'yesterday'`.
-3. Import your rule from `./domain/practiceDay`. Derive the Yesterday radio’s disabled value during render. Guard the same rule at submit. Keep the form usable by keyboard.
-4. Reload with both props set to June 1. Verify Yesterday is disabled. Put the May 31 fixture back. Explain why a second `useState` for `yesterdayAllowed` might get out of sync.
+### Your next change · Date selector
+
+1. In `App.tsx`, pass `signupDay="2026-05-31"` and `today="2026-06-01"` to `LogSolveForm`. These are fixed sample dates. In the form file, define a props type with those two string fields and destructure them in the function parameter.
+2. One radio group needs one state value. Try `type DayChoice = "today" | "yesterday"` and initialize `useState<DayChoice>` with `"today"`. TypeScript can then catch a typo like `"yesturday"`.
+3. Before the preview, add a `fieldset` with a “Solved on” legend. Give the two labeled radio inputs the same `name` and different values. Control each with `checked` and an `onChange` that sets its own choice. Test changing options with arrow keys.
+4. Import `canLogYesterday` from `./domain/practiceDay`. Calculate eligibility on every render from the props. Use the inverse for the Yesterday radio’s `disabled` prop. The selected option belongs in state. Eligibility is already determined by the dates.
+5. Try both dates set to June 1 and reload. Only Today should be available. Restore the May 31 signup and predict what happens when you choose Yesterday and then edit the title.
 
 ## 4 · Turn input into a library entry · 85–110 minutes
 
@@ -126,18 +129,35 @@ const [title, setTitle] = useState('')
 
 - In `practiceDay.ts` write `shiftDay(day: string, offset: number): string`. For these already-chosen date labels, create a UTC midnight with `new Date(day + 'T00:00:00Z')`. Combine `getUTCDate` and `setUTCDate` to move by the offset, then return the date portion of `toISOString()`. UTC here is a tool for calendar arithmetic. The input day has already been chosen locally. Using `new Date().toISOString()` to choose local today can give you a different day.
 - Add checks for June 1 minus one, May 31 plus one, and February 28 plus one in a leap year. Use `assert.equal` like the first checks. Import your new function too.
-- In `App` keep an initially empty array of typed entries. Define the shape yourself with `id`, `url`, `title`, `practiceDay`, `loggedAt` and `dueDay`. Use `crypto.randomUUID()` for a local stable key.
-- Pass a callback to the form. On submit, prevent the browser reload, trim the title, allow only HTTP(S) links, and reject blank titles. Compute the selected day and first due day one calendar day later. Pass the new entry up. Preserve input on errors.
-- Update the array immutably using the previous state. Render entries with `map` and stable keys. Derive Today with `filter` on due dates at or before today. Save each entry in one place.
+
+### Your next change · Submit and display
+
+**Ownership.** The form owns the draft. `App` owns saved entries because both the library and Today need them. A callback prop lets the form tell its parent a solve is ready.
+
+1. Define a `SolveDraft` type with `url`, `title` and `practiceDay` strings. Add `onLog: (draft: SolveDraft) => void` to the form props. The parent supplies the function and the form calls it.
+2. In the form, use a submit button labeled **Mark solved** and put the handler on the form’s `onSubmit`. This keeps Enter and clicking the button on the same path. Start with an inline handler so TypeScript infers the event type. Call `event.preventDefault()` before handling the draft.
+3. Trim the title and reject a blank result. Parse the URL with `new URL(...)` and allow only `http:` and `https:`. Handle parsing errors. Reject an ineligible Yesterday choice even if a stale selection survives. Show an error in text and keep all values on failure.
+4. Turn the choice into a date using `today` or `shiftDay(today, -1)`. Call `onLog` once with the valid draft. Clear the draft only after a successful local save.
+5. In `App`, extend the draft with an `id`, `loggedAt` and `dueDay`. Create the ID with `crypto.randomUUID()` and the actual timestamp with `new Date().toISOString()`. Calculate the due date from the practice day. Construct the entry before the state updater so the updater stays pure.
+6. Start with an empty typed array in `App`. Append with a functional state update and array spread. Render the library with `map` and stable IDs as keys. Derive Today with `filter` on due dates at or before the sample today.
+
+| Signup | Sample today | Choice | Practice day | Due day | Appears in Today |
+| --- | --- | --- | --- | --- | --- |
+| May 31 | June 1 | Yesterday | May 31 | June 1 | Yes |
+| May 31 | June 1 | Today | June 1 | June 2 | No |
+| June 1 | June 1 | Yesterday | Disabled | No entry | No |
+
+Try the first two rows without refreshing. The library should contain two entries, and Today should contain one. The actual logging timestamp reflects your computer’s clock even when using sample dates. No network save happens yet.
 
 **Sketch before styling** · Put the form above an empty library on mobile. Give Mark solved one strong accent. Show dates in text and keep the original link easy to open. Use typography and geometry only. No living imagery, human or animal features, or profile photos.
 
 ## 5 · Prove it · 25–40 minutes
 
-- [ ] With June 1 signup and June 1 today, only Today is available. Submit a test link. Its first review is June 2.
-- [ ] With May 31 signup and June 1 today, submit Yesterday. One library row also appears in Today, due June 1.
-- [ ] Submit an invalid URL. The title survives. Tab through the form and see focus at every step.
-- [ ] Refresh. The data disappears as expected for in-memory state. Explain why no save request appeared in Network.
-- [ ] Run `npm.cmd test` and `npm.cmd run build`. Update [the checklist and session log](ROADMAP.md).
+- [x] With June 1 signup and June 1 today, confirm that only Today is available. For a Today solve, verify a June 2 due date.
+- [x] With May 31 signup and June 1 today, submit Yesterday. One library row also appears in Today, due June 1.
+- [x] Reject a non-HTTP(S) URL without losing the title. Check keyboard focus and change the selected date with the arrow keys.
+- [x] Refresh and verify that the in-memory library is empty.
+- [x] Run `npm.cmd test` and `npm.cmd run build`. Update [the checklist and session log](ROADMAP.md).
+- [ ] In your own words, trace a Yesterday submission from `handleSubmit` through `onLog` to `handleLog` and `dueToday`. Explain why one entry appears twice and why refreshing clears it.
 
 **Review prompt** · “Day 1, block __. I expected __ and saw __. Review my files and give hints first.” The files are shared, so there’s no need to paste them into chat.
