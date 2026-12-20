@@ -41,7 +41,7 @@ The checks give the function concrete inputs and compare its return value to the
 
 Start this block after the rule works. Work in the same root so there is one project. A [manual Vite setup](https://vite.dev/guide/#manual-installation) lets you trace the entry point and keeps the existing PDF and tests intact.
 
-First create `.gitignore`. Put `node_modules/`, `dist/`, `.env`, `.env.*` and `!.env.example` on separate lines. Generated dependencies, build output and local credentials stay out of Git. Commit the lockfile when you commit the app.
+Keep the existing `/tmp` line in `.gitignore`. Append `node_modules/`, `dist/`, `.env`, `.env.*` and `!.env.example` on separate lines. Generated dependencies, build output and local credentials stay out of Git. Commit the lockfile when you commit the app.
 
 Run each group yourself. `npm.cmd` invokes npm directly in Windows PowerShell.
 

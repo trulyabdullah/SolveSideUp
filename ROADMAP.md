@@ -1,6 +1,6 @@
 # SolveSideUp · 14 build days
 
-**Current checkpoint** · Day 1, the Yesterday rule. [Start the lesson](DAY-01.md) · [How the app works](README.md)
+**Current checkpoint** · Day 1, [block 2 of the lesson](DAY-01.md). Set up React and Vite and render “Log a solve”. [How the app works](README.md)
 
 Budget 4–5 focused hours per day, or 56–70 hours in two weeks. Aim for a usable private tracker by Day 7 and a small social release by Day 14. The full PDF is ambitious in that window. Items marked **Stretch** stay on this checklist if time runs short. Prioritize privacy, reliable saves and recovery before adding features.
 
@@ -14,8 +14,10 @@ Change `[ ]` to `[x]` as each check passes. Finish each day by recording one dec
 
 - [x] Review the 10-page plan and check local Node, npm and Git.
 - [x] Decide the earliest allowed day. A solve cannot predate signup.
-- [ ] Write `canLogYesterday` and add your own leap-day test. Pass all six cases.
-- [ ] Set up Vite, React and strict TypeScript. Build URL, title, Today / Yesterday and Mark solved controls yourself.
+- [x] Write `canLogYesterday` and pass the five starting cases.
+- [x] Use a real leap day in the sixth case and rerun all six checks.
+- [ ] Set up Vite, React and strict TypeScript. Render “Log a solve” and pass the production build.
+- [ ] Build URL, title, Today / Yesterday and Mark solved controls yourself.
 - [ ] Log a May 31 solve on June 1. Show one library entry due June 1. Explain which state changes and what a refresh loses.
 
 ### Day 2 · Make the library useful · Phase 01
@@ -104,4 +106,4 @@ Change `[ ]` to `[x]` as each check passes. Finish each day by recording one dec
 
 | Day | Decision and reason | File I changed | Evidence | Next step |
 | --- | --- | --- | --- | --- |
-| 1 | Reject dates before signup to keep practice history bounded | — | Predicted June 1 signup correctly | Write the Yesterday rule |
+| 1 | Compare valid local dates to prevent logging before signup | `src/domain/practiceDay.ts`, `checks/yesterday.mjs` | All six checks passed, including February 29 to March 1, 2024. | Set up Vite and render the first React component |

@@ -1,0 +1,33 @@
+{
+  "name": "solvesideup",
+  "version": "1.0.0",
+  "description": "Keep a private practice history across coding sites, see what needs review today and choose what to share. Solve on the original site. Log the result here on trust.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/trulyabdullah/SolveSideUp.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/trulyabdullah/SolveSideUp/issues"
+  },
+  "homepage": "https://github.com/trulyabdullah/SolveSideUp#readme",
+  "private": true,
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4"
+  }
+}
