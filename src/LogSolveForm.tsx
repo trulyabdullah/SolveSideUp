@@ -1,32 +1,61 @@
 import { useState, type SubmitEvent } from "react";
 import { canLogYesterday, shiftDay } from "./domain/practiceDay";
-
-export type SolveDraft = {
-	url: string;
-	title: string;
-	practiceDay: string;
-};
+import {
+	confidenceOptions,
+	parseTags,
+	personalDifficultyOptions,
+	type BookmarkDraft,
+	type Confidence,
+	type PersonalDifficulty,
+	type SolveDraft,
+} from "./domain/library";
 
 type LogSolveFormProps = {
 	signUpDay: string;
 	today: string;
 	onLog: (draft: SolveDraft) => void;
+	onBookmark: (draft: BookmarkDraft) => void;
 };
 
+type FormMode = "solve" | "bookmark";
 type DayChoice = "today" | "yesterday";
 
-export default function LogSolveForm({ signUpDay, today, onLog }: LogSolveFormProps) {
+export default function LogSolveForm({
+	signUpDay,
+	today,
+	onLog,
+	onBookmark,
+}: LogSolveFormProps) {
+	const [mode, setMode] = useState<FormMode>("solve");
 	const [url, setUrl] = useState("");
 	const [title, setTitle] = useState("");
+	const [heading, setHeading] = useState("");
+	const [tagInput, setTagInput] = useState("");
+	const [personalDifficulty, setPersonalDifficulty] =
+		useState<PersonalDifficulty>("Unknown");
+	const [confidence, setConfidence] = useState<Confidence>("Unrated");
+	const [languageInput, setLanguageInput] = useState("");
 	const [selectedDay, setSelectedDay] = useState<DayChoice>("today");
 	const [error, setError] = useState("");
+
+	const cleanTitle = title.trim();
+	const cleanHeading = heading.trim() || undefined;
+	const cleanLanguage = languageInput.trim() || undefined;
+	const tags = parseTags(tagInput);
+	const hasPreview =
+		cleanTitle.length > 0 ||
+		url.trim().length > 0 ||
+		cleanHeading !== undefined ||
+		tags.length > 0 ||
+		personalDifficulty !== "Unknown" ||
+		confidence !== "Unrated" ||
+		cleanLanguage !== undefined;
 	const yesterdayAllowed = canLogYesterday(signUpDay, today);
 	const practiceDay = selectedDay === "today" ? today : shiftDay(today, -1);
 
 	function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
 		event.preventDefault();
 
-		const cleanTitle = title.trim();
 		if (!cleanTitle) {
 			setError("Enter a problem title.");
 			return;
@@ -43,14 +72,36 @@ export default function LogSolveForm({ signUpDay, today, onLog }: LogSolveFormPr
 			setError("Use an HTTP or HTTPS problem link.");
 			return;
 		}
-		if (selectedDay === "yesterday" && !yesterdayAllowed) {
-			setError("Choose Today. Yesterday was before your signup date.");
-			return;
+
+		const draft: BookmarkDraft = {
+			url: link.href,
+			title: cleanTitle,
+			heading: cleanHeading,
+			tags,
+			personalDifficulty,
+			confidence,
+			language: cleanLanguage,
+		};
+		if (mode === "bookmark") {
+			onBookmark(draft);
+		} else {
+			if (selectedDay === "yesterday" && !yesterdayAllowed) {
+				setError(
+					"Choose Today. Yesterday was before your signup date.",
+				);
+				return;
+			}
+			onLog({ ...draft, practiceDay });
 		}
 
-		onLog({ url: link.href, title: cleanTitle, practiceDay });
+		setMode("solve");
 		setUrl("");
 		setTitle("");
+		setHeading("");
+		setTagInput("");
+		setPersonalDifficulty("Unknown");
+		setConfidence("Unrated");
+		setLanguageInput("");
 		setSelectedDay("today");
 		setError("");
 	}
@@ -61,7 +112,30 @@ export default function LogSolveForm({ signUpDay, today, onLog }: LogSolveFormPr
 			onSubmit={handleSubmit}
 			onChange={() => setError("")}
 		>
-			<h2 id="log-solve-heading">Log a solve</h2>
+			<h2 id="log-solve-heading">Add a problem</h2>
+			<fieldset>
+				<legend>Action</legend>
+				<label>
+					<input
+						type="radio"
+						name="mode"
+						value="solve"
+						checked={mode === "solve"}
+						onChange={() => setMode("solve")}
+					/>
+					Log a solve
+				</label>
+				<label>
+					<input
+						type="radio"
+						name="mode"
+						value="bookmark"
+						checked={mode === "bookmark"}
+						onChange={() => setMode("bookmark")}
+					/>
+					Save for later
+				</label>
+			</fieldset>
 			<p>
 				<label htmlFor="problem-url">Problem URL</label>
 				<input
@@ -81,41 +155,139 @@ export default function LogSolveForm({ signUpDay, today, onLog }: LogSolveFormPr
 					onChange={(event) => setTitle(event.target.value)}
 				/>
 			</p>
+			<p>
+				<label htmlFor="problem-heading">Problem heading (optional)</label>
+				<input
+					id="problem-heading"
+					value={heading}
+					onChange={(event) => setHeading(event.target.value)}
+				/>
+			</p>
+			<p>
+				<label htmlFor="private-tags">Private tags (optional)</label>
+				<input
+					id="private-tags"
+					aria-describedby="private-tags-hint"
+					value={tagInput}
+					onChange={(event) => setTagInput(event.target.value)}
+				/>
+				<small id="private-tags-hint">Separate tags with commas.</small>
+			</p>
+			<p>
+				<label htmlFor="personal-difficulty">Personal difficulty</label>
+				<select
+					id="personal-difficulty"
+					value={personalDifficulty}
+					onChange={(event) => {
+						const selectedDifficulty = personalDifficultyOptions.find(
+							(option) => option === event.currentTarget.value,
+						);
+						if (selectedDifficulty !== undefined) {
+							setPersonalDifficulty(selectedDifficulty);
+						}
+					}}
+				>
+					{personalDifficultyOptions.map((difficulty) => (
+						<option key={difficulty} value={difficulty}>
+							{difficulty}
+						</option>
+					))}
+				</select>
+			</p>
+			<p>
+				<label htmlFor="confidence">Confidence</label>
+				<select
+					id="confidence"
+					value={confidence}
+					onChange={(event) => {
+						const selectedConfidence = confidenceOptions.find(
+							(option) => option === event.currentTarget.value,
+						);
+						if (selectedConfidence !== undefined) {
+							setConfidence(selectedConfidence);
+						}
+					}}
+				>
+					{confidenceOptions.map((level) => (
+						<option key={level} value={level}>
+							{level}
+						</option>
+					))}
+				</select>
+			</p>
+			<p>
+				<label htmlFor="programming-language">
+					Programming language (optional)
+				</label>
+				<input
+					id="programming-language"
+					value={languageInput}
+					onChange={(event) => setLanguageInput(event.target.value)}
+				/>
+			</p>
 
-			<fieldset>
-				<legend>Solved on</legend>
-				<label>
-					<input
-						type="radio"
-						name="day"
-						value="today"
-						checked={selectedDay === "today"}
-						onChange={() => setSelectedDay("today")}
-					/>
-					Today
-				</label>
-				<label>
-					<input
-						type="radio"
-						name="day"
-						value="yesterday"
-						checked={selectedDay === "yesterday"}
-						disabled={!yesterdayAllowed}
-						onChange={() => setSelectedDay("yesterday")}
-					/>
-					Yesterday
-				</label>
-				{!yesterdayAllowed && <p>Practice history starts on your signup day.</p>}
-			</fieldset>
+			{mode === "solve" && (
+				<fieldset>
+					<legend>Solved on</legend>
+					<label>
+						<input
+							type="radio"
+							name="day"
+							value="today"
+							checked={selectedDay === "today"}
+							onChange={() => setSelectedDay("today")}
+						/>
+						Today
+					</label>
+					<label>
+						<input
+							type="radio"
+							name="day"
+							value="yesterday"
+							checked={selectedDay === "yesterday"}
+							disabled={!yesterdayAllowed}
+							onChange={() => setSelectedDay("yesterday")}
+						/>
+						Yesterday
+					</label>
+					{!yesterdayAllowed && (
+						<p>Practice history starts on your signup day.</p>
+					)}
+				</fieldset>
+			)}
 			{error && <p role="alert">{error}</p>}
-			<button type="submit">Mark solved</button>
+			<button type="submit">
+				{mode === "solve" ? "Mark solved" : "Save for later"}
+			</button>
 
-			{(title || url) && (
+			{hasPreview && (
 				<section>
 					<h3>Live preview</h3>
-					<p>{title}</p>
-					<p>{url}</p>
-					<p>Solved on <time dateTime={practiceDay}>{practiceDay}</time></p>
+					{cleanTitle && <p>{cleanTitle}</p>}
+					{cleanHeading && <p>{cleanHeading}</p>}
+					<p>
+						<strong>Personal difficulty</strong> {personalDifficulty}
+					</p>
+					<p>
+						<strong>Confidence</strong> {confidence}
+					</p>
+					{cleanLanguage && (
+						<p>
+							<strong>Language</strong> {cleanLanguage}
+						</p>
+					)}
+					{tags.length > 0 && (
+						<p>
+							<strong>Private tags</strong> {tags.join(", ")}
+						</p>
+					)}
+					{url && <p>{url}</p>}
+					{mode === "solve" && (
+						<p>
+							Solved on{" "}
+							<time dateTime={practiceDay}>{practiceDay}</time>
+						</p>
+					)}
 				</section>
 			)}
 		</form>

@@ -2,19 +2,19 @@
 
 Keep a private practice history across coding sites, see what needs review today and choose what to share. Solve on the original site. Log the result here on trust.
 
-[Day 1 lesson](DAY-01.md) · [Daily checklist and session log](ROADMAP.md) · [Original product plan](SolveSideUp%20-%20Product%20and%20Build%20Roadmap.pdf)
+[Day 1 lesson](DAY-01.md) · [Day 2 lesson](DAY-02.md) · [Daily checklist and session log](ROADMAP.md) · [Original product plan (local only)](tmp/SolveSideUp%20-%20Product%20and%20Build%20Roadmap.pdf)
 
 ## Why this stack
 
-| Choice | What it gives us | First place you will see it |
-| --- | --- | --- |
-| Node, npm, Git and GitHub | Run checks, track dependencies and review changes in small commits | Yesterday rule and the first local build |
-| Vite, React, strict TypeScript | Fast local feedback, UI derived from state and explicit shapes for dates, props and responses | Log a solve |
-| Plain CSS and React Router | Control responsive layout and keyboard focus. Make a shared list addressable by URL | The form first, shareable routes later |
-| Supabase Auth with GitHub | A familiar sign-in for coders and a stable account ID even when a handle changes | Private library |
-| PostgreSQL through the Supabase client | Constraints prevent duplicate records, transactions group writes, and database policies protect private data | Save and reload a solve |
-| Vitest, React Testing Library, Playwright | Check a calculation, a user interaction and a complete journey in separate browser sessions | Date math, radio buttons, two-account privacy |
-| Cloudflare Pages | Serve Vite’s static build while Supabase handles accounts and data | First deployed tracker |
+| Choice                                    | What it gives us                                                                                             | First place you will see it                   |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------- |
+| Node, npm, Git and GitHub                 | Run checks, track dependencies and review changes in small commits                                           | Yesterday rule and the first local build      |
+| Vite, React, strict TypeScript            | Fast local feedback, UI derived from state and explicit shapes for dates, props and responses                | Log a solve                                   |
+| Plain CSS and React Router                | Control responsive layout and keyboard focus. Make a shared list addressable by URL                          | The form first, shareable routes later        |
+| Supabase Auth with GitHub                 | A familiar sign-in for coders and a stable account ID even when a handle changes                             | Private library                               |
+| PostgreSQL through the Supabase client    | Constraints prevent duplicate records, transactions group writes, and database policies protect private data | Save and reload a solve                       |
+| Vitest, React Testing Library, Playwright | Check a calculation, a user interaction and a complete journey in separate browser sessions                  | Date math, radio buttons, two-account privacy |
+| Cloudflare Pages                          | Serve Vite’s static build while Supabase handles accounts and data                                           | First deployed tracker                        |
 
 The hosting target is $0 within free quotas. Verify allowances before deployment. A separate web server would add another deployment to maintain. A database function can handle the multi-step save. Keep the Codeforces catalog import outside the submit request so a slow catalog never prevents practice.
 
@@ -35,13 +35,15 @@ The hosting target is $0 within free quotas. Verify allowances before deployment
 
 Suppose two accounts save Codeforces 4/A. Draw the following on paper and change one account’s confidence.
 
-| Record | Example | Reason to keep it separate |
-| --- | --- | --- |
-| Problem | One canonical key for both Codeforces paths, shared source metadata | Reuse platform facts |
-| Library entry | Two rows, one per account and problem | Each owner controls their own title, confidence and private tags |
-| Practice event | First solve or review, outcome, credited local day, zone, logged timestamp and original due date | History survives schedule changes |
-| Revision state | Current stage, versioned plan, next due date, paused flag and row version | A different review plan or a stale tab cannot rewrite old attempts |
-| Public list item | Ordered reference to a problem and approved public fields | Sharing a list never requires sharing private entries |
+| Record           | Example                                                                                          | Reason to keep it separate                                         |
+| ---------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------ |
+| Problem          | One canonical key for both Codeforces paths, shared source metadata                              | Reuse platform facts                                               |
+| Library entry    | Two rows, one per account and problem                                                            | Each owner controls their own title, confidence and private tags   |
+| Practice event   | First solve or review, outcome, credited local day, zone, logged timestamp and original due date | History survives schedule changes                                  |
+| Revision state   | Current stage, versioned plan, next due date, paused flag and row version                        | A different review plan or a stale tab cannot rewrite old attempts |
+| Public list item | Ordered reference to a problem and approved public fields                                        | Sharing a list never requires sharing private entries              |
+
+The catalog stores the platform's difficulty for each problem. Each library entry stores its owner's personal difficulty. A problem rated Medium by the platform can be Hard for one account and Unknown for another. An owner changing their rating leaves the platform value and other accounts' ratings untouched.
 
 Keep unknown links private until deliberately published. Before sharing, preview the actual URL and check for private query parameters. Use only approved public fields in the response. Inspect the response in Network as a visitor, then unpublish and try the same URL again.
 

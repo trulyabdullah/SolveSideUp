@@ -27,11 +27,13 @@ main > section {
 }
 
 input,
+select,
 button {
 	font: inherit;
 }
 
-input:not([type="radio"]) {
+input:not([type="radio"]),
+select {
 	display: block;
 	width: 100%;
 	margin-top: 0.25rem;
@@ -80,4 +82,19 @@ a {
 
 li + li {
 	margin-top: 0.75rem;
+}
+
+.private-tags {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem;
+	margin-block: 0.35rem;
+}
+
+.private-tags span {
+	padding: 0.1rem 0.5rem;
+	border-radius: 0.35rem;
+	background: #e1f2ec;
+	color: #15554b;
+	font-size: 0.875rem;
 }

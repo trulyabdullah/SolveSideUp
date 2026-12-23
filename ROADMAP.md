@@ -1,6 +1,6 @@
 # SolveSideUp · 14 build days
 
-**Current checkpoint** · Day 1, [explain the first solve](DAY-01.md). The in-memory demo passes. Trace one submission, then start Day 2 with a To solve bookmark. [How the app works](README.md)
+**Current checkpoint** · Day 2, [block 4B · Connect search to Library](DAY-02.md#4b-connect-search-to-library). Build the search input and clear button. Derive Library results from the full collection and verify Today stays unchanged.
 
 Budget 4–5 focused hours per day, or 56–70 hours in two weeks. Aim for a usable private tracker by Day 7 and a small social release by Day 14. The full PDF is ambitious in that window. Items marked **Stretch** stay on this checklist if time runs short. Prioritize privacy, reliable saves and recovery before adding features.
 
@@ -26,8 +26,21 @@ Change `[ ]` to `[x]` as each check passes. Finish each day by recording one dec
 
 ### Day 2 · Make the library useful · Phase 01
 
-- [ ] Learn controlled inputs and derived state. Add a heading, private tags, difficulty, confidence, optional language and a To solve bookmark action.
-- [ ] Add search and filters for platform, topic, difficulty and confidence. Render both views from one collection. Sketch the narrow layout first.
+Follow the [Day 2 lesson and demo](DAY-02.md). Allow 4–5 hours with a review after the first block.
+
+- [x] Model bookmarks and solves as distinct entry types. Write `isDue`, build and rerun the Day 1 demo.
+- [x] 2A · Verify the narrow layout and Save for later. Confirm one To solve row, no date and no review.
+- [x] 2B · Confirm the click reaches `App` with the right ID. Clicking the first, second and first bookmarks logged two distinct IDs and repeated the first ID.
+- [x] 2B · Verify that `find` selects the correct bookmark even when two titles match. A missing ID returns `undefined`.
+- [x] 2B · Solve that bookmark in place. Verify the same ID, exactly one library row and a review due tomorrow.
+- [x] 3A · Add an optional heading. Keep the original title and link visible and verify the heading survives conversion.
+- [x] 3B · Parse private tags. Check mixed case, duplicates, multiword tags and empty input.
+- [x] 3B · Preview and save tags in both modes. Verify they survive conversion and appear in Today when due.
+- [x] 3C.1 · Add personal difficulty. Verify Unknown by default, a rated bookmark after conversion and a rated solve in both views.
+- [x] 3C.2 · Add confidence and optional language. Verify that blank language stays hidden and a bookmark keeps both details when solved.
+- [x] 4A · Match a search query against the title, optional heading or private tags. Verify partial matches, mixed case, empty input and missing fields.
+- [ ] 4B · Connect Library search, distinguish an empty library from no matches and clear the query. Verify Today stays unchanged.
+- [ ] 4C · Combine search with status, platform, topic, personal difficulty and confidence. Clear all filters without losing entries, IDs or dates.
 - [ ] Add Vitest for pure functions and React Testing Library for the form. Prove that a bookmark schedules nothing until solved and filtering never deletes an entry.
 
 ### Day 3 · Sign in and protect a row · Phase 02
@@ -108,10 +121,21 @@ Change `[ ]` to `[x]` as each check passes. Finish each day by recording one dec
 
 ## Session log
 
-| Day | Decision and reason | File I changed | Evidence | Next step |
-| --- | --- | --- | --- | --- |
-| 1 | Compare valid local dates to prevent logging before signup | `src/domain/practiceDay.ts`, `checks/yesterday.mjs` | All six checks passed, including February 29 to March 1, 2024. | Set up Vite and render the first React component |
-| 1 | Check types before Vite bundles the app | `package.json`, `package-lock.json` | Installed packages match the lockfile. All six npm tests passed and the date rule passed a standalone strict type check. | Create the configuration files and mount App |
-| 1 | Mount React once in `main.tsx` and define the UI in `App.tsx` | `index.html`, `src/main.tsx`, `src/App.tsx`, `src/styles.css`, `tsconfig.json`, `vite.config.ts` | Six tests passed. The production build succeeded. The browser showed the heading and tagline with no console errors or warnings. | Build the solve form |
-| 1 | Start both text fields with empty strings and derive the preview from them | `src/LogSolveForm.tsx`, `src/App.tsx` | Production build and six date tests passed. Browser verified live edits, clearing both fields and invalid URL detection. | Add the day selector and submit the first solve |
-| 1 | Base the first review on the selected practice day. Filter one library to render Today. | `src/LogSolveForm.tsx`, `src/App.tsx`, `src/domain/practiceDay.ts`, `src/styles.css`, `checks/yesterday.mjs` | Nine tests and production build passed. Verified signup eligibility with both dates and the two-solve demo, validation, keyboard controls and refresh in the browser. | Explain the data flow and design the bookmark state |
+| Day | Decision and reason                                                                     | File I changed                                                                                               | Evidence                                                                                                                                                                          | Next step                                           |
+| --- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| 1   | Compare valid local dates to prevent logging before signup                              | `src/domain/practiceDay.ts`, `checks/yesterday.mjs`                                                          | All six checks passed, including February 29 to March 1, 2024.                                                                                                                    | Set up Vite and render the first React component    |
+| 1   | Check types before Vite bundles the app                                                 | `package.json`, `package-lock.json`                                                                          | Installed packages match the lockfile. All six npm tests passed and the date rule passed a standalone strict type check.                                                          | Create the configuration files and mount App        |
+| 1   | Mount React once in `main.tsx` and define the UI in `App.tsx`                           | `index.html`, `src/main.tsx`, `src/App.tsx`, `src/styles.css`, `tsconfig.json`, `vite.config.ts`             | Six tests passed. The production build succeeded. The browser showed the heading and tagline with no console errors or warnings.                                                  | Build the solve form                                |
+| 1   | Start both text fields with empty strings and derive the preview from them              | `src/LogSolveForm.tsx`, `src/App.tsx`                                                                        | Production build and six date tests passed. Browser verified live edits, clearing both fields and invalid URL detection.                                                          | Add the day selector and submit the first solve     |
+| 1   | Base the first review on the selected practice day. Filter one library to render Today. | `src/LogSolveForm.tsx`, `src/App.tsx`, `src/domain/practiceDay.ts`, `src/styles.css`, `checks/yesterday.mjs` | Nine tests and production build passed. Verified signup eligibility with both dates and the two-solve demo, validation, keyboard controls and refresh in the browser.             | Explain the data flow and design the bookmark state |
+| 2   | Keep a single library for saved links and solves                                        | —                                                                                                            | Day 1 baseline rechecked. Nine tests and production build passed.                                                                                                                 | Write the entry types and `isDue`                   |
+| 2   | Narrow the entry by status before reading dates                                         | `src/domain/library.ts`, `src/App.tsx`, `src/LogSolveForm.tsx`                                               | Build and nine tests passed. Four separate checks covered a bookmark, overdue, due today and due tomorrow. Browser showed two solves and one due review.                          | Add Save for later                                  |
+| 2   | Share title and URL validation. Only pass a practice date to the solve handler.         | `src/domain/library.ts`, `src/LogSolveForm.tsx`, `src/App.tsx`                                               | Build and nine date tests passed. Verified mode switching, Enter and click, invalid drafts and 360px layout in the browser. Two bookmarks and two solves produced one due review. | Convert a bookmark by ID with `map`                 |
+| 2 | Preserve the bookmark ID with `...entry` and schedule from the practice day | `src/App.tsx` | Build and nine tests passed. Direct handler checks covered one row, an unchanged ID and position, same-title neighbors, repeat actions, missing IDs and year rollover. | Add a personal heading |
+| 2 | Include the trimmed heading in the shared draft and keep the title as the link | `src/domain/library.ts`, `src/LogSolveForm.tsx`, `src/App.tsx` | Build and nine date tests passed. Browser checks covered preview, error recovery, reset, one converted row with its heading and yesterday's solves with blank and filled headings in both views. | Write and check `parseTags` |
+| 2 | Trim and lowercase tags, drop empty strings, then deduplicate | `src/domain/library.ts` | Six direct parser checks passed, including trailing commas, blank input and multiword tags. Build and nine date tests passed. | Connect the private tags input and preview |
+| 2 | Keep the raw tag input in state and derive the array for preview and saving | `src/domain/library.ts`, `src/LogSolveForm.tsx`, `src/App.tsx`, `src/styles.css` | Build, nine date tests and six parser checks passed. Browser checks covered trailing commas, mode changes, error recovery, reset, bookmark conversion, both views, blank tags and wrapping at 360px. | Add personal difficulty |
+| 2 | Store platform difficulty on the catalog problem and personal difficulty on each owner's library entry | `README.md`, `DAY-02.md` | Agreed on ownership. The rating control is still to build. | Connect a personal difficulty dropdown |
+| 2 | Derive personal difficulty from one list and reuse shared fields in both drafts | `src/domain/library.ts`, `src/LogSolveForm.tsx`, `src/App.tsx`, `src/styles.css` | Build and nine date tests passed. Browser verified all four ratings, preview, error recovery, reset, one converted Hard bookmark, an Easy solve in both views and an untouched Unknown solve. | Add confidence and optional language |
+| 2 | Use Unrated as the confidence default and hide blank languages | `src/domain/library.ts`, `src/LogSolveForm.tsx`, `src/App.tsx` | Build and nine date tests passed. Browser verified previews, validation, reset, a converted High-confidence C++ bookmark, a Low-confidence solve with blank language in both views and an Unrated C# solve. | Write and check `matchesSearch` |
+| 2 | Trim the search query and compare both sides in lowercase | `src/domain/library.ts` | All 16 direct search checks passed, including mixed case, partial tags, blank queries and missing headings. Build and nine date tests passed. | Connect Library search and clear controls |
