@@ -1,6 +1,6 @@
 # Day 3 · Sign in and protect a row
 
-**Next up · [Block 2](#block-2--react-authentication-and-sessions).** Google is enabled on the development project. You will connect the React screens and verify the full sign-in flow.
+**Next up · [Block 3A](#3a--create-the-migration).** Both Google accounts passed the browser checks. Start by preparing and previewing the private account settings migration.
 
 | Block | Time | What you will be able to demonstrate |
 | --- | --- | --- |
@@ -142,7 +142,7 @@ npm.cmd run dev -- --host localhost --port 5173 --strictPort
 
 ## Block 2 · React authentication and sessions
 
-**You type this part.** No installs. Create one component, switch the root component and add a few styles. Leave [App.tsx](src/App.tsx), [supabase.ts](src/lib/supabase.ts) and the Day 2 tests unchanged.
+**2A–2C completed.** The snippets below show the reviewed [AuthGate](src/AuthGate.tsx). The build and 17 existing tests passed. A separate in-memory check simulated sign-in, token refresh, sign-out, failures and account changes. Use 2D to check real Google accounts.
 
 ### What we verified in Block 1B
 
@@ -150,7 +150,7 @@ The development project reported Google enabled (HTTP 200). A PKCE sign-in reque
 
 ### 2A · Decide which screen to show
 
-Right now [main.tsx](src/main.tsx) mounts `App` immediately. Put `AuthGate` above the tracker so React waits for Supabase to restore a session. A **session** lets the browser stay signed in across requests. The SDK handles its tokens. Our component only needs the user.
+[main.tsx](src/main.tsx) mounts `AuthGate` above the tracker so React waits for Supabase to restore a session. A **session** lets the browser stay signed in across requests. The SDK handles its tokens. Our component only needs the user.
 
 | Value of `user` | Meaning | What React renders |
 | --- | --- | --- |
@@ -160,27 +160,33 @@ Right now [main.tsx](src/main.tsx) mounts `App` immediately. Put `AuthGate` abov
 
 **Predict first.** If we started at `null`, what might a signed-in user see for a split second after refreshing? The sign-in button could flash before the session is restored. Starting at `undefined` gives the loading screen its own state.
 
-Create **`src/AuthGate.tsx`** alongside `App.tsx`. Type the following from line one. The editor will flag `AuthButton` until you add it in 2B.
+The first component in `src/AuthGate.tsx` controls which screen appears.
 
 ```tsx
-import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
-import App from "./App";
+import { Fragment, useEffect, useState } from "react";
 import { supabase } from "./lib/supabase";
+import App from "./App";
 
 export default function AuthGate() {
     const [user, setUser] = useState<User | null | undefined>(undefined);
 
     useEffect(() => {
-        const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-            setUser(session?.user ?? null);
-        });
+        const { data: authListener } = supabase.auth.onAuthStateChange(
+            (_event, session) => {
+                setUser(session?.user ?? null);
+            },
+        );
 
-        return () => data.subscription.unsubscribe();
+        return () => authListener.subscription.unsubscribe();
     }, []);
 
     if (user === undefined) {
-        return <main><p role="status">Checking your session…</p></main>;
+        return (
+            <main>
+                <p role="status">Checking your session…</p>
+            </main>
+        );
     }
 
     if (user === null) {
@@ -194,13 +200,13 @@ export default function AuthGate() {
     }
 
     return (
-        <>
+        <Fragment key={user.id}>
             <header className="account-bar">
                 <span>{user.email ?? "Signed in"}</span>
                 <AuthButton action="sign-out" />
             </header>
-            <App key={user.id} />
-        </>
+            <App />
+        </Fragment>
     );
 }
 ```
@@ -211,11 +217,13 @@ export default function AuthGate() {
 - `useEffect` connects the mounted component to Supabase. The empty dependency list works because the shared client is imported once. Cleanup removes the listener when the component unmounts. [React effects](https://react.dev/reference/react/useEffect)
 - `onAuthStateChange` reports the initial session and later sign-in, token refresh and sign-out events. We use the session from every event, so the unused event name is prefixed with `_`. Keep this callback synchronous. A second startup call to `getSession()` would duplicate work here. [Auth events](https://supabase.com/docs/reference/javascript/auth-onauthstatechange)
 - `session?.user ?? null` reads the user when a session exists. On sign-out we deliberately store `null` so the UI cannot confuse a completed check with loading.
-- `key={user.id}` tells React which account owns the tracker on screen. A token refresh for A keeps the same key, so the draft survives. If A changes directly to B, React creates a fresh `App` with empty entries, filters and form fields. [React state and keys](https://react.dev/learn/preserving-and-resetting-state)
+- `<Fragment key={user.id}>` groups the header and tracker without adding a DOM element. A token refresh keeps the same user ID, so the draft survives. A different user ID resets both the header and tracker. This also clears any sign-out error left by the previous account. [React state and keys](https://react.dev/learn/preserving-and-resetting-state)
 
 ### 2B · Start Google sign-in and sign out
 
-Append this **below the closing brace of `AuthGate`**, in the same `src/AuthGate.tsx` file. One reusable button handles both actions. The parent chooses which action is available. The button owns the temporary state of its request.
+Keep `AuthButton` **outside the closing brace of `AuthGate`**. Defining it inside the parent would create a different component on every render, which could drop its pending or error state during a token refresh. [React component identity](https://react.dev/reference/eslint-plugin-react-hooks/lints/static-components)
+
+The `select_account` prompt asks Google to show the account chooser when you start sign-in. This helps you switch from A to B after signing out locally. [Google sign-in prompts](https://developers.google.com/identity/openid-connect/openid-connect)
 
 ```tsx
 type AuthButtonProps = {
@@ -223,31 +231,35 @@ type AuthButtonProps = {
 };
 
 function AuthButton({ action }: AuthButtonProps) {
-    const signingIn = action === "sign-in";
+    const isSignIn = action === "sign-in";
     const [isPending, setIsPending] = useState(false);
-    const [failed, setFailed] = useState(() => {
+    const [hasError, setHasError] = useState(() => {
         const { search, hash } = window.location;
-        return signingIn && (
-            new URLSearchParams(search).has("error") ||
-            new URLSearchParams(hash.slice(1)).has("error")
+        return (
+            isSignIn &&
+            (new URLSearchParams(search).has("error") ||
+                new URLSearchParams(hash.slice(1)).has("error"))
         );
     });
 
     async function handleClick() {
-        setFailed(false);
+        setHasError(false);
         setIsPending(true);
 
         try {
-            const { error } = signingIn
+            const { error } = isSignIn
                 ? await supabase.auth.signInWithOAuth({
-                    provider: "google",
-                    options: { redirectTo: new URL("/", window.location.origin).href },
-                })
+                        provider: "google",
+                        options: {
+                            redirectTo: new URL("/", window.location.origin).href,
+                            queryParams: { prompt: "select_account" },
+                        },
+                    })
                 : await supabase.auth.signOut({ scope: "local" });
 
             if (error) throw error;
         } catch {
-            setFailed(true);
+            setHasError(true);
         } finally {
             setIsPending(false);
         }
@@ -255,12 +267,16 @@ function AuthButton({ action }: AuthButtonProps) {
 
     return (
         <div>
-            <button type="button" disabled={isPending} onClick={handleClick}>
-                {signingIn ? "Sign in with Google" : "Sign out"}
+            <button
+                type="button"
+                disabled={isPending}
+                onClick={handleClick}
+            >
+                {isSignIn ? "Sign in with Google" : "Sign out"}
             </button>
-            {failed && (
+            {hasError && (
                 <p role="alert">
-                    {signingIn
+                    {isSignIn
                         ? "Sign-in didn't finish. Please try again."
                         : "Sign-out failed. Please try again."}
                 </p>
@@ -340,4 +356,390 @@ Expect a successful build and the same 17 tests. The Day 2 tests render `App` di
 
 **What this proves.** The screen responds to account changes. The next blocks protect the actual database rows and verify access from a second account. Hiding the tracker cannot secure data on its own.
 
-**Review point** · Tell me which of the browser checks passed, especially whether you returned to localhost and stayed signed in after refreshing. Keep your account email, tokens, authorization code and full callback URL private.
+**Block 2D passed.** The second account returned to localhost with an empty library, blank draft and default filters. A reload kept the second account signed in. This proves the UI switched accounts. Database isolation still needs a separate test.
+
+## Block 3 · Private account settings and RLS
+
+**Your first checkpoint is 3A.** Type the migration and preview it. Pause before applying it so we can review the actual SQL. The remaining sections are ready for you to follow after that review.
+
+### What are we protecting?
+
+Block 2 proved that the browser resets its state when a different account signs in. In Block 3, both accounts will use the same API endpoint. PostgreSQL must enforce ownership even if a request skips React entirely.
+
+One row stores one choice, the time zone used for practice dates. Both test accounts already exist in Supabase Auth. Each creates a settings row on its first save. This also works for future users without a signup trigger. We keep the original account creation timestamp in Auth. Creating settings next week must never move a user's signup date forward.
+
+| Layer | Question it answers |
+| --- | --- |
+| Supabase Auth | Which account does the verified access token represent? |
+| PostgreSQL grants | Can this role read these columns or write this field? |
+| Row Level Security (RLS) | Which existing rows can the role see or target, and what may a new row contain? |
+| React | What does the user see while settings load, save or fail? |
+
+**Predict first.** If account B asks for A's settings directly, should hiding the settings screen be enough? A request can come from outside the app. RLS compares the verified account with the owner of each row, even when the browser supplies a different ID. [Supabase API security](https://supabase.com/docs/guides/api/securing-your-api)
+
+### 3A · Create the migration
+
+Use a second PowerShell terminal at the project root. Leave Vite running. This exercise uses your hosted development project. You can do it without Docker.
+
+```powershell
+npm.cmd install --save-dev --save-exact supabase@3.8.0
+npx.cmd supabase --version
+npx.cmd supabase init
+npx.cmd supabase migration new create_account_settings
+```
+
+The `supabase` CLI manages migrations during development. The existing `@supabase/supabase-js` SDK still runs the browser app. The pinned CLI version matches the commands below. Run `init` only once per repository. Optional editor setup can be skipped. The generated `supabase/config.toml` describes local development and the CLI has not changed the hosted database.
+
+Open the **new file ending in `_create_account_settings.sql`** inside `supabase/migrations/`. A migration is a versioned set of database changes. The CLI supplies the timestamp so every environment can apply migrations in order. Type this whole file there. Keep the SQL out of the dashboard editor so we have one migration history.
+
+```sql
+create table public.account_settings (
+    user_id uuid primary key references auth.users(id) on delete cascade,
+    time_zone text not null
+);
+
+alter table public.account_settings enable row level security;
+
+revoke all on table public.account_settings from public, anon, authenticated;
+
+grant select (user_id, time_zone),
+      insert (user_id, time_zone),
+      update (time_zone)
+on table public.account_settings to authenticated;
+
+create policy "Read my settings"
+on public.account_settings for select
+to authenticated
+using (user_id = (select auth.uid()));
+
+create policy "Create my settings"
+on public.account_settings for insert
+to authenticated
+with check (
+    user_id = (select auth.uid())
+    and time_zone in (select name from pg_catalog.pg_timezone_names)
+);
+
+create policy "Change my time zone"
+on public.account_settings for update
+to authenticated
+using (user_id = (select auth.uid()))
+with check (
+    user_id = (select auth.uid())
+    and time_zone in (select name from pg_catalog.pg_timezone_names)
+);
+```
+
+**Read the table rules**
+
+- `user_id` is both the primary key and a reference to `auth.users(id)`. That gives one settings row per existing account. Deleting an Auth account removes its settings. There is no separate settings ID, email, signup date or duplicate index. [Managing user data](https://supabase.com/docs/guides/auth/managing-user-data)
+- `time_zone` holds a time-zone name such as `Asia/Kolkata`. A fixed offset can become wrong when daylight saving changes.
+- `enable row level security` records our intent even if automatic RLS is enabled in the dashboard. `revoke` clears default API access on this one table. `authenticated` gets only the named columns and actions. No delete grant is needed. [Column privileges](https://supabase.com/docs/guides/database/postgres/column-level-security)
+- `auth.uid()` comes from the verified request. The ID in the request body is a claim to check. Putting `auth.uid()` inside a scalar `select` lets PostgreSQL evaluate the identity once per statement. [Row security](https://supabase.com/docs/guides/database/postgres/row-level-security)
+- `pg_catalog.pg_timezone_names` supplies names PostgreSQL understands. We check them on both paths that write data. [PostgreSQL time zones](https://www.postgresql.org/docs/17/view-pg-timezone-names.html)
+
+| Operation | `USING` checks an existing row | `WITH CHECK` checks the proposed row |
+| --- | --- | --- |
+| Read | I own it | — |
+| Insert | — | I own it and the zone exists |
+| Update | I own the old row | I still own it and the zone exists |
+
+**Why two checks on update?** The first controls which row can be targeted. The second checks what the edited row would contain. The column grant also prevents changing `user_id`. An update needs a matching select policy to see the row.
+
+#### Preview before applying
+
+In the same terminal, log in with the Supabase developer account that owns `solvesideup-dev`. This is separate from signing in to the tracker as A or B. Follow the browser prompt privately. If a project password is required, enter it only in the CLI prompt.
+
+```powershell
+npx.cmd supabase login
+$projectRef = (Read-Host "Project reference for solvesideup-dev").Trim()
+npx.cmd supabase db push --remote=$projectRef --dry-run --skip-vault
+```
+
+Paste the project reference from Supabase project settings when PowerShell asks. It is the first part of `https://PROJECT_REF.supabase.co`. `--remote` selects the hosted development project. CLI v3 otherwise targets a local database. `--skip-vault` leaves secrets alone. [CLI v3 targets](https://supabase.com/docs/guides/local-development/cli/migrating-to-v3)
+
+**Stop here for review.** Expect only the new settings migration in the preview. The dry run lists pending files. It cannot prove SQL correctness or account isolation. If the target or file list differs, leave the database unchanged. Tell me **“3A ready, review the migration”**. I can read the saved file. Keep passwords, login links and access tokens private.
+
+### 3B · Apply the reviewed migration
+
+After reviewing the preview, use the same terminal with `$projectRef` still set. Confirm the project and file when the CLI prompts.
+
+```powershell
+npx.cmd supabase db push --remote=$projectRef --skip-vault
+npx.cmd supabase migration list --remote=$projectRef
+```
+
+Expect matching local and remote versions and a new empty `public.account_settings` table. The two Auth accounts should still exist. Later changes to an applied migration belong in a new migration. Seeing a table in the dashboard is insufficient proof of RLS because the dashboard can have elevated privileges. We will test with actual account sessions in Block 4.
+
+### 3C · Load and save one account
+
+Create **`src/lib/accountSettings.ts`** alongside [supabase.ts](src/lib/supabase.ts). This file owns the requests. Keep them out of the auth listener.
+
+```ts
+import { supabase } from "./supabase";
+
+export type AccountSettings = {
+    createdAt: string;
+    timeZone: string | null;
+};
+
+export async function loadSettings(userId: string): Promise<AccountSettings> {
+    const { data: auth, error: authError } = await supabase.auth.getUser();
+    if (authError) throw authError;
+    if (auth.user?.id !== userId) throw new Error("Account changed.");
+
+    const { data, error } = await supabase
+        .from("account_settings")
+        .select("time_zone")
+        .eq("user_id", userId)
+        .maybeSingle();
+
+    if (error) throw error;
+    return {
+        createdAt: auth.user.created_at,
+        timeZone: data?.time_zone ?? null,
+    };
+}
+
+export async function saveTimeZone(
+    userId: string,
+    timeZone: string,
+    isFirstSave: boolean,
+): Promise<string> {
+    const table = supabase.from("account_settings");
+    const write = isFirstSave
+        ? table.insert({ user_id: userId, time_zone: timeZone })
+        : table.update({ time_zone: timeZone }).eq("user_id", userId);
+
+    const { data, error } = await write.select("time_zone").single();
+    if (error) throw error;
+    return data.time_zone;
+}
+```
+
+1. [`getUser()`](https://supabase.com/docs/reference/javascript/auth-getuser) asks Supabase Auth for the current account. Use the Auth server's `created_at` for the signup instant. The ID comparison catches an account change while loading. The browser never queries `auth.users` directly.
+2. `.eq(...)` identifies the requested record. RLS separately authorizes it. `.maybeSingle()` accepts zero rows because an account may have never saved settings.
+3. First save inserts the owner ID and zone. Later saves update only the zone. This keeps the update grant narrow. A simultaneous first save in another tab can produce a duplicate-key error. Reload before retrying.
+4. `.select("time_zone").single()` requires the database to return exactly one saved row. A filtered update can affect zero rows. Only display success after receiving the saved value.
+
+### 3D · Use the account's calendar
+
+Append this function to [src/domain/practiceDay.ts](src/domain/practiceDay.ts). Keep `canLogYesterday` and `shiftDay` unchanged.
+
+```ts
+export function dayInZone(instant: Date, timeZone: string): string {
+    const formatter = new Intl.DateTimeFormat("en-US", {
+        timeZone,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+    });
+    const parts = formatter.formatToParts(instant);
+    const { year, month, day } = Object.fromEntries(
+        parts.map((part) => [part.type, part.value]),
+    );
+    return [year, month, day].join("-");
+}
+```
+
+An instant is a point in time. Which date contains that instant depends on the zone. `formatToParts` lets us read the numeric year, month and day individually and assemble the same zero-padded `YYYY-MM-DD` used by `canLogYesterday`. Run this quick check from PowerShell.
+
+```powershell
+node --input-type=module -e "import { dayInZone } from './src/domain/practiceDay.ts'; const joined = new Date('2026-05-31T22:30:00Z'); console.log(dayInZone(joined, 'UTC'), dayInZone(joined, 'Asia/Kolkata'))"
+```
+
+Expect `2026-05-31 2026-06-01`. If the account uses Kolkata time and today there is June 1, Yesterday must be disabled. Slicing the UTC timestamp would incorrectly allow May 31. The device clock supplies today's display. Day 4's save must independently check the date on the backend using the trusted Auth timestamp, saved zone and server clock.
+
+### 3E · Connect the settings screen
+
+Create **`src/AccountTracker.tsx`** beside [AuthGate.tsx](src/AuthGate.tsx). `AuthGate` already decides who is signed in. This component waits for the account's settings, lets the owner edit the zone and gives the tracker its two dates.
+
+```tsx
+import { useEffect, useState } from "react";
+import App from "./App";
+import { dayInZone } from "./domain/practiceDay";
+import {
+    loadSettings,
+    saveTimeZone,
+    type AccountSettings,
+} from "./lib/accountSettings";
+
+const deviceZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+const zones = new Set(["UTC", deviceZone, ...Intl.supportedValuesOf("timeZone")]);
+
+export default function AccountTracker({ userId }: { userId: string }) {
+    const [settings, setSettings] = useState<AccountSettings | null>(null);
+    const [selectedZone, setSelectedZone] = useState(deviceZone);
+    const [isSaving, setIsSaving] = useState(false);
+    const [errorMessage, setErrorMessage] = useState("");
+    const [now, setNow] = useState(() => new Date());
+
+    useEffect(() => {
+        let active = true;
+
+        loadSettings(userId)
+            .then((account) => {
+                if (!active) return;
+                setSettings(account);
+                setSelectedZone(account.timeZone ?? deviceZone);
+            })
+            .catch(() => {
+                if (active) setErrorMessage("Could not load settings. Reload to retry.");
+            });
+
+        return () => { active = false; };
+    }, [userId]);
+
+    useEffect(() => {
+        const refreshClock = () => setNow(new Date());
+        const timer = window.setInterval(refreshClock, 60_000);
+        window.addEventListener("focus", refreshClock);
+        return () => {
+            window.clearInterval(timer);
+            window.removeEventListener("focus", refreshClock);
+        };
+    }, []);
+
+    if (!settings) {
+        return errorMessage
+            ? <main><p role="alert">{errorMessage}</p></main>
+            : <main><p role="status">Loading account settings…</p></main>;
+    }
+
+    const { createdAt, timeZone } = settings;
+    const zoneOptions = new Set(zones);
+    if (timeZone) zoneOptions.add(timeZone);
+
+    let dates: { signUpDay: string; today: string } | undefined;
+    if (timeZone) {
+        try {
+            dates = {
+                signUpDay: dayInZone(new Date(createdAt), timeZone),
+                today: dayInZone(now, timeZone),
+            };
+        } catch {
+            // Another browser may have saved a time zone this device cannot use.
+        }
+    }
+
+    async function handleSave() {
+        setIsSaving(true);
+        setErrorMessage("");
+        try {
+            const saved = await saveTimeZone(userId, selectedZone, timeZone === null);
+            setSettings({ createdAt, timeZone: saved });
+            setNow(new Date());
+        } catch (error) {
+            const duplicate = error instanceof Error && "code" in error && error.code === "23505";
+            setErrorMessage(duplicate
+                ? "Settings already exist. Reload to use them."
+                : "Could not save the time zone. Try again.");
+        } finally {
+            setIsSaving(false);
+        }
+    }
+
+    return (
+        <>
+            <section className="zone-settings" aria-label="Account settings">
+                <label htmlFor="zone">Practice time zone</label>
+                <select
+                    id="zone"
+                    value={selectedZone}
+                    disabled={isSaving}
+                    onChange={(event) => setSelectedZone(event.currentTarget.value)}
+                >
+                    {Array.from(zoneOptions, (zone) => (
+                        <option key={zone} value={zone}>{zone}</option>
+                    ))}
+                </select>
+                <button
+                    type="button"
+                    disabled={isSaving || selectedZone === timeZone}
+                    onClick={handleSave}
+                >
+                    {isSaving ? "Saving…" : "Save time zone"}
+                </button>
+                {errorMessage && <p role="alert">{errorMessage}</p>}
+            </section>
+            {dates ? <App {...dates} /> : (
+                <main>
+                    <p>{timeZone
+                        ? "Choose a time zone supported by this browser."
+                        : "Save your time zone to start practicing."}</p>
+                </main>
+            )}
+        </>
+    );
+}
+```
+
+- `selectedZone` is the draft. `settings.timeZone` is the last saved value. Selecting a different option leaves the practice dates alone until the write succeeds.
+- The first visit suggests the browser zone and asks the user to save it. On later visits the saved zone wins, including when traveling.
+- The `active` flag prevents a late response from updating an old component. The existing keyed fragment in `AuthGate` mounts a fresh settings screen on account change.
+- The clock updates every minute and when the window regains focus. Cleanup removes both listeners. The tracker stays mounted when settings change, preserving the in-memory library.
+
+**Edit these existing files together.** The new component now supplies the dates that used to be constants.
+
+1. In [src/App.tsx](src/App.tsx), replace the fixed-date comment and both date constants above `EntryListProps` with this type.
+
+```ts
+type AppProps = {
+    signUpDay: string;
+    today: string;
+};
+```
+
+2. Replace only the line `export default function App() {` with this one. Leave its function body and existing `LogSolveForm` props in place.
+
+```tsx
+export default function App({ signUpDay, today }: AppProps) {
+```
+
+3. Replace the complete practice demo paragraph under the tagline in `App.tsx`.
+
+```tsx
+<p>Today is {today}. Refreshing clears practice entries.</p>
+```
+
+4. In [src/AuthGate.tsx](src/AuthGate.tsx), replace the `App` import with this import.
+
+```tsx
+import AccountTracker from "./AccountTracker";
+```
+
+Inside the existing `<Fragment key={user.id}>` replace `<App />` with this child. Keep the header and its sign-out button available even if settings fail to load.
+
+```tsx
+<AccountTracker userId={user.id} />
+```
+
+5. In [src/App.test.tsx](src/App.test.tsx), replace `render(<App />);` in `setup()`. Only the test now owns the fixed demo dates. Its expected due dates stay deterministic.
+
+```tsx
+render(<App signUpDay="2026-05-31" today="2026-06-01" />);
+```
+
+6. In [src/styles.css](src/styles.css), change the existing `main {` selector to the two selectors below. Keep the entire existing body of that rule. This aligns the settings form with the tracker.
+
+```css
+main,
+.zone-settings {
+```
+
+### 3F · Verify as the owner
+
+```powershell
+npm.cmd run build
+npm.cmd test
+npm.cmd run test:library
+```
+
+Expect the build and 17 existing tests to pass. They still exercise the local tracker and date rules. They do not test database policies.
+
+1. In account B, choose the time zone you want to practice in and save. Check that the tracker opens with the correct date.
+2. Refresh the page. Confirm the saved zone returns. Select a different zone without saving and check that Today stays put. Save, refresh, then restore your preferred zone.
+3. Check Yesterday against the signup instant in the saved time zone. An account created today in that zone cannot log yesterday.
+4. Explain why a saved time zone survives reload while a bookmark still disappears. Settings now come from Postgres. Entries still live in React until Day 4.
+
+**Next review** · We will verify the grants and policies and then test A, B and signed-out requests in Block 4. A successful write to your own row does not prove that someone else's row is protected.

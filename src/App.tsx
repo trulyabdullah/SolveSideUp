@@ -12,20 +12,23 @@ import {
 } from "./domain/library";
 import { shiftDay } from "./domain/practiceDay";
 
-// Fixed dates make the signup and month-boundary examples reproducible.
-const signUpDay = "2026-05-31";
-const today = "2026-06-01";
+type AppProps = {
+	signUpDay: string;
+	today: string;
+};
 
 type EntryListProps = {
 	entries: LibraryEntry[];
 	onMarkSolved: (id: string) => void;
 };
 
-export default function App() {
+export default function App({ signUpDay, today }: AppProps) {
 	const [entries, setEntries] = useState<LibraryEntry[]>([]);
 	const [filters, setFilters] = useState(defaultLibraryFilters);
 
-	const platforms = entries.map((entry) => getProblemMetadata(entry.url).platform);
+	const platforms = entries.map(
+		(entry) => getProblemMetadata(entry.url).platform,
+	);
 	const platformOptions = ["", ...Array.from(new Set(platforms)).sort()];
 
 	const dueToday = entries.filter((entry) => isDue(entry, today));
@@ -77,10 +80,7 @@ export default function App() {
 		<main>
 			<h1>SolveSideUp</h1>
 			<p>Track. Revise. Improve.</p>
-			<p>
-				Practice demo · Today is {today}. Refreshing clears your
-				library.
-			</p>
+			<p>Today is {today}. Refreshing clears practice entries.</p>
 			<LogSolveForm
 				signUpDay={signUpDay}
 				today={today}
@@ -137,7 +137,8 @@ function EntryList({ entries, onMarkSolved }: EntryListProps) {
 					</a>
 					{entry.heading && <div>{entry.heading}</div>}
 					<div>
-						<strong>Personal difficulty</strong> {entry.personalDifficulty}
+						<strong>Personal difficulty</strong>{" "}
+						{entry.personalDifficulty}
 					</div>
 					<div>
 						<strong>Confidence</strong> {entry.confidence}

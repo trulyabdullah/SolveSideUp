@@ -8,7 +8,7 @@ afterEach(cleanup);
 
 function setup() {
 	const user = userEvent.setup();
-	render(<App />);
+	render(<App signUpDay="2026-05-31" today="2026-06-01" />);
 
 	const form = within(screen.getByRole("form", { name: "Add a problem" }));
 	const library = within(screen.getByRole("region", { name: "Library" }));
@@ -33,12 +33,17 @@ test("solving a bookmark schedules tomorrow without adding a row", async () => {
 	expect(library.queryByText(/Due/)).toBeNull();
 	expect(today.queryByRole("link")).toBeNull();
 
-	await user.click(library.getByRole("button", { name: "Mark solved today" }));
+	await user.click(
+		library.getByRole("button", { name: "Mark solved today" }),
+	);
 
 	expect(library.getAllByRole("listitem")).toHaveLength(1);
-	expect(library.getByRole("link", { name: "Two Sum" }).getAttribute("href"))
-		.toBe("https://leetcode.com/problems/two-sum/");
-	expect(library.getByRole("listitem").textContent).toContain("Due 2026-06-02");
+	expect(
+		library.getByRole("link", { name: "Two Sum" }).getAttribute("href"),
+	).toBe("https://leetcode.com/problems/two-sum/");
+	expect(library.getByRole("listitem").textContent).toContain(
+		"Due 2026-06-02",
+	);
 	expect(today.queryByRole("link")).toBeNull();
 });
 
@@ -46,7 +51,10 @@ test("filters change Library while Today keeps its due review", async () => {
 	const { user, form, library, today, fillProblem } = setup();
 
 	await user.click(form.getByRole("radio", { name: "Save for later" }));
-	await fillProblem("Two Sum", "https://leetcode.com/problems/two-sum/description/");
+	await fillProblem(
+		"Two Sum",
+		"https://leetcode.com/problems/two-sum/description/",
+	);
 	await user.type(form.getByLabelText("Private tags (optional)"), "math");
 	await user.click(form.getByRole("button", { name: "Save for later" }));
 
@@ -61,7 +69,8 @@ test("filters change Library while Today keeps its due review", async () => {
 	const platform = library.getByRole("combobox", { name: "Platform" });
 	const topic = library.getByRole("combobox", { name: "Topic" });
 	const clear = library.getByRole("button", { name: "Clear" });
-	const titles = () => library.queryAllByRole("link").map((link) => link.textContent);
+	const titles = () =>
+		library.queryAllByRole("link").map((link) => link.textContent);
 
 	expect(titles()).toEqual(["Two Sum", "4/A", "Practice 7"]);
 	await user.selectOptions(platform, "practice.example.org");

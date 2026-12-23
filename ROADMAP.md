@@ -1,6 +1,6 @@
 # SolveSideUp · 14 build days
 
-**Current checkpoint** · Day 3, [Block 2 · React authentication and sessions](DAY-03.md#block-2--react-authentication-and-sessions). Google is enabled. Type the session listener and buttons, mount AuthGate and test a real Google sign-in and return to localhost.
+**Current checkpoint** · Day 3, [Block 3A · Create the migration](DAY-03.md#3a--create-the-migration). Prepare the owner-only settings table and preview the migration against the development project. Review the SQL before applying it.
 
 Budget 4–5 focused hours per day, or 56–70 hours in two weeks. Aim for a usable private tracker by Day 7 and a small social release by Day 14. The full PDF is ambitious in that window. Items marked **Stretch** stay on this checklist if time runs short. Prioritize privacy, reliable saves and recovery before adding features.
 
@@ -55,10 +55,15 @@ Follow the [Day 3 lesson](DAY-03.md). Allow about four hours plus breaks.
 
 - [x] 1A · Create or select a dedicated Supabase project, install the SDK, configure the shared client and pass the [first checkpoint](DAY-03.md#first-checkpoint).
 - [x] 1B · [Google OAuth settings](DAY-03.md#block-1b--google-oauth-settings). Confirm the provider is enabled and a sign-in request for the local app redirects to Google with the hosted Supabase callback.
-- [ ] 2A–2B · [Write AuthGate and AuthButton](DAY-03.md#2a--decide-which-screen-to-show). Handle loading, signed out, signed in, sign-out and errors.
-- [ ] 2C · [Mount AuthGate](DAY-03.md#2c--connect-the-root-and-style-the-account-controls), style the account controls and pass the build and existing tests.
-- [ ] 2D · [Verify in the browser](DAY-03.md#2d--verify-the-whole-flow). Sign in through Google, confirm the return to localhost and session restoration after refresh. Sign out, refresh and switch accounts. Verify a new account starts with an empty library and draft.
-- [ ] 3 · Write a versioned migration for private account settings with minimum grants and owner-only row policies. Save the time zone and derive the signup day from the trusted account creation timestamp.
+- [x] 2A–2B · [Write AuthGate and AuthButton](DAY-03.md#2a--decide-which-screen-to-show). Handle loading, signed out, signed in, sign-out and errors.
+- [x] 2C · [Mount AuthGate](DAY-03.md#2c--connect-the-root-and-style-the-account-controls), style the account controls and pass the build and existing tests.
+- [x] 2D · [Sign in through Google](DAY-03.md#2d--verify-the-whole-flow), confirm the return to localhost and check the same account remains signed in after refresh.
+- [x] 2D · Sign out with a bookmark and draft present, refresh and verify the tracker stays hidden.
+- [x] 2D · Sign in with a different Google account and verify it starts with an empty library and draft.
+- [ ] 3A · [Create and preview a migration](DAY-03.md#3a--create-the-migration) for private settings. Review column grants, owner-only RLS and time-zone checks.
+- [ ] 3B · Apply the reviewed migration to the development project. Verify the migration history, table, grants and policies.
+- [ ] 3C–3D · Load the authenticated account, save its time zone and derive the signup day from the Auth timestamp. Check the UTC and Kolkata example.
+- [ ] 3E–3F · Connect the settings screen, remove the fixed app dates and verify saving, editing, reloading and Yesterday. Run both suites and the build.
 - [ ] 4 · Use two accounts and a signed-out browser. Prove B cannot read or change A’s settings through the API. Explain why hiding a button is insufficient.
 
 ### Day 4 · Save exactly once · Phase 02
@@ -159,3 +164,6 @@ Follow the [Day 3 lesson](DAY-03.md). Allow about four hours plus breaks.
 | 2 | Check library rules directly and verify form actions through the React UI. Keep the Day 1 suite separate. | [Scripts](package.json), [library rules](src/domain/library.test.ts), [React flows](src/App.test.tsx) | The first bookmark test caught a deliberately reversed expectation. After restoring it, all nine date tests, six library cases, two UI tests and the production build passed. | Day 3 · Trace Google sign-in and the Supabase session |
 | 3 | Share one browser client with PKCE. Use Vite environment names and pin the SDK. | [Client](src/lib/supabase.ts), [example](.env.example), [dependencies](package.json), [TypeScript settings](tsconfig.json) | Vite loaded the client with an empty session. The project URL and publishable key matched the development project. Auth settings returned HTTP 200. All 17 tests and the build passed. | Configure Google OAuth in Block 1B |
 | 3 | Use Google through hosted Supabase Auth and request the local Vite return URL | [Day 3 lesson](DAY-03.md#block-2--react-authentication-and-sessions) | Live Auth settings reported Google enabled. A PKCE request returned HTTP 302 to Google with the expected Supabase callback. The lesson's React example passed an in-memory check with simulated auth events. The real sign-in and return remain unverified. | Type Block 2 and verify sign-in, refresh, sign-out and account switching |
+| 3 | Keep AuthButton at module scope and key the header and tracker together by account ID | [AuthGate](src/AuthGate.tsx), [main](src/main.tsx), [styles](src/styles.css) | Build and all 17 existing tests passed. Simulated session events retained the draft and button state on token refresh, cleared private state and stale errors on account change, and verified subscription cleanup. | Verify real sessions in Block 2D |
+| 3 | Keep session persistence separate from in-memory entries | [Browser checks](DAY-03.md#2d--verify-the-whole-flow) | Google returned account A to localhost. After reload the same account was signed in and the demo bookmark was gone. Signing out with a second bookmark and a draft hid the tracker, which stayed hidden after reload. | Sign in with account B and check the empty form and library |
+| 3 | Check account B in the same browser | [Day 3 verification](DAY-03.md#2d--verify-the-whole-flow) | B differed from A and had no rows, draft or search text. Filters were at their defaults and B remained signed in after reload. Read-only preflight confirmed two Auth accounts and no public tables or migrations. | Type and preview the Block 3A migration |
