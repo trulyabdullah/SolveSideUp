@@ -1,10 +1,10 @@
 # SolveSideUp · 14 build days
 
-**Current checkpoint** · Day 2, [block 4C · Combine the filters](DAY-02.md#4c-combine-the-filters). Start by combining search with a status filter. Then add platform, topic, personal difficulty and confidence.
+**Current checkpoint** · Day 2, [block 4C.2 · Ratings](DAY-02.md#ratings). Add personal difficulty and confidence to the existing search and status filters.
 
 Budget 4–5 focused hours per day, or 56–70 hours in two weeks. Aim for a usable private tracker by Day 7 and a small social release by Day 14. The full PDF is ambitious in that window. Items marked **Stretch** stay on this checklist if time runs short. Prioritize privacy, reliable saves and recovery before adding features.
 
-**How we pair** · You install packages, create the app files, write features and tests, and explain decisions. I teach the concepts and tradeoffs first, give you examples and checks, then review your changes and help debug. Start with 20 minutes of prediction, spend two 90-minute blocks building, then use 40–100 minutes for testing, review and notes. Batch questions around a working example or a blocker.
+**How we pair** · For each change, I give you the complete code, name the file and exact insertion or replacement point, and explain why it works. I include any commands, the purpose of each dependency and a check with the expected result. I label code already applied so you can read it in place. We trace one example together so you can explain the design yourself.
 
 Change `[ ]` to `[x]` as each check passes. Finish each day by recording one decision, the file you changed, the proof and the next step at the bottom. Resume at the first unfinished core task.
 
@@ -40,7 +40,9 @@ Follow the [Day 2 lesson and demo](DAY-02.md). Allow 4–5 hours with a review a
 - [x] 3C.2 · Add confidence and optional language. Verify that blank language stays hidden and a bookmark keeps both details when solved.
 - [x] 4A · Match a search query against the title, optional heading or private tags. Verify partial matches, mixed case, empty input and missing fields.
 - [x] 4B · Connect Library search, distinguish an empty library from no matches and clear the query. Verify Today stays unchanged.
-- [ ] 4C · Combine search with status, platform, topic, personal difficulty and confidence. Clear all filters without losing entries, IDs or dates.
+- [x] 4C.1 · Combine search and status. Solve a filtered bookmark, clear both controls and verify Today stays independent.
+- [ ] 4C.2 · Add personal difficulty and confidence. Check that All, Unknown and Unrated behave differently.
+- [ ] 4C.3 · Add platform and catalog topic. Combine all filters and clear them without losing entries, IDs or dates.
 - [ ] Add Vitest for pure functions and React Testing Library for the form. Prove that a bookmark schedules nothing until solved and filtering never deletes an entry.
 
 ### Day 3 · Sign in and protect a row · Phase 02
@@ -140,3 +142,4 @@ Follow the [Day 2 lesson and demo](DAY-02.md). Allow 4–5 hours with a review a
 | 2 | Use Unrated as the confidence default and hide blank languages | `src/domain/library.ts`, `src/LogSolveForm.tsx`, `src/App.tsx` | Build and nine date tests passed. Browser verified previews, validation, reset, a converted High-confidence C++ bookmark, a Low-confidence solve with blank language in both views and an Unrated C# solve. | Write and check `matchesSearch` |
 | 2 | Trim the search query and compare both sides in lowercase | `src/domain/library.ts` | All 16 direct search checks passed, including mixed case, partial tags, blank queries and missing headings. Build and nine date tests passed. | Connect Library search and clear controls |
 | 2 | Store the query in App and derive Library and Today independently from all entries | `src/LibraryFilters.tsx`, `src/App.tsx`, `src/styles.css` | Build, 16 search checks and nine date tests passed. Browser verified live search, both empty states, restored rows and dates, and solving a filtered bookmark while Today stayed unchanged. | Combine search with status |
+| 2 | Keep the query and status together and require both checks to pass | `src/domain/library.ts`, `src/App.tsx`, `src/LibraryFilters.tsx`, `src/styles.css` | Build, 15 combined filter cases, 16 search checks and nine date tests passed. Browser verified status-only clearing, combined filtering, conversion, restored dates, independent Today results and 360px layout. | Add personal difficulty and confidence filters |

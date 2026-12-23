@@ -35,6 +35,22 @@ type SolvedEntry = EntryBase & {
 
 export type LibraryEntry = BookmarkEntry | SolvedEntry;
 
+export type StatusFilter = "all" | LibraryEntry["status"];
+
+export type LibraryFilterState = {
+	searchQuery: string;
+	status: StatusFilter;
+	personalDifficulty: "all" | PersonalDifficulty;
+	confidence: "all" | Confidence;
+};
+
+export const defaultLibraryFilters: LibraryFilterState = {
+	searchQuery: "",
+	status: "all",
+	personalDifficulty: "all",
+	confidence: "all",
+};
+
 export type BookmarkDraft = Pick<
 	EntryBase,
 	| "url"
@@ -80,4 +96,24 @@ export function matchesSearch(
 	);
 
 	return matchesTitle || matchesHeading || matchesTag;
+}
+
+export function matchesLibraryFilters(
+	entry: LibraryEntry,
+	filters: LibraryFilterState,
+): boolean {
+	const matchesStatus =
+		filters.status === "all" || entry.status === filters.status;
+	const matchesDifficulty =
+		filters.personalDifficulty === "all" ||
+		entry.personalDifficulty === filters.personalDifficulty;
+	const matchesConfidence =
+		filters.confidence === "all" || entry.confidence === filters.confidence;
+
+	return (
+		matchesStatus &&
+		matchesDifficulty &&
+		matchesConfidence &&
+		matchesSearch(entry, filters.searchQuery)
+	);
 }

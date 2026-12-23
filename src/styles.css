@@ -80,19 +80,33 @@ a {
 	color: #00675d;
 }
 
-.search-controls {
-	display: flex;
+.search-controls,
+.filter-selects {
+	display: grid;
+	align-items: end;
 	gap: 0.5rem;
-	margin-top: 0.25rem;
 }
 
-.search-controls input[type="search"] {
-	min-width: 0;
-	margin-top: 0;
+.search-controls {
+	grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.filter-selects {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	margin-top: 0.75rem;
+}
+
+@media (max-width: 32rem) {
+	.filter-selects {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.filter-selects > label:first-child {
+		grid-column: 1 / -1;
+	}
 }
 
 .search-controls button {
-	flex-shrink: 0;
 	margin-top: 0;
 	padding-block: 0.5rem;
 	border: 1px solid currentColor;

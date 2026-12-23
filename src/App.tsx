@@ -2,8 +2,9 @@ import { useState } from "react";
 import LibraryFilters from "./LibraryFilters";
 import LogSolveForm from "./LogSolveForm";
 import {
+	defaultLibraryFilters,
 	isDue,
-	matchesSearch,
+	matchesLibraryFilters,
 	type BookmarkDraft,
 	type LibraryEntry,
 	type SolveDraft,
@@ -21,11 +22,11 @@ type EntryListProps = {
 
 export default function App() {
 	const [entries, setEntries] = useState<LibraryEntry[]>([]);
-	const [searchQuery, setSearchQuery] = useState("");
+	const [filters, setFilters] = useState(defaultLibraryFilters);
 
 	const dueToday = entries.filter((entry) => isDue(entry, today));
 	const visibleEntries = entries.filter((entry) =>
-		matchesSearch(entry, searchQuery),
+		matchesLibraryFilters(entry, filters),
 	);
 
 	function handleBookmark(draft: BookmarkDraft) {
@@ -96,10 +97,7 @@ export default function App() {
 			</section>
 			<section aria-labelledby="library-heading">
 				<h2 id="library-heading">Library</h2>
-				<LibraryFilters
-					searchQuery={searchQuery}
-					onSearchChange={setSearchQuery}
-				/>
+				<LibraryFilters filters={filters} onFiltersChange={setFilters} />
 				{visibleEntries.length === 0 ? (
 					<p role="status">
 						{entries.length === 0

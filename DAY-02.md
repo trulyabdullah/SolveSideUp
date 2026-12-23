@@ -190,10 +190,82 @@ Use `.filter()` to derive `visibleEntries`. Pass it to the Library list. Keep `s
 
 ### 4C Combine the filters
 
-- Add status, URL hostname, catalog topic, personal difficulty and confidence. Reuse the difficulty and confidence options. Keep a filter's “All” choice separate from saved values like Unknown and Unrated.
-- Use a small set of sample catalog topics keyed by problem URL until the importer is ready. Private tags stay separate from shared topics.
-- A search can match **any** searchable field. An entry must pass **every** active filter. Try two filters that individually match entries but have no matches together.
-- Clear all controls and confirm the original rows, IDs and dates are intact. Hide a due solve in Library and verify Today still shows it.
+**4C.1 · Search and status.** A text query can match any of the title, heading or tags. A row must also pass every active filter. For example, choosing Solved should still exclude a matching bookmark.
+
+**Already applied · [library.ts](src/domain/library.ts).** Immediately below `LibraryEntry`, the filter adds an All choice to the two saved statuses. This keeps the compiler from accepting `"all"` as an entry's status.
+
+```ts
+export type StatusFilter = "all" | LibraryEntry["status"];
+
+export type LibraryFilterState = {
+    searchQuery: string;
+    status: StatusFilter;
+};
+
+export const defaultLibraryFilters: LibraryFilterState = {
+    searchQuery: "",
+    status: "all",
+};
+```
+
+After `matchesSearch`, the combined check uses `||` to accept either All or an exact status match. The `&&` means JavaScript skips the text search for entries already excluded by status.
+
+```ts
+export function matchesLibraryFilters(
+    entry: LibraryEntry,
+    filters: LibraryFilterState,
+): boolean {
+    const matchesStatus =
+        filters.status === "all" || entry.status === filters.status;
+
+    return matchesStatus && matchesSearch(entry, filters.searchQuery);
+}
+```
+
+Run `npm.cmd run build` for type checking and bundling. This command checks a bookmark from the project root. The expected results are `true`, `true`, `false`, `false`.
+
+```powershell
+node --input-type=module -e "import { matchesLibraryFilters } from './src/domain/library.ts'; const entry = { id: 'a', url: 'https://example.com/two-sum', title: 'Two Sum', tags: ['arrays'], status: 'to-solve', personalDifficulty: 'Unknown', confidence: 'Unrated' }; for (const [searchQuery, status] of [['SUM', 'all'], ['arr', 'to-solve'], ['sum', 'solved'], ['graph', 'to-solve']]) console.log(searchQuery, status, matchesLibraryFilters(entry, {searchQuery, status}))"
+```
+
+**Already applied · [App.tsx](src/App.tsx).** At the top of `App`, the filter object replaces the standalone query state. Both views start from the full library. Filtering is local and sends no request.
+
+```tsx
+const [filters, setFilters] = useState(defaultLibraryFilters);
+const dueToday = entries.filter((entry) => isDue(entry, today));
+const visibleEntries = entries.filter((entry) =>
+    matchesLibraryFilters(entry, filters),
+);
+```
+
+Under the Library heading, React passes the current values down and lets the child report a change through the setter.
+
+```tsx
+<LibraryFilters filters={filters} onFiltersChange={setFilters} />
+```
+
+**Already applied · [LibraryFilters.tsx](src/LibraryFilters.tsx).** The dropdown displays `To solve` while its value is `"to-solve"`. The select's `onChange` checks the browser's string against the typed list before updating state.
+
+```tsx
+onChange={(event) => {
+    const selectedOption = statusOptions.find(
+        (option) => option.value === event.currentTarget.value,
+    );
+    if (selectedOption) {
+        onFiltersChange({ ...filters, status: selectedOption.value });
+    }
+}}
+```
+
+React replaces an object when you call its setter. Spreading `...filters` first copies the current query and status. The last `status` wins. For example, choosing To solve changes `{ searchQuery: "sum", status: "all" }` to `{ searchQuery: "sum", status: "to-solve" }`. The input uses the same pattern for `searchQuery`. Clear passes `defaultLibraryFilters` to reset both fields at once.
+
+**Verified example.** Log Binary Search for yesterday and bookmark Two Sum. Search for `sum` and select To solve. When you mark Two Sum solved today, its status changes. React checks it against the active filters again. Library shows “No matches found.” Switch to Solved to see Two Sum again. Clear restores both rows. Today keeps showing Binary Search because only that review is due.
+
+#### Ratings
+
+**4C.2 · Next.** Reuse the difficulty and confidence options. A filter's All choice includes every rating. Unknown and Unrated each select a specific saved value. Try two filters that individually match entries but have no matches together.
+
+**4C.3 · Platform and topic.** Derive the platform from the URL hostname. Use a small set of sample catalog topics keyed by problem URL until the importer is ready. Keep private tags separate from shared topics. Clear all controls and confirm the original rows, IDs and dates are intact.
 
 ## 5 · Automate the demo · 50–65 minutes
 

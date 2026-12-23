@@ -1,4 +1,5 @@
 import { useState, type SubmitEvent } from "react";
+import SelectField from "./SelectField";
 import { canLogYesterday, shiftDay } from "./domain/practiceDay";
 import {
 	confidenceOptions,
@@ -174,46 +175,22 @@ export default function LogSolveForm({
 				<small id="private-tags-hint">Separate tags with commas.</small>
 			</p>
 			<p>
-				<label htmlFor="personal-difficulty">Personal difficulty</label>
-				<select
+				<SelectField
 					id="personal-difficulty"
+					label="Personal difficulty"
+					options={personalDifficultyOptions}
 					value={personalDifficulty}
-					onChange={(event) => {
-						const selectedDifficulty = personalDifficultyOptions.find(
-							(option) => option === event.currentTarget.value,
-						);
-						if (selectedDifficulty !== undefined) {
-							setPersonalDifficulty(selectedDifficulty);
-						}
-					}}
-				>
-					{personalDifficultyOptions.map((difficulty) => (
-						<option key={difficulty} value={difficulty}>
-							{difficulty}
-						</option>
-					))}
-				</select>
+					onChange={setPersonalDifficulty}
+				/>
 			</p>
 			<p>
-				<label htmlFor="confidence">Confidence</label>
-				<select
+				<SelectField
 					id="confidence"
+					label="Confidence"
+					options={confidenceOptions}
 					value={confidence}
-					onChange={(event) => {
-						const selectedConfidence = confidenceOptions.find(
-							(option) => option === event.currentTarget.value,
-						);
-						if (selectedConfidence !== undefined) {
-							setConfidence(selectedConfidence);
-						}
-					}}
-				>
-					{confidenceOptions.map((level) => (
-						<option key={level} value={level}>
-							{level}
-						</option>
-					))}
-				</select>
+					onChange={setConfidence}
+				/>
 			</p>
 			<p>
 				<label htmlFor="programming-language">
