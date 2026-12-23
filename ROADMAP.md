@@ -1,6 +1,6 @@
 # SolveSideUp · 14 build days
 
-**Current checkpoint** · Day 3, sign in and protect a row. Start by [tracing GitHub sign-in](README.md#follow-a-single-solve) through Supabase and back to the app. Day 2 is complete. All 17 tests and the production build passed.
+**Current checkpoint** · Day 3, [Block 2 · React authentication and sessions](DAY-03.md#block-2--react-authentication-and-sessions). Google is enabled. Type the session listener and buttons, mount AuthGate and test a real Google sign-in and return to localhost.
 
 Budget 4–5 focused hours per day, or 56–70 hours in two weeks. Aim for a usable private tracker by Day 7 and a small social release by Day 14. The full PDF is ambitious in that window. Items marked **Stretch** stay on this checklist if time runs short. Prioritize privacy, reliable saves and recovery before adding features.
 
@@ -51,9 +51,15 @@ Follow the [Day 2 lesson and demo](DAY-02.md). Allow 4–5 hours with a review a
 
 ### Day 3 · Sign in and protect a row · Phase 02
 
-- [ ] Trace the OAuth redirects in [the architecture notes](README.md). Configure GitHub and Supabase Auth. Handle loading, signed out, signed in and sign out. Save the account time zone and derive the signup date from the trusted account timestamp.
-- [ ] Write a versioned migration for the private account settings. Set minimum grants and owner-only row policies. Start a new account with an empty library.
-- [ ] Use two accounts and a signed-out browser. Prove B cannot read or change A’s settings through the API. Explain why hiding a button is insufficient.
+Follow the [Day 3 lesson](DAY-03.md). Allow about four hours plus breaks.
+
+- [x] 1A · Create or select a dedicated Supabase project, install the SDK, configure the shared client and pass the [first checkpoint](DAY-03.md#first-checkpoint).
+- [x] 1B · [Google OAuth settings](DAY-03.md#block-1b--google-oauth-settings). Confirm the provider is enabled and a sign-in request for the local app redirects to Google with the hosted Supabase callback.
+- [ ] 2A–2B · [Write AuthGate and AuthButton](DAY-03.md#2a--decide-which-screen-to-show). Handle loading, signed out, signed in, sign-out and errors.
+- [ ] 2C · [Mount AuthGate](DAY-03.md#2c--connect-the-root-and-style-the-account-controls), style the account controls and pass the build and existing tests.
+- [ ] 2D · [Verify in the browser](DAY-03.md#2d--verify-the-whole-flow). Sign in through Google, confirm the return to localhost and session restoration after refresh. Sign out, refresh and switch accounts. Verify a new account starts with an empty library and draft.
+- [ ] 3 · Write a versioned migration for private account settings with minimum grants and owner-only row policies. Save the time zone and derive the signup day from the trusted account creation timestamp.
+- [ ] 4 · Use two accounts and a signed-out browser. Prove B cannot read or change A’s settings through the API. Explain why hiding a button is insufficient.
 
 ### Day 4 · Save exactly once · Phase 02
 
@@ -150,4 +156,6 @@ Follow the [Day 2 lesson and demo](DAY-02.md). Allow 4–5 hours with a review a
 | 2 | Share one typed dropdown across five controls and offer All only in the library filters | `src/SelectField.tsx`, `src/LibraryFilters.tsx`, `src/LogSolveForm.tsx`, `src/domain/library.ts`, `src/styles.css` | Build and nine date tests passed. A direct check covered 375 filter combinations on 32 sample entries. Browser verified rating defaults, combined search, empty results, Clear, independent Today, conversion and 360px layout. | Add platform and topic filters |
 | 2 | Use a normalized catalog key while preserving the original URL | `src/domain/library.ts` | Ten metadata checks, the build and nine date tests passed. The proposed filter logic was checked separately in memory. | Type the expanded catalog and wire both dropdowns |
 | 2 | Derive platforms from every saved URL and topics from the sample catalog | `src/domain/library.ts`, `src/App.tsx`, `src/LibraryFilters.tsx`, `src/SelectField.tsx` | Build, nine date tests, 12 URL cases, 13 distinct topics and 15 filter cases passed. Browser verified the three-entry demo, combined filters, private tag vs topic, independent Today and Clear. Checked unusual hostname labels separately. | Type Block 5A and the first bookmark test |
-| 2 | Check library rules directly and verify form actions through the React UI. Keep the Day 1 suite separate. | [Scripts](package.json), [library rules](src/domain/library.test.ts), [React flows](src/App.test.tsx) | The first bookmark test caught a deliberately reversed expectation. After restoring it, all nine date tests, six library cases, two UI tests and the production build passed. | Day 3 · Trace GitHub sign-in and the Supabase session |
+| 2 | Check library rules directly and verify form actions through the React UI. Keep the Day 1 suite separate. | [Scripts](package.json), [library rules](src/domain/library.test.ts), [React flows](src/App.test.tsx) | The first bookmark test caught a deliberately reversed expectation. After restoring it, all nine date tests, six library cases, two UI tests and the production build passed. | Day 3 · Trace Google sign-in and the Supabase session |
+| 3 | Share one browser client with PKCE. Use Vite environment names and pin the SDK. | [Client](src/lib/supabase.ts), [example](.env.example), [dependencies](package.json), [TypeScript settings](tsconfig.json) | Vite loaded the client with an empty session. The project URL and publishable key matched the development project. Auth settings returned HTTP 200. All 17 tests and the build passed. | Configure Google OAuth in Block 1B |
+| 3 | Use Google through hosted Supabase Auth and request the local Vite return URL | [Day 3 lesson](DAY-03.md#block-2--react-authentication-and-sessions) | Live Auth settings reported Google enabled. A PKCE request returned HTTP 302 to Google with the expected Supabase callback. The lesson's React example passed an in-memory check with simulated auth events. The real sign-in and return remain unverified. | Type Block 2 and verify sign-in, refresh, sign-out and account switching |
