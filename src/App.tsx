@@ -1,7 +1,9 @@
 import { useState } from "react";
+import LibraryFilters from "./LibraryFilters";
 import LogSolveForm from "./LogSolveForm";
 import {
 	isDue,
+	matchesSearch,
 	type BookmarkDraft,
 	type LibraryEntry,
 	type SolveDraft,
@@ -19,7 +21,12 @@ type EntryListProps = {
 
 export default function App() {
 	const [entries, setEntries] = useState<LibraryEntry[]>([]);
+	const [searchQuery, setSearchQuery] = useState("");
+
 	const dueToday = entries.filter((entry) => isDue(entry, today));
+	const visibleEntries = entries.filter((entry) =>
+		matchesSearch(entry, searchQuery),
+	);
 
 	function handleBookmark(draft: BookmarkDraft) {
 		const entry: LibraryEntry = {
@@ -76,8 +83,8 @@ export default function App() {
 				onBookmark={handleBookmark}
 			/>
 
-			<section>
-				<h2>Today</h2>
+			<section aria-labelledby="today-heading">
+				<h2 id="today-heading">Today</h2>
 				{dueToday.length === 0 ? (
 					<p>No reviews due.</p>
 				) : (
@@ -87,13 +94,21 @@ export default function App() {
 					/>
 				)}
 			</section>
-			<section>
-				<h2>Library</h2>
-				{entries.length === 0 ? (
-					<p>No problems saved yet.</p>
+			<section aria-labelledby="library-heading">
+				<h2 id="library-heading">Library</h2>
+				<LibraryFilters
+					searchQuery={searchQuery}
+					onSearchChange={setSearchQuery}
+				/>
+				{visibleEntries.length === 0 ? (
+					<p role="status">
+						{entries.length === 0
+							? "No problems saved yet."
+							: "No matches found."}
+					</p>
 				) : (
 					<EntryList
-						entries={entries}
+						entries={visibleEntries}
 						onMarkSolved={handleMarkSolved}
 					/>
 				)}
