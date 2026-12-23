@@ -15,6 +15,11 @@ export default function SelectField<Value extends string>({
 	onChange,
 	optionLabels,
 }: SelectFieldProps<Value>) {
+	function getOptionLabel(option: Value) {
+		if (!optionLabels || !Object.hasOwn(optionLabels, option)) return option;
+		return optionLabels[option] ?? option;
+	}
+
 	return (
 		<label htmlFor={id}>
 			{label}
@@ -32,7 +37,7 @@ export default function SelectField<Value extends string>({
 			>
 				{options.map((option) => (
 					<option key={option} value={option}>
-						{optionLabels?.[option] ?? option}
+						{getOptionLabel(option)}
 					</option>
 				))}
 			</select>

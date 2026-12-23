@@ -3,6 +3,7 @@ import {
 	confidenceOptions,
 	defaultLibraryFilters,
 	personalDifficultyOptions,
+	topicOptions,
 	type LibraryFilterState,
 	type StatusFilter,
 } from "./domain/library";
@@ -11,22 +12,27 @@ const statusOptions: readonly StatusFilter[] = ["all", "to-solve", "solved"];
 const statusLabels = { all: "All", "to-solve": "To solve", solved: "Solved" };
 const difficultyFilterOptions = ["all", ...personalDifficultyOptions] as const;
 const confidenceFilterOptions = ["all", ...confidenceOptions] as const;
-const ratingLabels = { all: "All" };
+const topicFilterOptions = ["all", ...topicOptions] as const;
+const filterLabels = { all: "All" };
 
 type LibraryFiltersProps = {
 	filters: LibraryFilterState;
+	platformOptions: readonly string[];
 	onFiltersChange: (filters: LibraryFilterState) => void;
 };
 
 export default function LibraryFilters({
 	filters,
+	platformOptions,
 	onFiltersChange,
 }: LibraryFiltersProps) {
 	const hasActiveFilters =
 		filters.searchQuery !== "" ||
 		filters.status !== "all" ||
 		filters.personalDifficulty !== "all" ||
-		filters.confidence !== "all";
+		filters.confidence !== "all" ||
+		filters.platform !== "" ||
+		filters.topic !== "all";
 
 	return (
 		<div role="search" aria-label="Library">
@@ -64,10 +70,26 @@ export default function LibraryFilters({
 					onChange={(status) => onFiltersChange({ ...filters, status })}
 				/>
 				<SelectField
+					id="library-platform"
+					label="Platform"
+					options={platformOptions}
+					optionLabels={{ "": "All" }}
+					value={filters.platform}
+					onChange={(platform) => onFiltersChange({ ...filters, platform })}
+				/>
+				<SelectField
+					id="library-topic"
+					label="Topic"
+					options={topicFilterOptions}
+					optionLabels={filterLabels}
+					value={filters.topic}
+					onChange={(topic) => onFiltersChange({ ...filters, topic })}
+				/>
+				<SelectField
 					id="library-difficulty"
 					label="Difficulty"
 					options={difficultyFilterOptions}
-					optionLabels={ratingLabels}
+					optionLabels={filterLabels}
 					value={filters.personalDifficulty}
 					onChange={(personalDifficulty) =>
 						onFiltersChange({ ...filters, personalDifficulty })
@@ -77,7 +99,7 @@ export default function LibraryFilters({
 					id="library-confidence"
 					label="Confidence"
 					options={confidenceFilterOptions}
-					optionLabels={ratingLabels}
+					optionLabels={filterLabels}
 					value={filters.confidence}
 					onChange={(confidence) =>
 						onFiltersChange({ ...filters, confidence })

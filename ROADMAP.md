@@ -1,6 +1,6 @@
 # SolveSideUp · 14 build days
 
-**Current checkpoint** · Day 2, [block 4C.2 · Ratings](DAY-02.md#ratings). Add personal difficulty and confidence to the existing search and status filters.
+**Current checkpoint** · Day 3, sign in and protect a row. Start by [tracing GitHub sign-in](README.md#follow-a-single-solve) through Supabase and back to the app. Day 2 is complete. All 17 tests and the production build passed.
 
 Budget 4–5 focused hours per day, or 56–70 hours in two weeks. Aim for a usable private tracker by Day 7 and a small social release by Day 14. The full PDF is ambitious in that window. Items marked **Stretch** stay on this checklist if time runs short. Prioritize privacy, reliable saves and recovery before adding features.
 
@@ -41,9 +41,13 @@ Follow the [Day 2 lesson and demo](DAY-02.md). Allow 4–5 hours with a review a
 - [x] 4A · Match a search query against the title, optional heading or private tags. Verify partial matches, mixed case, empty input and missing fields.
 - [x] 4B · Connect Library search, distinguish an empty library from no matches and clear the query. Verify Today stays unchanged.
 - [x] 4C.1 · Combine search and status. Solve a filtered bookmark, clear both controls and verify Today stays independent.
-- [ ] 4C.2 · Add personal difficulty and confidence. Check that All, Unknown and Unrated behave differently.
-- [ ] 4C.3 · Add platform and catalog topic. Combine all filters and clear them without losing entries, IDs or dates.
-- [ ] Add Vitest for pure functions and React Testing Library for the form. Prove that a bookmark schedules nothing until solved and filtering never deletes an entry.
+- [x] 4C.2 · Add personal difficulty and confidence. Check that All, Unknown and Unrated behave differently.
+- [x] 4C.3 · Look up the platform and sample topics from a saved URL. Check both Codeforces paths and the LeetCode description page.
+- [x] 4C.3 · List unfamiliar platforms by hostname, expand the sample topics and connect both dropdowns. Combine all filters and clear them without losing entries, IDs or dates.
+- [x] 5A · [Install the testing tools](DAY-02.md#install-test-tools) and add `test:library` while keeping the Day 1 test script.
+- [x] 5B · [Test the library rules](DAY-02.md#test-the-library-rules). Pass the first bookmark test, then all six cases including the due date boundary, tags and clearing filters.
+- [x] 5C · [Test the React flow](DAY-02.md#test-the-react-flow). Verify bookmark conversion, filtering, independent Today results and Clear.
+- [x] 5 · [Verify the results](DAY-02.md#verify-the-results). Pass nine date checks, eight Vitest checks and the build. Explain how conversion keeps one row and why Library filters leave Today unchanged.
 
 ### Day 3 · Sign in and protect a row · Phase 02
 
@@ -143,3 +147,7 @@ Follow the [Day 2 lesson and demo](DAY-02.md). Allow 4–5 hours with a review a
 | 2 | Trim the search query and compare both sides in lowercase | `src/domain/library.ts` | All 16 direct search checks passed, including mixed case, partial tags, blank queries and missing headings. Build and nine date tests passed. | Connect Library search and clear controls |
 | 2 | Store the query in App and derive Library and Today independently from all entries | `src/LibraryFilters.tsx`, `src/App.tsx`, `src/styles.css` | Build, 16 search checks and nine date tests passed. Browser verified live search, both empty states, restored rows and dates, and solving a filtered bookmark while Today stayed unchanged. | Combine search with status |
 | 2 | Keep the query and status together and require both checks to pass | `src/domain/library.ts`, `src/App.tsx`, `src/LibraryFilters.tsx`, `src/styles.css` | Build, 15 combined filter cases, 16 search checks and nine date tests passed. Browser verified status-only clearing, combined filtering, conversion, restored dates, independent Today results and 360px layout. | Add personal difficulty and confidence filters |
+| 2 | Share one typed dropdown across five controls and offer All only in the library filters | `src/SelectField.tsx`, `src/LibraryFilters.tsx`, `src/LogSolveForm.tsx`, `src/domain/library.ts`, `src/styles.css` | Build and nine date tests passed. A direct check covered 375 filter combinations on 32 sample entries. Browser verified rating defaults, combined search, empty results, Clear, independent Today, conversion and 360px layout. | Add platform and topic filters |
+| 2 | Use a normalized catalog key while preserving the original URL | `src/domain/library.ts` | Ten metadata checks, the build and nine date tests passed. The proposed filter logic was checked separately in memory. | Type the expanded catalog and wire both dropdowns |
+| 2 | Derive platforms from every saved URL and topics from the sample catalog | `src/domain/library.ts`, `src/App.tsx`, `src/LibraryFilters.tsx`, `src/SelectField.tsx` | Build, nine date tests, 12 URL cases, 13 distinct topics and 15 filter cases passed. Browser verified the three-entry demo, combined filters, private tag vs topic, independent Today and Clear. Checked unusual hostname labels separately. | Type Block 5A and the first bookmark test |
+| 2 | Check library rules directly and verify form actions through the React UI. Keep the Day 1 suite separate. | [Scripts](package.json), [library rules](src/domain/library.test.ts), [React flows](src/App.test.tsx) | The first bookmark test caught a deliberately reversed expectation. After restoring it, all nine date tests, six library cases, two UI tests and the production build passed. | Day 3 · Trace GitHub sign-in and the Supabase session |

@@ -192,7 +192,7 @@ Use `.filter()` to derive `visibleEntries`. Pass it to the Library list. Keep `s
 
 **4C.1 · Search and status.** A text query can match any of the title, heading or tags. A row must also pass every active filter. For example, choosing Solved should still exclude a matching bookmark.
 
-**Already applied · [library.ts](src/domain/library.ts).** Immediately below `LibraryEntry`, the filter adds an All choice to the two saved statuses. This keeps the compiler from accepting `"all"` as an entry's status.
+**4C.1 snapshot · [library.ts](src/domain/library.ts).** The filter adds an All choice to the two saved statuses. This keeps the compiler from accepting `"all"` as an entry's status. The [ratings section](#ratings) below contains the updated definitions.
 
 ```ts
 export type StatusFilter = "all" | LibraryEntry["status"];
@@ -225,7 +225,7 @@ export function matchesLibraryFilters(
 Run `npm.cmd run build` for type checking and bundling. This command checks a bookmark from the project root. The expected results are `true`, `true`, `false`, `false`.
 
 ```powershell
-node --input-type=module -e "import { matchesLibraryFilters } from './src/domain/library.ts'; const entry = { id: 'a', url: 'https://example.com/two-sum', title: 'Two Sum', tags: ['arrays'], status: 'to-solve', personalDifficulty: 'Unknown', confidence: 'Unrated' }; for (const [searchQuery, status] of [['SUM', 'all'], ['arr', 'to-solve'], ['sum', 'solved'], ['graph', 'to-solve']]) console.log(searchQuery, status, matchesLibraryFilters(entry, {searchQuery, status}))"
+node --input-type=module -e "import { defaultLibraryFilters, matchesLibraryFilters } from './src/domain/library.ts'; const entry = { id: 'a', url: 'https://example.com/two-sum', title: 'Two Sum', tags: ['arrays'], status: 'to-solve', personalDifficulty: 'Unknown', confidence: 'Unrated' }; for (const [searchQuery, status] of [['SUM', 'all'], ['arr', 'to-solve'], ['sum', 'solved'], ['graph', 'to-solve']]) console.log(searchQuery, status, matchesLibraryFilters(entry, {...defaultLibraryFilters, searchQuery, status}))"
 ```
 
 **Already applied · [App.tsx](src/App.tsx).** At the top of `App`, the filter object replaces the standalone query state. Both views start from the full library. Filtering is local and sends no request.
@@ -244,7 +244,7 @@ Under the Library heading, React passes the current values down and lets the chi
 <LibraryFilters filters={filters} onFiltersChange={setFilters} />
 ```
 
-**Already applied · [LibraryFilters.tsx](src/LibraryFilters.tsx).** The dropdown displays `To solve` while its value is `"to-solve"`. The select's `onChange` checks the browser's string against the typed list before updating state.
+**4C.1 snapshot · [LibraryFilters.tsx](src/LibraryFilters.tsx).** The dropdown displays `To solve` while its value is `"to-solve"`. This first version checks the browser's string against the typed list. In 4C.2 this check moves into the reusable component.
 
 ```tsx
 onChange={(event) => {
@@ -263,22 +263,780 @@ React replaces an object when you call its setter. Spreading `...filters` first 
 
 #### Ratings
 
-**4C.2 · Next.** Reuse the difficulty and confidence options. A filter's All choice includes every rating. Unknown and Unrated each select a specific saved value. Try two filters that individually match entries but have no matches together.
+**4C.2 · One component, five dropdowns.** The code below is already in the project. The form uses two dropdowns to record ratings. The library uses three to choose which entries to display. They share the same rendering and validation logic. No new package is needed.
 
-**4C.3 · Platform and topic.** Derive the platform from the URL hostname. Use a small set of sample catalog topics keyed by problem URL until the importer is ready. Keep private tags separate from shared topics. Clear all controls and confirm the original rows, IDs and dates are intact.
+##### 1. Create a controlled dropdown
+
+[SelectField.tsx](src/SelectField.tsx) is a new file beside `LibraryFilters.tsx`. This is the entire component. Each parent supplies a unique ID, a visible label, the available options, the selected value and a callback.
+
+```tsx
+type SelectFieldProps<Value extends string> = {
+	id: string;
+	label: string;
+	options: readonly Value[];
+	value: NoInfer<Value>;
+	onChange: (value: Value) => void;
+	optionLabels?: Partial<Record<Value, string>>;
+};
+
+export default function SelectField<Value extends string>({
+	id,
+	label,
+	options,
+	value,
+	onChange,
+	optionLabels,
+}: SelectFieldProps<Value>) {
+	return (
+		<label htmlFor={id}>
+			{label}
+			<select
+				id={id}
+				value={value}
+				onChange={(event) => {
+					const selectedValue = options.find(
+						(option) => option === event.currentTarget.value,
+					);
+					if (selectedValue !== undefined) {
+						onChange(selectedValue);
+					}
+				}}
+			>
+				{options.map((option) => (
+					<option key={option} value={option}>
+						{optionLabels?.[option] ?? option}
+					</option>
+				))}
+			</select>
+		</label>
+	);
+}
+```
+
+**How to read the generic.** A generic is a type parameter. TypeScript works out what `Value` means for each use. For the form's confidence dropdown, `Value` can be `"Unrated" | "Low" | "Medium" | "High"`. For the library confidence dropdown, it also includes `"all"`.
+
+| Code | Why it is here |
+| --- | --- |
+| `Value extends string` | A native select returns a string. Each use can restrict that string to a set of valid choices. |
+| `readonly Value[]` | The dropdown can read the existing `as const` arrays without modifying them. |
+| `NoInfer<Value>` | The selected value must fit the options. A typo in `value` cannot broaden the inferred list of choices. |
+| `onChange: (value: Value) => void` | The parent receives a checked value such as `"High"` and can pass a React setter directly. |
+| `Partial<Record<Value, string>>` | The label map can rename just a few choices. The status dropdown displays `"to-solve"` as “To solve”. |
+
+At runtime, `.find()` checks the browser's string against the supplied options. Only a match reaches the parent. The component has no state of its own. Each render reads `value` from the parent, so a form reset or a filter reset updates the displayed selection automatically.
+
+##### 2. Keep filter choices separate from saved ratings
+
+In [library.ts](src/domain/library.ts), the following block replaces the 4C.1 definitions below `StatusFilter`. The form can still save Unknown and Unrated. Only filters can use `"all"`.
+
+```ts
+export type LibraryFilterState = {
+	searchQuery: string;
+	status: StatusFilter;
+	personalDifficulty: "all" | PersonalDifficulty;
+	confidence: "all" | Confidence;
+};
+
+export const defaultLibraryFilters: LibraryFilterState = {
+	searchQuery: "",
+	status: "all",
+	personalDifficulty: "all",
+	confidence: "all",
+};
+```
+
+At the end of the same file, this replaces the previous `matchesLibraryFilters`. Each All choice skips one restriction. The final `&&` requires every active condition to pass.
+
+```ts
+export function matchesLibraryFilters(
+	entry: LibraryEntry,
+	filters: LibraryFilterState,
+): boolean {
+	const matchesStatus =
+		filters.status === "all" || entry.status === filters.status;
+	const matchesDifficulty =
+		filters.personalDifficulty === "all" ||
+		entry.personalDifficulty === filters.personalDifficulty;
+	const matchesConfidence =
+		filters.confidence === "all" || entry.confidence === filters.confidence;
+
+	return (
+		matchesStatus &&
+		matchesDifficulty &&
+		matchesConfidence &&
+		matchesSearch(entry, filters.searchQuery)
+	);
+}
+```
+
+##### 3. Reuse the component in the add form
+
+At the top of [LogSolveForm.tsx](src/LogSolveForm.tsx), add `import SelectField from "./SelectField";` alongside the existing imports. Between private tags and programming language, these two controls replace the handwritten selects. The form already owns both selections, so each control can use its corresponding setter directly.
+
+```tsx
+<p>
+	<SelectField
+		id="personal-difficulty"
+		label="Personal difficulty"
+		options={personalDifficultyOptions}
+		value={personalDifficulty}
+		onChange={setPersonalDifficulty}
+	/>
+</p>
+<p>
+	<SelectField
+		id="confidence"
+		label="Confidence"
+		options={confidenceOptions}
+		value={confidence}
+		onChange={setConfidence}
+	/>
+</p>
+```
+
+##### 4. Reuse the component in the library
+
+At the top of [LibraryFilters.tsx](src/LibraryFilters.tsx), spreading each array adds a choice to a new list. The form's original arrays stay unchanged.
+
+```ts
+const difficultyFilterOptions = ["all", ...personalDifficultyOptions] as const;
+const confidenceFilterOptions = ["all", ...confidenceOptions] as const;
+const ratingLabels = { all: "All" };
+```
+
+Inside `.filter-selects`, this is the confidence control. The optional label map displays `"all"` as “All”. For other values, `optionLabels?.[option] ?? option` falls back to the option itself.
+
+```tsx
+<SelectField
+	id="library-confidence"
+	label="Confidence"
+	options={confidenceFilterOptions}
+	optionLabels={ratingLabels}
+	value={filters.confidence}
+	onChange={(confidence) =>
+		onFiltersChange({ ...filters, confidence })
+	}
+/>
+```
+
+**Follow one click.** Choosing High calls `onFiltersChange({ ...filters, confidence: "High" })`. The spread keeps the query, status and difficulty. [App.tsx](src/App.tsx) already passes `setFilters` to this callback. React recomputes `visibleEntries` from all entries. Today still depends only on `isDue`. No network request is sent, and filtering never rewrites a saved rating.
+
+<details>
+<summary>Full replacement for src/LibraryFilters.tsx, including imports, Clear and all three selects</summary>
+
+```tsx
+import SelectField from "./SelectField";
+import {
+	confidenceOptions,
+	defaultLibraryFilters,
+	personalDifficultyOptions,
+	type LibraryFilterState,
+	type StatusFilter,
+} from "./domain/library";
+
+const statusOptions: readonly StatusFilter[] = ["all", "to-solve", "solved"];
+const statusLabels = { all: "All", "to-solve": "To solve", solved: "Solved" };
+const difficultyFilterOptions = ["all", ...personalDifficultyOptions] as const;
+const confidenceFilterOptions = ["all", ...confidenceOptions] as const;
+const ratingLabels = { all: "All" };
+
+type LibraryFiltersProps = {
+	filters: LibraryFilterState;
+	onFiltersChange: (filters: LibraryFilterState) => void;
+};
+
+export default function LibraryFilters({
+	filters,
+	onFiltersChange,
+}: LibraryFiltersProps) {
+	const hasActiveFilters =
+		filters.searchQuery !== "" ||
+		filters.status !== "all" ||
+		filters.personalDifficulty !== "all" ||
+		filters.confidence !== "all";
+
+	return (
+		<div role="search" aria-label="Library">
+			<div className="search-controls">
+				<label htmlFor="library-search">
+					Search library
+					<input
+						id="library-search"
+						type="search"
+						placeholder="Title, heading, or tag"
+						value={filters.searchQuery}
+						onChange={(event) =>
+							onFiltersChange({
+								...filters,
+								searchQuery: event.currentTarget.value,
+							})
+						}
+					/>
+				</label>
+				<button
+					type="button"
+					disabled={!hasActiveFilters}
+					onClick={() => onFiltersChange(defaultLibraryFilters)}
+				>
+					Clear
+				</button>
+			</div>
+			<div className="filter-selects">
+				<SelectField
+					id="library-status"
+					label="Status"
+					options={statusOptions}
+					optionLabels={statusLabels}
+					value={filters.status}
+					onChange={(status) => onFiltersChange({ ...filters, status })}
+				/>
+				<SelectField
+					id="library-difficulty"
+					label="Difficulty"
+					options={difficultyFilterOptions}
+					optionLabels={ratingLabels}
+					value={filters.personalDifficulty}
+					onChange={(personalDifficulty) =>
+						onFiltersChange({ ...filters, personalDifficulty })
+					}
+				/>
+				<SelectField
+					id="library-confidence"
+					label="Confidence"
+					options={confidenceFilterOptions}
+					optionLabels={ratingLabels}
+					value={filters.confidence}
+					onChange={(confidence) =>
+						onFiltersChange({ ...filters, confidence })
+					}
+				/>
+			</div>
+		</div>
+	);
+}
+```
+
+</details>
+
+The layout rules in [styles.css](src/styles.css) replace the grid rules above `.search-controls button`. The three dropdowns share one row on wide screens. At 32rem or below, Status takes a full row and the ratings sit side by side.
+
+<details>
+<summary>Responsive layout in src/styles.css</summary>
+
+```css
+.search-controls,
+.filter-selects {
+	display: grid;
+	align-items: end;
+	gap: 0.5rem;
+}
+
+.search-controls {
+	grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.filter-selects {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	margin-top: 0.75rem;
+}
+
+@media (max-width: 32rem) {
+	.filter-selects {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.filter-selects > label:first-child {
+		grid-column: 1 / -1;
+	}
+}
+```
+
+</details>
+
+##### 5. Check the result
+
+The browser check used these three entries. Binary Search was logged for yesterday, Two Sum was a bookmark, and Three Sum was logged today.
+
+| Problem | Difficulty | Confidence |
+| --- | --- | --- |
+| Binary Search | Unknown | Unrated |
+| Two Sum | Hard | High |
+| Three Sum | Unknown | Low |
+
+Selecting Unknown leaves two rows. Adding Unrated leaves only Binary Search. Hard and Low each match one row separately. Together they show “No matches found” because those ratings belong to different entries. Clear restores all three rows with their dates. Today keeps showing Binary Search throughout.
+
+**Explain it back.** Why can the library select All when the form cannot? The form saves a rating on an entry. The library holds a temporary rule for which entries to show. Each parent passes its own set of options to the same component.
+
+Run `npm.cmd run dev` to try this locally. `npm.cmd run build` checks the types and bundles the app. `npm.cmd test` runs the existing date suite. The rating checks for this block ran separately.
+
+#### Platform and topic
+
+**4C.3 · Applied and verified.** Steps 1–4 record the changes already in the app. Use step 5 to replay the demo or [run the automated checks](#verify-the-results).
+
+##### Already applied · URL lookup
+
+In [library.ts](src/domain/library.ts), `getProblemMetadata` accepts a URL that [LogSolveForm.tsx](src/LogSolveForm.tsx) has already validated as HTTP or HTTPS. Parsing the link sends no request. For `https://www.leetcode.com:8443/problems/two-sum/description/?from=list#notes`, follow the values through the helper.
+
+| Name | Value | Why |
+| --- | --- | --- |
+| `url.hostname` | `www.leetcode.com` | The browser separates the port, query and fragment. |
+| `hostname` | `leetcode.com` | Treat a leading `www.` as an alias. |
+| `problemPath` | `/problems/two-sum` | Strip trailing slashes and the LeetCode problem page's optional `/description` suffix. |
+| `catalogKey` | `leetcode.com/problems/two-sum` | Look up this problem's topics without changing the saved link. |
+
+Each unrecognized host has its own filter choice. Private tags remain personal search terms. Sample topics are shared labels for known problems. The demo labels below are illustrative, and the app does not fetch real platform catalogs yet.
+
+##### 1. Expand the metadata in library.ts
+
+In [src/domain/library.ts](src/domain/library.ts), replace the block starting at `export const platformOptions` and ending **immediately before** `export function getProblemMetadata`. Keep the function itself. This removes the old fixed platform and topic arrays and both of their type aliases.
+
+```ts
+const platformByHostname = new Map<string, string>([
+    ["leetcode.com", "LeetCode"],
+    ["codeforces.com", "Codeforces"],
+    ["codechef.com", "CodeChef"],
+    ["atcoder.jp", "AtCoder"],
+    ["hackerrank.com", "HackerRank"],
+]);
+
+const sampleCatalog = [
+    ["leetcode.com/problems/two-sum", ["Arrays", "Hash table"]],
+    ["leetcode.com/problems/binary-search", ["Arrays", "Binary search"]],
+    ["leetcode.com/problems/valid-parentheses", ["Strings", "Stack"]],
+    ["leetcode.com/problems/climbing-stairs", ["Dynamic programming", "Math"]],
+    ["leetcode.com/problems/course-schedule", ["Graphs", "Topological sort"]],
+    ["leetcode.com/problems/merge-intervals", ["Sorting", "Intervals"]],
+    ["leetcode.com/problems/valid-palindrome", ["Strings", "Two pointers"]],
+    ["leetcode.com/problems/jump-game", ["Arrays", "Greedy"]],
+    ["codeforces.com/problemset/problem/4/A", ["Math"]],
+    ["codeforces.com/contest/4/problem/A", ["Math"]],
+] as const;
+
+type Topic = (typeof sampleCatalog)[number][1][number];
+
+const sampleTopicsByProblem = new Map<string, readonly Topic[]>(sampleCatalog);
+const allTopics = [...sampleTopicsByProblem.values()].flat();
+export const topicOptions = [...new Set(allTopics)].sort();
+```
+
+The map supplies friendly names. To add a recognized host later, give it one row in `platformByHostname`. For example, `["coding.example.org", "Practice Hub"]` would make that hostname display as Practice Hub.
+
+The catalog is a list of pairs. In `(typeof sampleCatalog)[number][1][number]`, the first `[number]` picks a possible row, `[1]` picks its topic list and the last `[number]` picks one topic. The result is a union of valid topic strings. `.flat()` collects all the topics into one list, `Set` removes repeats and `.sort()` orders the choices. Adding a topic to a catalog row updates both the type and the dropdown.
+
+Inside `getProblemMetadata`, replace **only** the line ending in `?? "Other";` with this one.
+
+```ts
+const platform = platformByHostname.get(hostname) ?? hostname;
+```
+
+A newly saved link from `practice.example.org` now returns that hostname as its platform. A missing catalog key still returns `[]`. An unfamiliar link might encode its problem ID in its query string. We preserve the whole original URL. If you later support that site in the catalog, define its key using the parts that identify its problems.
+
+**Check before React.** Save the file and run this command from the project root. Expect `practice.example.org` with no topics, then LeetCode with Dynamic programming and Math, then a sorted list of 13 topics.
+
+```powershell
+node --input-type=module -e "import { getProblemMetadata, topicOptions } from './src/domain/library.ts'; console.log(getProblemMetadata('https://practice.example.org/tasks/7')); console.log(getProblemMetadata('https://leetcode.com/problems/climbing-stairs/description/')); console.log(topicOptions)"
+```
+
+##### 2. Connect the filter logic in library.ts
+
+In the same file, inside `LibraryFilterState`, add these fields after `confidence`. A platform can now be any hostname. A topic still comes from our typed sample catalog.
+
+```ts
+    platform: string;
+    topic: "all" | Topic;
+```
+
+Inside `defaultLibraryFilters`, add the matching defaults after `confidence: "all",`.
+
+```ts
+    platform: "",
+    topic: "all",
+```
+
+The empty platform string means All. A saved HTTP or HTTPS link always has a hostname, so the empty value cannot conflict with a real host named `all`. The Topic menu uses the same `"all"` convention as the other fixed lists.
+
+Inside `matchesLibraryFilters`, immediately before `const matchesStatus`, insert the following. Keep all the existing checks and the final return.
+
+```ts
+    if (filters.platform !== "" || filters.topic !== "all") {
+        const { platform, topics } = getProblemMetadata(entry.url);
+
+        if (filters.platform !== "" && filters.platform !== platform) {
+            return false;
+        }
+        if (filters.topic !== "all" && !topics.includes(filters.topic)) {
+            return false;
+        }
+    }
+```
+
+When both choices are All, this block does no URL work. A failed check rejects a row early. A passing row continues to the existing status, difficulty, confidence and text checks. `topics.includes()` requires an exact topic match. A private tag called `math` never supplies the catalog topic Math.
+
+##### 3. Build the platform menu in App.tsx
+
+In [src/App.tsx](src/App.tsx), add `getProblemMetadata,` to the existing import from `"./domain/library"`. Inside `App`, immediately above `const dueToday`, add these lines.
+
+```tsx
+    const platforms = entries.map((entry) => getProblemMetadata(entry.url).platform);
+    const platformOptions = ["", ...Array.from(new Set(platforms)).sort()];
+```
+
+The source is the full `entries` array. If you used `visibleEntries`, selecting LeetCode could remove Codeforces from the menu. Each platform appears once, and the empty first option will display as All. This is a small in-memory demo, so deriving the list during render keeps it up to date after every save.
+
+Under the Library heading, replace the existing `<LibraryFilters ... />` with this.
+
+```tsx
+<LibraryFilters
+    filters={filters}
+    platformOptions={platformOptions}
+    onFiltersChange={setFilters}
+/>
+```
+
+##### 4. Connect the controls in LibraryFilters.tsx
+
+Open [src/LibraryFilters.tsx](src/LibraryFilters.tsx). Add `topicOptions,` to the existing import from `"./domain/library"`. The platform list comes from App through props.
+
+Replace the line `const ratingLabels = { all: "All" };` with these two lines. Rename the two existing `optionLabels={ratingLabels}` props to `optionLabels={filterLabels}`.
+
+```ts
+const topicFilterOptions = ["all", ...topicOptions] as const;
+const filterLabels = { all: "All" };
+```
+
+Inside `LibraryFiltersProps`, add this property immediately after `filters: LibraryFilterState;`.
+
+```ts
+    platformOptions: readonly string[];
+```
+
+In the component's parameter list, receive the new prop. Replace the function header and the existing `hasActiveFilters` declaration up to the line before `return (`.
+
+```tsx
+export default function LibraryFilters({
+    filters,
+    platformOptions,
+    onFiltersChange,
+}: LibraryFiltersProps) {
+    const hasActiveFilters =
+        filters.searchQuery !== "" ||
+        filters.status !== "all" ||
+        filters.personalDifficulty !== "all" ||
+        filters.confidence !== "all" ||
+        filters.platform !== "" ||
+        filters.topic !== "all";
+```
+
+The Clear button already sends `defaultLibraryFilters` back to App. These last two checks make it clickable even if just one new filter is active.
+
+Inside `<div className="filter-selects">`, place these two fields **after Status and before Difficulty**. Keep the original three dropdowns.
+
+```tsx
+<SelectField
+    id="library-platform"
+    label="Platform"
+    options={platformOptions}
+    optionLabels={{ "": "All" }}
+    value={filters.platform}
+    onChange={(platform) => onFiltersChange({ ...filters, platform })}
+/>
+<SelectField
+    id="library-topic"
+    label="Topic"
+    options={topicFilterOptions}
+    optionLabels={filterLabels}
+    value={filters.topic}
+    onChange={(topic) => onFiltersChange({ ...filters, topic })}
+/>
+```
+
+`SelectField` returns a selected value. `onFiltersChange({ ...filters, platform })` keeps the other choices, updates the platform, then causes App to recompute `visibleEntries`. Today still runs `isDue` on every entry. No new state, API call, form edit or CSS rule is required.
+
+One small change in [SelectField.tsx](src/SelectField.tsx) protects the dropdown now that a hostname can become a label. `getOptionLabel` checks `Object.hasOwn` before looking up a label. This keeps a hostname such as `constructor` visible as text even though JavaScript objects inherit a property with that name.
+
+##### 5. Verify the complete flow
+
+Run `npm.cmd run build` to check the types, then `npm.cmd run dev` to try these entries in the browser.
+
+| Title and URL | Action | Details |
+| --- | --- | --- |
+| Two Sum · `https://leetcode.com/problems/two-sum/description/` | Save for later | Hard, High, private tag `math` |
+| 4/A · `https://codeforces.com/contest/4/problem/A` | Log for yesterday | Unknown, Unrated |
+| Practice 7 · `https://practice.example.org/tasks/7` | Save for later | Any ratings |
+
+1. Select only `practice.example.org`. Only Practice 7 should remain in Library. All three platform options should remain available. Today should still show 4/A.
+2. Choose LeetCode and Math. Predict whether Two Sum's private tag will help. Expect “No matches found” because the topic check uses only the catalog.
+3. Change Topic to Hash table. Select To solve, Hard and High, then search for `sum`. Only Two Sum should pass all six conditions.
+4. Clear. All three rows should return with the same links and dates. Select only Math and check that only 4/A appears. Clear should work with either new dropdown by itself.
+
+**How to explain it.** The problem URL gives us a platform and a catalog key. Our catalog supplies shared topics. The library filters use those values to choose which entries to show, while a user's own tags participate in text search.
 
 ## 5 · Automate the demo · 50–65 minutes
 
-Install the following development dependencies when you reach this block.
+**Completed and verified.** The tests are in [library.test.ts](src/domain/library.test.ts) and [App.test.tsx](src/App.test.tsx). The steps below explain how they were built. To rerun them, skip directly to [Verify the results](#verify-the-results).
+
+A type checker can tell that `dueDay` is a string. Both `dueDay < today` and `dueDay <= today` are valid TypeScript. Only one includes a review due today. A test gives that rule a concrete example and tells you if a later edit breaks it.
+
+| Question | Where to check it | What a failure tells you |
+| --- | --- | --- |
+| Does a review due today count? | `src/domain/library.test.ts` | Inspect `isDue` and the example dates. |
+| Does clicking Clear restore the library while Today stays intact? | `src/App.test.tsx` | Inspect the controls, the state in App and the two lists. |
+
+### Install test tools
+
+**5A · 5–10 minutes.** From the folder containing [package.json](package.json), run this in PowerShell. `-D` keeps the tools under `devDependencies`. npm will update the lockfile for you.
 
 ```powershell
-npm.cmd install -D vitest jsdom @testing-library/react @testing-library/dom @testing-library/user-event
+npm.cmd install -D vitest jsdom @testing-library/react @testing-library/dom @testing-library/user-event @types/node@24
 ```
 
-[Vitest](https://vitest.dev/guide/) runs the TypeScript tests. [jsdom](https://vitest.dev/guide/environment.html) supplies a simulated document. [React Testing Library and its DOM dependency](https://testing-library.com/docs/react-testing-library/intro/) render components and find controls by accessible names. [user-event](https://testing-library.com/docs/user-event/intro/) simulates typing and clicking.
+| Package | Job |
+| --- | --- |
+| [Vitest](https://vitest.dev/guide/) | Finds the test files, runs TypeScript through Vite and reports failed expectations. |
+| [jsdom](https://vitest.dev/guide/environment.html) | Gives the React test a simulated document in Node. Use the browser for layout checks. |
+| [@testing-library/react](https://testing-library.com/docs/react-testing-library/intro/) | Renders `<App />` and cleans it up after each test. |
+| [@testing-library/dom](https://testing-library.com/docs/dom-testing-library/api-within/) | Supplies queries for finding controls and limiting a search to one part of the page. React Testing Library uses it. |
+| [@testing-library/user-event](https://testing-library.com/docs/user-event/intro/) | Simulates the sequence of events for typing, clicking and selecting. |
+| `@types/node@24` | Gives TypeScript declarations for Node APIs referenced by the test tools. The major version matches your local Node 24. |
 
-1. Create `src/domain/library.test.ts`. Import `test` and `expect` from Vitest. Cover a bookmark, a solve due yesterday, one due today and one due tomorrow. Test clearing filters without mutating the source array.
-2. Create `src/App.test.tsx` with `// @vitest-environment jsdom` on the first line. Import `afterEach` from Vitest and `cleanup` from React Testing Library. Register `afterEach(cleanup)` so each test starts with an empty document. Use `userEvent.setup()`, render `App`, then await each interaction. Reproduce the three-row demo. Scope assertions to the correct section when a title appears twice.
-3. Keep the Day 1 Node suite. Add a separate `test:library` script with the command `vitest run` in `package.json`. Run `npm.cmd test`, `npm.cmd run test:library` and `npm.cmd run build`.
+In [package.json](package.json), replace **only the scripts property**, including its trailing comma, with this block. Keep `"repository"` immediately below it.
 
-Finish by updating the [checklist](ROADMAP.md). Explain how a saved link can turn into a solve without creating another library entry. Keep authentication and database setup for Day 3.
+```text
+"scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "node --test checks/yesterday.mjs",
+    "test:library": "vitest run"
+},
+```
+
+`npm.cmd test` still runs the nine Day 1 checks. `npm.cmd run test:library` runs the new tests once and exits. Wait until you have saved your first test before running that command. `npm.cmd run build` still runs `tsc --noEmit`, which also checks the new files under `src`.
+
+### Test the library rules
+
+**5B · 15–20 minutes.** Create `src/domain/library.test.ts` beside [library.ts](src/domain/library.ts). Use `.ts` because this file only calls functions. A **fixture** is example data you give a test. `satisfies LibraryEntry` checks that your example fits the app's type while preserving the specific status.
+
+Type this first. Each test follows **arrange, act, assert**. Arrange a bookmark, call the real `isDue`, then compare the returned value to the expected result.
+
+```ts
+import { expect, test } from "vitest";
+import {
+    defaultLibraryFilters,
+    isDue,
+    matchesLibraryFilters,
+    type LibraryEntry,
+} from "./library";
+
+const today = "2026-06-01";
+
+const bookmark = {
+    id: "bookmark-1",
+    url: "https://leetcode.com/problems/two-sum/description/",
+    title: "Two Sum",
+    tags: ["math"],
+    personalDifficulty: "Hard",
+    confidence: "High",
+    status: "to-solve",
+} satisfies LibraryEntry;
+
+test("a bookmark has no review", () => {
+    const due = isDue(bookmark, today);
+    expect(due).toBe(false);
+});
+```
+
+Save and run just this file. The extra `--` passes the file path through npm to Vitest.
+
+```powershell
+npm.cmd run test:library -- src/domain/library.test.ts
+```
+
+**First checkpoint** · Expect one passing test. To learn how to read a failure, temporarily change `false` to `true` in the expectation and rerun. Locate the expected and received values. Restore `false` before continuing.
+
+**Append to the same file.** Hold the due date at June 1 and move the day when we check it. Predict the result on June 1 if someone accidentally changes `<=` to `<`.
+
+```ts
+const solvedProblem = {
+    id: "solve-1",
+    url: "https://codeforces.com/contest/4/problem/A",
+    title: "4/A",
+    tags: [],
+    personalDifficulty: "Unknown",
+    confidence: "Unrated",
+    status: "solved",
+    practiceDay: "2026-05-31",
+    loggedAt: "2026-06-01T09:00:00Z",
+    dueDay: "2026-06-01",
+} satisfies LibraryEntry;
+
+test.each([
+    { checkDay: "2026-05-31", expected: false },
+    { checkDay: "2026-06-01", expected: true },
+    { checkDay: "2026-06-02", expected: true },
+])("review due June 1, checked on $checkDay", ({ checkDay, expected }) => {
+    expect(isDue(solvedProblem, checkDay)).toBe(expected);
+});
+
+test("a private tag matches search but cannot assign a topic", () => {
+    const search = { ...defaultLibraryFilters, searchQuery: " MATH " };
+    expect(matchesLibraryFilters(bookmark, search)).toBe(true);
+    expect(matchesLibraryFilters(bookmark, {
+        ...defaultLibraryFilters,
+        topic: "Math",
+    })).toBe(false);
+});
+
+test("clearing filters restores the original rows and dates", () => {
+    const entries = [bookmark, solvedProblem];
+    const original = structuredClone(entries);
+
+    const visible = entries.filter((entry) =>
+        matchesLibraryFilters(entry, {
+            ...defaultLibraryFilters,
+            platform: "LeetCode",
+            topic: "Hash table",
+        }),
+    );
+    expect(visible.map((entry) => entry.id)).toEqual(["bookmark-1"]);
+
+    const restored = entries.filter((entry) =>
+        matchesLibraryFilters(entry, defaultLibraryFilters),
+    );
+    expect(restored).toEqual(original);
+    expect(entries).toEqual(original);
+});
+```
+
+Rerun the same command. Expect **six passes**. `test.each` counts as three cases. A strict `<` would miss June 1 because the dates are equal. May 31 and June 2 alone would let that bug through.
+
+`toBe` compares individual values. `toEqual` compares the contents of arrays and objects. `structuredClone` keeps an independent copy of the original entries, including nested tags. A second variable pointing to the same objects would hide accidental edits. The last test checks what the filtering rule returns when we supply defaults. We still need to check that the Clear button actually supplies those defaults.
+
+### Test the React flow
+
+**5C · 30–35 minutes.** Create `src/App.test.tsx` beside [App.tsx](src/App.tsx). This file needs `.tsx` because it renders JSX. Put the environment comment on line one. Only this file needs a document.
+
+**1. Prepare a fresh app for each test.** Type this first. `setup` returns a simulated user, three scoped searches and a helper for repeated typing. [`within`](https://testing-library.com/docs/dom-testing-library/api-within/) matters because 4/A can appear in both Today and Library. A page-wide search for that link would find two matches.
+
+```tsx
+// @vitest-environment jsdom
+import { afterEach, expect, test } from "vitest";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import App from "./App";
+
+afterEach(cleanup);
+
+function setup() {
+    const user = userEvent.setup();
+    render(<App />);
+
+    const form = within(screen.getByRole("form", { name: "Add a problem" }));
+    const library = within(screen.getByRole("region", { name: "Library" }));
+    const today = within(screen.getByRole("region", { name: "Today" }));
+
+    async function fillProblem(title: string, url: string) {
+        await user.type(form.getByLabelText("Problem URL"), url);
+        await user.type(form.getByLabelText("Problem title"), title);
+    }
+
+    return { user, form, library, today, fillProblem };
+}
+```
+
+[`userEvent.setup()`](https://testing-library.com/docs/user-event/intro/) gives each test its own input session. `await` lets an interaction finish before the next one starts. `afterEach(cleanup)` unmounts the app after every test. We explicitly import Vitest's functions, so we also register cleanup explicitly.
+
+**2. Append the bookmark test.** The radio chooses a mode. The button submits the form. They share a name, which is why the role matters. `getByRole` expects exactly one match, `getAllByRole` returns a list and `queryByRole` allows zero matches when checking that something is absent.
+
+```tsx
+test("solving a bookmark schedules tomorrow without adding a row", async () => {
+    const { user, form, library, today, fillProblem } = setup();
+
+    await user.click(form.getByRole("radio", { name: "Save for later" }));
+    await fillProblem("Two Sum", "https://leetcode.com/problems/two-sum/");
+    await user.click(form.getByRole("button", { name: "Save for later" }));
+
+    expect(library.getAllByRole("listitem")).toHaveLength(1);
+    expect(library.queryByText(/Due/)).toBeNull();
+    expect(today.queryByRole("link")).toBeNull();
+
+    await user.click(library.getByRole("button", { name: "Mark solved today" }));
+
+    expect(library.getAllByRole("listitem")).toHaveLength(1);
+    expect(library.getByRole("link", { name: "Two Sum" }).getAttribute("href"))
+        .toBe("https://leetcode.com/problems/two-sum/");
+    expect(library.getByRole("listitem").textContent).toContain("Due 2026-06-02");
+    expect(today.queryByRole("link")).toBeNull();
+});
+```
+
+Run `npm.cmd run test:library -- src/App.test.tsx`. Expect **one UI test**. Today is empty at both checkpoints for different reasons. The bookmark has no schedule. The solve has a schedule starting tomorrow. Checking the date and row count catches a missing update or a duplicate.
+
+**3. Append the three-entry filter test.** The form resets to Log a solve after a successful save. We use that behavior for 4/A. Each form submission updates App's entries. Changing a dropdown updates only the filters. Predict what should remain in Today when the library shows no matches.
+
+```tsx
+test("filters change Library while Today keeps its due review", async () => {
+    const { user, form, library, today, fillProblem } = setup();
+
+    await user.click(form.getByRole("radio", { name: "Save for later" }));
+    await fillProblem("Two Sum", "https://leetcode.com/problems/two-sum/description/");
+    await user.type(form.getByLabelText("Private tags (optional)"), "math");
+    await user.click(form.getByRole("button", { name: "Save for later" }));
+
+    await fillProblem("4/A", "https://codeforces.com/contest/4/problem/A");
+    await user.click(form.getByRole("radio", { name: "Yesterday" }));
+    await user.click(form.getByRole("button", { name: "Mark solved" }));
+
+    await user.click(form.getByRole("radio", { name: "Save for later" }));
+    await fillProblem("Practice 7", "https://practice.example.org/tasks/7");
+    await user.click(form.getByRole("button", { name: "Save for later" }));
+
+    const platform = library.getByRole("combobox", { name: "Platform" });
+    const topic = library.getByRole("combobox", { name: "Topic" });
+    const clear = library.getByRole("button", { name: "Clear" });
+    const titles = () => library.queryAllByRole("link").map((link) => link.textContent);
+
+    expect(titles()).toEqual(["Two Sum", "4/A", "Practice 7"]);
+    await user.selectOptions(platform, "practice.example.org");
+    expect(titles()).toEqual(["Practice 7"]);
+
+    await user.selectOptions(platform, "LeetCode");
+    await user.selectOptions(topic, "Math");
+    expect(titles()).toEqual([]);
+    expect(library.getByRole("status").textContent).toBe("No matches found.");
+    expect(today.getByRole("link").textContent).toBe("4/A");
+    expect(today.getByRole("listitem").textContent).toContain("Due 2026-06-01");
+
+    await user.click(clear);
+    await user.selectOptions(topic, "Math");
+    expect(titles()).toEqual(["4/A"]);
+
+    await user.click(clear);
+    await user.type(library.getByRole("searchbox"), "math");
+    expect(titles()).toEqual(["Two Sum"]);
+
+    await user.click(clear);
+    expect(titles()).toEqual(["Two Sum", "4/A", "Practice 7"]);
+    expect(library.getByRole("list").textContent).toContain("Due 2026-06-01");
+});
+```
+
+`titles()` reads the current links **each time**. Storing the titles once at the start would keep comparing the initial result after React updates. Selecting LeetCode immediately after the unfamiliar host also checks that the other options survive filtering.
+
+### Verify the results
+
+Run these from the project root. You can stop the dev server. The UI tests render App inside jsdom.
+
+```powershell
+npm.cmd test
+npm.cmd run test:library
+npm.cmd run build
+```
+
+Expect **nine existing date checks**, **eight Vitest checks** across two files and a successful type check and production build. If a test fails, rerun its file, read the first failing expectation and compare the actual value with the example. A missing element often means the label, role or section is wrong.
+
+**Explain it back.** Why is 4/A still in Today when LeetCode and Math leave Library empty? Trace `onFiltersChange` → `setFilters` → render → `visibleEntries`. Today independently checks `isDue` against all entries. A May 31 solve is due June 1. Clearing filters simply derives a new view of the same data. Everything here lives in React memory. No account, database or request is involved.
+
+For the bookmark, follow `handleMarkSolved(id)` in [App.tsx](src/App.tsx). It maps over the array and spreads the matching entry, preserving its ID and adding the dates. The UI test proves the visible row count, URL and due date. The internal ID is not displayed.
+
+**Day 2 result** · All 17 tests and the production build passed. The [checklist](ROADMAP.md) now starts at Day 3, where we will follow GitHub sign-in and protect account settings.

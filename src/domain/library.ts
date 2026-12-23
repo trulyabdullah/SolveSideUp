@@ -11,6 +11,50 @@ export const confidenceOptions = ["Unrated", "Low", "Medium", "High"] as const;
 
 export type Confidence = (typeof confidenceOptions)[number];
 
+const platformByHostname = new Map<string, string>([
+	["leetcode.com", "LeetCode"],
+	["codeforces.com", "Codeforces"],
+	["codechef.com", "CodeChef"],
+	["atcoder.jp", "AtCoder"],
+	["hackerrank.com", "HackerRank"],
+]);
+
+const sampleCatalog = [
+	["leetcode.com/problems/two-sum", ["Arrays", "Hash table"]],
+	["leetcode.com/problems/binary-search", ["Arrays", "Binary search"]],
+	["leetcode.com/problems/valid-parentheses", ["Strings", "Stack"]],
+	["leetcode.com/problems/climbing-stairs", ["Dynamic programming", "Math"]],
+	["leetcode.com/problems/course-schedule", ["Graphs", "Topological sort"]],
+	["leetcode.com/problems/merge-intervals", ["Sorting", "Intervals"]],
+	["leetcode.com/problems/valid-palindrome", ["Strings", "Two pointers"]],
+	["leetcode.com/problems/jump-game", ["Arrays", "Greedy"]],
+	["codeforces.com/problemset/problem/4/A", ["Math"]],
+	["codeforces.com/contest/4/problem/A", ["Math"]],
+] as const;
+
+type Topic = (typeof sampleCatalog)[number][1][number];
+
+const sampleTopicsByProblem = new Map<string, readonly Topic[]>(sampleCatalog);
+const allTopics = [...sampleTopicsByProblem.values()].flat();
+export const topicOptions = [...new Set(allTopics)].sort();
+
+export function getProblemMetadata(problemUrl: string) {
+	const url = new URL(problemUrl);
+	const hostname = url.hostname.replace(/^www\./, "");
+	let problemPath = url.pathname.replace(/\/+$/, "");
+
+	if (hostname === "leetcode.com" && problemPath.startsWith("/problems/")) {
+		problemPath = problemPath.replace(/\/description$/, "");
+	}
+
+	const catalogKey = hostname + problemPath;
+	const platform = platformByHostname.get(hostname) ?? hostname;
+	const topics: readonly Topic[] =
+		sampleTopicsByProblem.get(catalogKey) ?? [];
+
+	return { platform, topics };
+}
+
 type EntryBase = {
 	id: string;
 	url: string;
@@ -42,6 +86,8 @@ export type LibraryFilterState = {
 	status: StatusFilter;
 	personalDifficulty: "all" | PersonalDifficulty;
 	confidence: "all" | Confidence;
+	platform: string;
+	topic: "all" | Topic;
 };
 
 export const defaultLibraryFilters: LibraryFilterState = {
@@ -49,6 +95,8 @@ export const defaultLibraryFilters: LibraryFilterState = {
 	status: "all",
 	personalDifficulty: "all",
 	confidence: "all",
+	platform: "",
+	topic: "all",
 };
 
 export type BookmarkDraft = Pick<
@@ -102,6 +150,17 @@ export function matchesLibraryFilters(
 	entry: LibraryEntry,
 	filters: LibraryFilterState,
 ): boolean {
+	if (filters.platform !== "" || filters.topic !== "all") {
+		const { platform, topics } = getProblemMetadata(entry.url);
+
+		if (filters.platform !== "" && filters.platform !== platform) {
+			return false;
+		}
+		if (filters.topic !== "all" && !topics.includes(filters.topic)) {
+			return false;
+		}
+	}
+
 	const matchesStatus =
 		filters.status === "all" || entry.status === filters.status;
 	const matchesDifficulty =

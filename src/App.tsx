@@ -3,6 +3,7 @@ import LibraryFilters from "./LibraryFilters";
 import LogSolveForm from "./LogSolveForm";
 import {
 	defaultLibraryFilters,
+	getProblemMetadata,
 	isDue,
 	matchesLibraryFilters,
 	type BookmarkDraft,
@@ -23,6 +24,9 @@ type EntryListProps = {
 export default function App() {
 	const [entries, setEntries] = useState<LibraryEntry[]>([]);
 	const [filters, setFilters] = useState(defaultLibraryFilters);
+
+	const platforms = entries.map((entry) => getProblemMetadata(entry.url).platform);
+	const platformOptions = ["", ...Array.from(new Set(platforms)).sort()];
 
 	const dueToday = entries.filter((entry) => isDue(entry, today));
 	const visibleEntries = entries.filter((entry) =>
@@ -97,7 +101,11 @@ export default function App() {
 			</section>
 			<section aria-labelledby="library-heading">
 				<h2 id="library-heading">Library</h2>
-				<LibraryFilters filters={filters} onFiltersChange={setFilters} />
+				<LibraryFilters
+					filters={filters}
+					platformOptions={platformOptions}
+					onFiltersChange={setFilters}
+				/>
 				{visibleEntries.length === 0 ? (
 					<p role="status">
 						{entries.length === 0
