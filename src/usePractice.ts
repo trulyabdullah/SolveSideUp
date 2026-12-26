@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { LibraryEntry } from "./domain/library";
 import type { Attempt } from "./domain/review";
-import { loadHistory,changeReviews,type ReviewChange } from "./lib/reviews";
+import { loadHistory, changeReviews, type ReviewChange } from "./lib/reviews";
 import {
 	loadLibrary,
 	savePractice,
@@ -37,10 +37,11 @@ function failureMessage(error: unknown) {
 }
 
 export function usePractice(userId: string) {
-	const [history,setHistory]=useState<Attempt[]>([]);
-	const [historyError,setHistoryError]=useState(false);
-	const [historyVersion,setHistoryVersion]=useState(0);
-	const [reviewError,setReviewError]=useState("");
+	const [history, setHistory] = useState<Attempt[]>([]);
+	const [historyError, setHistoryError] = useState(false);
+	const [historyVersion, setHistoryVersion] = useState(0);
+	const [loadedVersion, setLoadedVersion] = useState(-1);
+	const [reviewError, setReviewError] = useState("");
 	const [entries, setEntries] = useState<LibraryEntry[] | null>(null);
 	const [loadFailed, setLoadFailed] = useState(false);
 	const [attempt, setAttempt] = useState(0);
@@ -49,28 +50,49 @@ export function usePractice(userId: string) {
 	const inFlight = useRef(false);
 	const pending = useRef(new Map<string, SaveRequest>());
 
-	useEffect(()=>{
-		let active=true;
-		loadHistory(userId).then(data=>{if(active){setHistory(data);setHistoryError(false)}})
-		.catch(()=>{if(active)setHistoryError(true)});
-		return ()=>{active=false};
-	},[userId,historyVersion,attempt]);
+	useEffect(() => {
+		let active = true;
+		loadHistory(userId)
+			.then((data) => {
+				if (active) {
+					setHistory(data);
+					setLoadedVersion(historyVersion);
+					setHistoryError(false);
+				}
+			})
+			.catch(() => {
+				if (active) setHistoryError(true);
+			});
+		return () => {
+			active = false;
+		};
+	}, [userId, historyVersion, attempt]);
 
-	async function review(change:ReviewChange) {
-		if(inFlight.current)return false;
-		inFlight.current=true;
-		setSaving("review");setReviewError("");setFeedback(null);
+	async function review(change: ReviewChange) {
+		if (inFlight.current) return false;
+		inFlight.current = true;
+		setSaving("review");
+		setReviewError("");
+		setFeedback(null);
 		try {
-			await changeReviews(userId,change);
-			setHistoryVersion(n=>n+1);
+			await changeReviews(userId, change);
+			setHistoryVersion((n) => n + 1);
 			setEntries(await loadLibrary(userId));
 			return true;
-		} catch(error){
-			setReviewError(error && typeof error==="object" && "message" in error && "code" in error && ["22023","P0001"].includes(String(error.code))
-				? String(error.message) : "Could not confirm this change. Reload to check the schedule.");
+		} catch (error) {
+			setReviewError(
+				error &&
+					typeof error === "object" &&
+					"message" in error &&
+					"code" in error &&
+					["22023", "P0001"].includes(String(error.code))
+					? String(error.message)
+					: "Could not confirm this change. Reload to check the schedule.",
+			);
 			return false;
 		} finally {
-			inFlight.current=false;setSaving(null);
+			inFlight.current = false;
+			setSaving(null);
 		}
 	}
 
@@ -110,7 +132,7 @@ export function usePractice(userId: string) {
 		try {
 			const receipt = await savePractice(request);
 			const { entry } = receipt;
-			if(entry.status==="solved")setHistoryVersion(n=>n+1);
+			if (entry.status === "solved") setHistoryVersion((n) => n + 1);
 			pending.current.delete(target);
 			setEntries((rows) => {
 				if (!rows) return rows;
@@ -131,7 +153,13 @@ export function usePractice(userId: string) {
 	}
 
 	return {
-		history,historyError,review,reviewError,clearReviewError:()=>setReviewError(""),
+		history,
+		historyReady:loadedVersion===historyVersion,
+		historyVersion,
+		historyError,
+		review,
+		reviewError,
+		clearReviewError: () => setReviewError(""),
 		entries,
 		loadFailed,
 		retryLoad,

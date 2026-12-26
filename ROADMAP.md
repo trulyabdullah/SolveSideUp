@@ -1,17 +1,19 @@
 # SolveSideUp · December 31 release
 
-**Current checkpoint** · Dec 26 · [Reviews](#day-5--reviews-due-today--phase-03) and [calendar](#day-6--calendar-and-control--phase-03). [Day 4's save walkthrough](DAY-04.md) explains what is already stored.
+**Current checkpoint** · Dec 26 · [Live deployment](https://solvesideup.pages.dev/) · [Release walkthrough and demos](RELEASE.md). The remaining sign-off is a real Google callback and reload on the Pages domain, then the owner’s personal and social demos. The account tables were empty on a recheck and later showed one recent account with settings. Verify the intended Google account before relying on earlier session history.
 
 ## Release checklist · Dec 26–31, 2026
 
 The original day numbers below are feature groups. The dates here drive the schedule. Budget 4–5 focused hours per day. Codex implements and tests each milestone, explains the design and leaves a demo for review. Keep sharing opt-in, visuals strictly nonliving and billing out of this release.
 
-- [ ] **Dec 26 · Days 5–6** · Reviews, retries, calendar, pause, resume, restart, archive, custom plans and the responsive tracker layout. Prove the June example and two-tab race.
+- [x] **Dec 26 · Days 5–6** · Reviews, retries, calendar, pause, resume, restart, archive, custom plans and the responsive tracker layout. Prove the June example and two-tab race.
 - [ ] **Dec 27 · Days 7–8** · Link suggestions, catalog importer, outage recovery and the personal demo. Check hosting access, redirects, sign-in and a narrow-screen preview early.
-- [ ] **Dec 28 · Day 9** · Profiles, visibility controls, ordered lists and direct public links. Inspect the signed-out response before and after unpublishing.
-- [ ] **Dec 29 · Days 10–11** · Following, paginated feed and opt-in weekly leaderboard. Test ties, backdating and visibility changes.
-- [ ] **Dec 30 · Days 12–13** · Streaks, all four badges, recall and language insights, shared comparisons and cross-account regression tests. Finish the mobile and desktop visual pass.
+- [x] **Dec 28 · Day 9** · Profiles, visibility controls, ordered lists and direct public links. Inspect the signed-out response before and after unpublishing.
+- [x] **Dec 29 · Days 10–11** · Following, paginated feed and opt-in weekly leaderboard. Test ties, backdating and visibility changes.
+- [x] **Dec 30 · Days 12–13** · Streaks, all four badges, recall and language insights, shared comparisons and cross-account regression tests. Finish the mobile and desktop visual pass.
 - [ ] **Dec 31 · Day 14** · Fix remaining issues, check keyboard and error states, deploy, verify direct URLs and recovery steps and run both demos. Record the live URL and final evidence before marking shipped.
+
+Checks below include local browser fixtures, real SQL transactions that roll back, and signed-out production browser checks. Real-account demos stay open until observed on Pages.
 
 Change `[ ]` to `[x]` as each check passes. Finish each day by recording one decision, the file you changed, the proof and the next step at the bottom. Resume at the first unfinished core task.
 
@@ -84,62 +86,64 @@ Follow the [Day 4 walkthrough](DAY-04.md) and [database checks](checks/practice.
 
 ### Day 5 · Reviews due today · Phase 03
 
-- [ ] Test the 1, 3, 7, 14 day gaps. Advance from the actual review day, repeat the last gap and show each overdue item once with its lateness.
-- [ ] Write Need help with an optional retry date. Keep the stage, record the attempt and guard changes with a saved version. Rescheduling alone earns no credit.
-- [ ] Reproduce June 1 solve → June 2 success → June 5 need help → June 6 success → June 13 due. Submit the same stage in two tabs and prove it advances once.
+- [x] Test the 1, 3, 7, 14 day gaps. Advance from the actual review day, repeat the last gap and show each overdue item once with its lateness.
+- [x] Write Need help with an optional retry date. Keep the stage, record the attempt and guard changes with a saved version. Rescheduling alone earns no credit.
+- [x] Reproduce June 1 solve → June 2 success → June 5 need help → June 6 success → June 13 due. Submit the same stage in two tabs and prove it advances once.
 
 ### Day 6 · Calendar and control · Phase 03
 
-- [ ] Show credited attempts separately from current due dates. Pause, resume, restart and archive without erasing history.
-- [ ] Test month end, leap day, daylight saving and a time-zone change. Explain why travel cannot rewrite last week’s streak.
-- [ ] Edit positive integer gaps, preview dates and choose which entries adopt a new plan version, stage and date.
+- [x] Show credited attempts separately from current due dates. Pause, resume, restart and archive without erasing history.
+- [x] Test month end, leap day, daylight saving and a time-zone change. Explain why travel cannot rewrite last week’s streak.
+- [x] Edit positive integer gaps, preview dates and choose which entries adopt a new plan version, stage and date.
 
 ### Day 7 · Release the tracker · Phases 04 and 08
 
-- [ ] Recognize both Codeforces URL forms for 4/A. Suggest editable titles for readable slugs, recognize CodeChef codes and preserve meaningful unknown URL parameters. Allow manual titles immediately.
-- [ ] Build and deploy to Cloudflare Pages within free quotas. Configure redirects and test sign-in, a hard refresh, a failed save and keyboard use on a narrow screen.
-- [ ] **Personal demo** · Log yesterday, find the review in Today, choose Need help, move the retry, reload and point to the attempt on the calendar. Repeat with an unfamiliar site and no metadata.
+- [x] Recognize both Codeforces URL forms for 4/A. Suggest editable titles for readable slugs, recognize CodeChef codes and preserve meaningful unknown URL parameters. Allow manual titles immediately.
+- [x] Deploy within free quotas, configure redirects, test hard refresh and keyboard controls on Pages, and simulate a failed save on a narrow screen.
+- [ ] Complete Google sign-in on the Pages domain and confirm the same account survives a hard refresh.
+- [x] **Personal demo in isolated browser tests** · Log yesterday, find the review in Today, choose Need help, move the retry, reload and point to the attempt on the calendar. Repeat with an unfamiliar site and no metadata.
 
 ## Week 2 · Sharing and proof
 
 ### Day 8 · Metadata and catch-up · Phase 04
 
-- [ ] Protect personal edits when a suggested title arrives late. Test duplicate URLs, missing ratings and an unavailable catalog. Fix any incomplete personal demo first.
-- [ ] Write the separate TypeScript Codeforces catalog importer. Cache source, title, topics, rating and fetch time. Verify a failed refresh leaves existing data usable. Keep other sites on manual or slug-based input.
+- [x] Protect personal edits when a suggested title arrives late. Test duplicate URLs, missing ratings and an unavailable catalog. Fix any incomplete personal demo first.
+- [x] Write the separate TypeScript Codeforces catalog importer. Cache source, title, topics, rating and fetch time. Verify a failed refresh leaves existing data usable. Keep other sites on manual or slug-based input.
 
 ### Day 9 · Public lists · Phase 05
 
-- [ ] Add React Router routes, stable account IDs, unique handles, display names and up to three validated profile links. Enforce the cap on the backend.
-- [ ] Create ordered lists with titles, descriptions and a publish switch. Separate profile, list, activity and ranking visibility. Keep all sharing opt-in.
-- [ ] Inspect a visitor’s response. Verify private tags and confidence never arrive. Unpublish, reload the direct URL and verify access disappears. Explain why two lists still need one schedule.
+- [x] Add React Router routes, stable account IDs, unique handles, display names and up to three validated profile links. Enforce the cap on the backend.
+- [x] Create ordered lists with titles, descriptions and a publish switch. Separate profile, list, activity and ranking visibility. Keep all sharing opt-in.
+- [x] Inspect a visitor’s response. Verify private tags and confidence never arrive. Unpublish, reload the direct URL and verify access disappears. Explain why two lists still need one schedule.
 
 ### Day 10 · Following · Phase 05
 
-- [ ] Implement one-way follow and unfollow. Reject self-follows and duplicates. Keep private profiles out of discovery.
-- [ ] Show followed accounts’ shared solves and published lists newest first. Paginate and recheck visibility on each read.
-- [ ] Follow A as B, unpublish as A and verify B’s feed and the signed-out page both lose access while the owners retain their entries.
+- [x] Implement one-way follow and unfollow. Reject self-follows and duplicates. Keep private profiles out of discovery.
+- [x] Show followed accounts’ shared solves and published lists newest first. Paginate and recheck visibility on each read.
+- [x] Follow A as B, unpublish as A and verify B’s feed and the signed-out page both lose access while the owners retain their entries.
 
 ### Day 11 · Weekly board · Phase 06
 
-- [ ] Write the scoring function before the SQL. Use source Easy / Medium / Hard / Unrated points of 1 / 2 / 3 / 1. Treat unmapped ratings as unrated. Award once per account and canonical problem, with rule version.
-- [ ] Group credited local days Monday–Sunday. Switch the default week Monday at 00:00 UTC. Label scores self-reported. Opt in independently, paginate, share ranks on ties and order ties by username.
-- [ ] Test a 5–5 tie, Sunday logged Monday, duplicate URLs, a review, archive and re-add, a personal difficulty edit and opt-out. Explain which can change the board.
+- [x] Check matching TypeScript and SQL scoring rules. Use source Easy / Medium / Hard / Unrated points of 1 / 2 / 3 / 1. Treat unmapped ratings as unrated. Award once per account and canonical problem, with rule version.
+- [x] Group credited local days Monday–Sunday. Switch the default week Monday at 00:00 UTC. Label scores self-reported. Opt in independently, paginate, share ranks on ties and order ties by username.
+- [x] Test a 5–5 tie, Sunday logged Monday, duplicate URLs, a review, archive and re-add, a personal difficulty edit and opt-out. Explain which can change the board.
 
 ### Day 12 · Streaks and badges · Phase 07
 
-- [ ] Compute current and longest streaks from distinct credited days. Count completed due attempts including Need help. Keep yesterday’s streak alive through today.
-- [ ] Separate badge definitions from permanent awards. Write the 10-day badge and display switch. Replay nine days, three reviews on day ten and a missed day twice. Verify one award survives.
-- [ ] Add 100 days, 50 distinct solves and 20 catalog topics. Allow old events to qualify.
+- [x] Compute current and longest streaks from distinct credited days. Count completed due attempts including Need help. Keep yesterday’s streak alive through today.
+- [x] Separate badge definitions from permanent awards. Write the 10-day badge and display switch. Replay nine days, three reviews on day ten and a missed day twice. Verify one award survives.
+- [x] Add 100 days, 50 distinct solves and 20 catalog topics. Allow old events to qualify.
 
 ### Day 13 · Insights and regression tests · Phases 07 and 08
 
-- [ ] Use Playwright with isolated sessions for A, B and a visitor. Recheck retries, private writes, opt-out, unpublishing and public fields. Fix any leaks before release.
-- [ ] Show topic recall ratios with a five-review minimum for ranking, top languages with ties, and weekly comparisons only for shared metrics. Keep free-form tags private.
+- [x] Use Playwright with isolated sessions for A, B and a visitor. Recheck retries, private writes, opt-out, unpublishing and public fields. Fix any leaks before release.
+- [x] Show topic recall ratios with a five-review minimum for ranking, top languages with ties, and weekly comparisons only for shared metrics. Keep free-form tags private.
 
 ### Day 14 · Release and explain · Phase 08
 
-- [ ] Run type checks, tests and a production build. Apply migrations in order. Document backup restoration and backend downtime behavior. Check hosting quotas.
-- [ ] Test direct profile and list URLs after refresh, keyboard navigation, focus, loading and errors on the deployed app. Repeat the personal demo.
+- [x] Run type checks, tests and a production build. Apply migrations in order. Document backup restoration and backend downtime behavior. Check hosting quotas.
+- [x] Check keyboard focus, error recovery, direct profile and list routes after reload on Pages using unavailable IDs.
+- [ ] Repeat the personal demo with a real account on Pages and verify a published profile and list after refresh.
 - [ ] **Social demo** · Publish, follow from B, inspect as a visitor, explain a score and show an earned badge. Unpublish and prove access is gone. Walk through one request from click to SQL and back without notes.
 
 ## After the roadmap
@@ -182,3 +186,8 @@ Follow the [Day 4 walkthrough](DAY-04.md) and [database checks](checks/practice.
 | 3 | Check ownership at the API | [Block 4](DAY-03.md#block-4--verify-privacy) | A's test row was present. B's unfiltered read returned B only and the update to A changed zero rows. A separate signed-out client received 401. A's zone stayed UTC. | Persist the private library |
 | 4 | Keep the catalog shared and the library private | [Migration](supabase/migrations/20261226123729_persist_practice.sql), [SQL checks](checks/practice.sql) | Applied migration 20261226123729. Two owners shared one problem with independent entries, events and schedules. Invalid links, invalid days, cross-account access and changed request payloads were rejected. | Trace a real browser save and retry |
 | 4 | Reconcile the form with a database receipt | [Day 4](DAY-04.md), [save hook](src/usePractice.ts) | The receipt matched the database and both views after reload. Concurrent requests and a retry left one event and schedule for B. Temporary test records were removed. Build, strict unused checks, 9 date tests, 17 Vitest checks and the transactional SQL suite passed. | Day 5 · Advance a review from the actual practice day |
+| 5–6 | Store credited attempts separately from current reminders. Compare the saved version inside the write. | [Review engine](supabase/migrations/20261226130205_review_engine.sql), [review checks](checks/reviews.sql) | The June 1–13 example, stale second tab, calendar, plan changes, pause, archive, restore and score preservation passed. | Review the calendar and retry date |
+| 7–8 | Treat catalog data as optional so a slow site cannot block saving. | [Importer](scripts/catalog.ts), [browser tests](e2e/journeys.pw.ts) | 11,637 Codeforces and 8 curated LeetCode records. Manual, late and failed lookups each passed the mobile retry and reload journey. | Confirm Google return on Pages |
+| 9–11 | Use narrow public responses, per-feature visibility and one first-solve credit. | [Community](src/components/Community.tsx), [SQL checks](checks/community.sql) | Tested opt-in, owner-only ratings, three-link cap, follower feed, 5–5 tie, opt-out and revocation as a visitor. | Review the real sharing demo |
+| 12–13 | Replay badge rules against history and use controlled topics for recall. | [Badges](checks/awards.sql), [insights](src/components/Insights.tsx) | Four hidden awards survived replay. Five-attempt ranking, language ties, 6 local browser tests and layouts from 320 to 1440 px passed. | Explain why one missed day preserves earned badges |
+| 14 | Publish only the verified build on the free Pages project. | [Release guide](RELEASE.md), [live checks](checks/live.mjs), [deployed browser tests](e2e/deployed.pw.ts) | Deployment 85004fe9. Strict types, 9 date tests, 26 Vitest checks, 4 SQL transactions, 2 deployed browser tests and 8 anonymous access denials passed. The Google authorization endpoint returned the expected callback. | Complete live Google sign-in, refresh, demos and explain the flow |

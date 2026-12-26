@@ -1,6 +1,6 @@
-import { useEffect,useState, type SubmitEvent } from "react";
-import {suggest} from "./domain/suggestion";
-import {lookup} from "./lib/catalog";
+import { useEffect, useState, type SubmitEvent } from "react";
+import { suggest } from "./domain/suggestion";
+import { lookup } from "./lib/catalog";
 import SelectField from "./SelectField";
 import { canLogYesterday, shiftDay } from "./domain/practiceDay";
 import {
@@ -47,20 +47,36 @@ export default function LogSolveForm({
 	const [selectedDay, setSelectedDay] = useState<DayChoice>("today");
 	const [error, setError] = useState("");
 
-	const suggestion=suggest(url);
-	const key=suggestion?.key;
-	const [catalog,setCatalog]=useState<{key:string;title:string;difficulty:string|null}>();
-	useEffect(()=>{
-		if(!key)return;
-		let active=true;
-		const timer=setTimeout(()=>{lookup(key).then(row=>{
-			if(active&&row)setCatalog({key,title:row.title,difficulty:row.platform_difficulty})
-		}).catch(()=>{})},350);
-		return()=>{active=false;clearTimeout(timer)};
-	},[key]);
-	const facts=catalog&&catalog.key===key?catalog:undefined;
-	const fallback=facts?.title??suggestion?.title;
-	const cleanTitle = title.trim()||fallback||"";
+	const suggestion = suggest(url);
+	const key = suggestion?.key;
+	const [catalog, setCatalog] = useState<{
+		key: string;
+		title: string;
+		difficulty: string | null;
+	}>();
+	useEffect(() => {
+		if (!key) return;
+		let active = true;
+		const timer = setTimeout(() => {
+			lookup(key)
+				.then((row) => {
+					if (active && row)
+						setCatalog({
+							key,
+							title: row.title,
+							difficulty: row.platform_difficulty,
+						});
+				})
+				.catch(() => {});
+		}, 350);
+		return () => {
+			active = false;
+			clearTimeout(timer);
+		};
+	}, [key]);
+	const facts = catalog && catalog.key === key ? catalog : undefined;
+	const fallback = facts?.title ?? suggestion?.title;
+	const cleanTitle = title.trim() || fallback || "";
 	const cleanHeading = heading.trim() || undefined;
 	const cleanLanguage = languageInput.trim() || undefined;
 	const tags = parseTags(tagInput);
@@ -192,13 +208,17 @@ export default function LogSolveForm({
 					<input
 						id="problem-title"
 						maxLength={200}
-						placeholder={fallback??"Enter a title"}
+						placeholder={fallback ?? "Enter a title"}
 						required={!fallback}
 						value={title}
 						onChange={(event) => setTitle(event.target.value)}
 					/>
-					{fallback&&!title&&<small>Suggested title · Type to override</small>}
-					{facts?.difficulty&&<small> · Source rating {facts.difficulty}</small>}
+					{fallback && !title && (
+						<small>Suggested title · Type to override</small>
+					)}
+					{facts?.difficulty && (
+						<small> · Source rating {facts.difficulty}</small>
+					)}
 				</p>
 				<p>
 					<label htmlFor="problem-heading">

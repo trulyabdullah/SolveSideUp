@@ -8,6 +8,10 @@
         "preview": "vite preview",
         "test": "node --test checks/yesterday.mjs",
         "test:library": "vitest run",
+        "test:e2e": "playwright test journeys.pw.ts",
+        "test:deployed": "playwright test --config playwright.live.config.ts",
+        "test:live": "node --env-file=.env.local checks/live.mjs",
+        "preview:fixtures": "vite --config e2e/vite.config.ts",
         "catalog": "node scripts/catalog.ts"
     },
     "repository": {

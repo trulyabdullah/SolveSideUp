@@ -1,8 +1,10 @@
 -- Development database only. All entries and schedule changes roll back.
 begin;
 do $$
+declare actor uuid:=gen_random_uuid();
 begin
-    perform set_config('request.jwt.claim.sub',(select id::text from auth.users order by created_at limit 1),true);
+    insert into auth.users(id, created_at) values(actor, now()-interval '120 days');
+    perform set_config('request.jwt.claim.sub',actor::text,true);
 end;
 $$;
 set local role authenticated;
@@ -42,6 +44,8 @@ begin
     perform public.change_reviews(a,'solved',jsonb_set(ids,'{0,version}','8'));
     perform public.change_reviews(a,'archive',jsonb_set(ids,'{0,version}','9'));
     if not (select archived from public.practice_library where id=e) then raise exception 'Archive failed'; end if;
+    if (public.save_practice(a,gen_random_uuid(),payload)#>>'{entry,id}')::uuid is distinct from e
+       then raise exception 'Re-adding created a new entry'; end if;
     perform public.change_reviews(a,'restore',jsonb_set(ids,'{0,version}','10'));
     if not exists(select from public.practice_library where id=e and version=11 and stage=1 and due_day=today+5 and not archived)
        then raise exception 'Plan or restore failed'; end if;
@@ -49,5 +53,13 @@ begin
     if history<>4 then raise exception 'Reminder changes earned credit'; end if;
 end;
 $$;
-select 'Review receipts, stale tabs, pause, restore, custom plan and history passed' as result;
+reset role;
+do $$
+begin
+    if (select count(*) from practice_private.scores where user_id=auth.uid())<>1
+        or not exists(select from practice_private.scores where user_id=auth.uid() and practice_day=(now() at time zone 'UTC')::date-1 and rule_version=1)
+        then raise exception 'A review or archive changed first-solve credit'; end if;
+end;
+$$;
+select 'Review receipts, stale tabs, pause, restore, custom plan, scoring and history passed' as result;
 rollback;

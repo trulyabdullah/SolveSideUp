@@ -9,10 +9,13 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "./App";
-import {MemoryRouter} from "react-router";
-vi.mock("./lib/reviews",()=>({loadHistory:async()=>[],changeReviews:vi.fn()}));
+import { MemoryRouter } from "react-router";
+vi.mock("./lib/reviews", () => ({
+	loadHistory: async () => [],
+	changeReviews: vi.fn(),
+}));
 import { loadLibrary, savePractice } from "./lib/practice";
-vi.mock("./lib/catalog",()=>({lookup:async()=>undefined}));
+vi.mock("./lib/catalog", () => ({ lookup: async () => undefined }));
 import type { LibraryEntry } from "./domain/library";
 
 vi.mock("./lib/practice", () => ({
@@ -39,7 +42,9 @@ const solved: LibraryEntry = {
 };
 
 const app = (
-	<MemoryRouter><App userId="account-a" signUpDay="2026-05-31" today="2026-06-01" /></MemoryRouter>
+	<MemoryRouter>
+		<App userId="account-a" signUpDay="2026-05-31" today="2026-06-01" />
+	</MemoryRouter>
 );
 const save = vi.mocked(savePractice);
 const load = vi.mocked(loadLibrary);
@@ -54,7 +59,9 @@ afterEach(cleanup);
 async function setup() {
 	const user = userEvent.setup();
 	render(app);
-	await user.click(await screen.findByRole("button",{name:"Log problem"}));
+	await user.click(
+		await screen.findByRole("button", { name: "Log problem" }),
+	);
 	await screen.findByRole("form");
 
 	const form = within(screen.getByRole("form", { name: "Add a problem" }));
@@ -168,7 +175,7 @@ test("filters change Library while Today keeps its due review", async () => {
 	await user.selectOptions(topic, "Math");
 	expect(titles()).toEqual([]);
 	expect(library.getByRole("status").textContent).toBe("No matches found.");
-	expect(today.getByRole("link",{name:"4/A"}).textContent).toBe("4/A");
+	expect(today.getByRole("link", { name: "4/A" }).textContent).toBe("4/A");
 	expect(today.getByRole("listitem").textContent).toContain("Due today");
 
 	await user.click(clear);

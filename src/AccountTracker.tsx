@@ -14,7 +14,13 @@ const zones = new Set([
 	...Intl.supportedValuesOf("timeZone"),
 ]);
 
-export default function AccountTracker({ userId,account }: { userId: string;account?:ReactNode }) {
+export default function AccountTracker({
+	userId,
+	account,
+}: {
+	userId: string;
+	account?: ReactNode;
+}) {
 	const [settings, setSettings] = useState<AccountSettings | null>(null);
 	const [selectedZone, setSelectedZone] = useState(deviceZone);
 	const [isSaving, setIsSaving] = useState(false);
@@ -106,35 +112,45 @@ export default function AccountTracker({ userId,account }: { userId: string;acco
 		}
 	}
 
-	const zoneForm=(
-			<section className="panel zone-settings" aria-label="Account settings">
-				<label htmlFor="zone">Practice time zone</label>
-				<select
-					id="zone"
-					value={selectedZone}
-					disabled={isSaving}
-					onChange={(event) =>
-						setSelectedZone(event.currentTarget.value)
-					}
-				>
-					{Array.from(zoneOptions, (zone) => (
-						<option key={zone} value={zone}>
-							{zone}
-						</option>
-					))}
-				</select>
-				<button
-					type="button"
-					disabled={isSaving || selectedZone === timeZone}
-					onClick={handleSave}
-				>
-					{isSaving ? "Saving…" : "Save time zone"}
-				</button>
-				{errorMessage && <p role="alert">{errorMessage}</p>}
-			</section>
+	const zoneForm = (
+		<section className="panel zone-settings" aria-label="Account settings">
+			<label htmlFor="zone">Practice time zone</label>
+			<select
+				id="zone"
+				value={selectedZone}
+				disabled={isSaving}
+				onChange={(event) => setSelectedZone(event.currentTarget.value)}
+			>
+				{Array.from(zoneOptions, (zone) => (
+					<option key={zone} value={zone}>
+						{zone}
+					</option>
+				))}
+			</select>
+			<button
+				type="button"
+				disabled={isSaving || selectedZone === timeZone}
+				onClick={handleSave}
+			>
+				{isSaving ? "Saving…" : "Save time zone"}
+			</button>
+			{errorMessage && <p role="alert">{errorMessage}</p>}
+		</section>
 	);
-	if (dates) return <App userId={userId} {...dates} zone={zoneForm} account={account}/>;
-	return <main className="setup stack"><h1>Set your practice day</h1>
-	<p>{timeZone?"Choose a time zone supported by this browser.":"Save your time zone to start practicing. This decides when a new day begins."}</p>{zoneForm}
-	{account}</main>
+	if (dates)
+		return (
+			<App userId={userId} {...dates} zone={zoneForm} account={account} />
+		);
+	return (
+		<main className="setup stack">
+			<h1>Set your practice day</h1>
+			<p>
+				{timeZone
+					? "Choose a time zone supported by this browser."
+					: "Save your time zone to start practicing. This decides when a new day begins."}
+			</p>
+			{zoneForm}
+			{account}
+		</main>
+	);
 }

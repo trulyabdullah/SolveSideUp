@@ -1,11 +1,10 @@
--- Run as a database administrator against a development project with
--- at least two Auth users. Every fixture and setting is rolled back.
+-- Disposable identities, private records and settings roll back together.
 begin;
 do $$
 declare
-    owners uuid[] := array(select id from auth.users order by created_at limit 2);
+    owners uuid[] := array[gen_random_uuid(),gen_random_uuid()];
 begin
-    if cardinality(owners) <> 2 then raise exception 'Need two test accounts'; end if;
+    insert into auth.users(id, created_at) select id, now()-interval '120 days' from unnest(owners) id;
     perform set_config('test.a', owners[1]::text, true);
     perform set_config('test.b', owners[2]::text, true);
     perform set_config('test.url', 'https://example.org/day4/' || gen_random_uuid(), true);

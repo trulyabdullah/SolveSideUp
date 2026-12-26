@@ -11,4 +11,8 @@ if (!rootElement) {
 	throw new Error("Missing #root element in index.html");
 }
 
-createRoot(rootElement).render(<BrowserRouter><AuthGate /></BrowserRouter>);
+createRoot(rootElement).render(
+	<BrowserRouter>
+		<AuthGate />
+	</BrowserRouter>,
+);

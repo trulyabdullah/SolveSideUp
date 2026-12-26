@@ -47,7 +47,7 @@ npm.cmd run build
 
 The Node suite checks calendar rules. Vitest covers library behavior, account settings, loading failures, double submits, unchanged retries and edited drafts. [The SDK tests](src/lib/practice.test.ts) run the real client against a simulated HTTP response. These commands do not require creating real entries.
 
-[checks/practice.sql](checks/practice.sql) is a separate integration check for a development database with two Auth accounts. Run the entire script in one session in the Supabase SQL editor. Its test identities run under the database roles used by the API. The final `rollback` removes the fixtures. Keep the transaction boundaries in place.
+[checks/practice.sql](checks/practice.sql) is a separate integration check for a development database. Run the entire script in one session in the Supabase SQL editor. It creates two temporary identities and exercises the database roles used by the API. The final `rollback` removes the fixtures. Keep the transaction boundaries in place.
 
 To follow a real save in browser developer tools, open Network, filter for `save_practice` and submit a problem. Compare the request's `p_request_id` to the response's `requestId`. Compare `entry.id` to the Library row's `data-entry-id` and the `practice_library` response after refresh. Never copy authorization headers or tokens into a screenshot or issue.
 

@@ -1,0 +1,59 @@
+import { test, expect } from "@playwright/test";
+
+test.skip(
+	process.env.VERIFY_DEPLOYMENT !== "yes",
+	"Run explicitly with npm run test:deployed",
+);
+test.use({ baseURL: "https://solvesideup.pages.dev" });
+test("deployed Google button, keyboard access, refresh and cancelled auth", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 360, height: 800 });
+	await page.goto("/");
+	const signIn = page.getByRole("button", { name: "Sign in with Google" });
+	await expect(signIn).toBeVisible();
+	await page.keyboard.press("Tab");
+	await page.keyboard.press("Tab");
+	await expect(signIn).toBeFocused();
+	await page.reload();
+	await expect(signIn).toBeVisible();
+	expect(
+		await page
+			.locator("body")
+			.evaluate((el) => el.scrollWidth <= window.innerWidth),
+	).toBe(true);
+	await page.goto("/?error=access_denied");
+	await expect(page.getByRole("alert")).toContainText(
+		"Sign-in didn't finish",
+	);
+});
+test("direct links recheck visibility after reload and recover from a network error", async ({
+	page,
+}) => {
+	for (const path of [
+		"/u/check_unavailable",
+		"/list/00000000-0000-4000-8000-000000000000",
+	]) {
+		await page.goto(path);
+		await expect(
+			page.getByRole("heading", { name: "Page unavailable" }),
+		).toBeVisible();
+		await page.reload();
+		await expect(
+			page.getByRole("heading", { name: "Page unavailable" }),
+		).toBeVisible();
+	}
+	const remote = "**/rest/v1/rpc/community";
+	await page.route(remote, (route) =>
+		route.fulfill({ status: 400, json: { code: "test_error" } }),
+	);
+	await page.reload();
+	await expect(page.getByRole("alert")).toContainText(
+		"Could not load this page.",
+	);
+	await page.unroute(remote);
+	await page.getByRole("button", { name: "Retry" }).click();
+	await expect(
+		page.getByRole("heading", { name: "Page unavailable" }),
+	).toBeVisible();
+});

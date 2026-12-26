@@ -3,9 +3,12 @@ import { afterEach, expect, test, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import AccountTracker from "./AccountTracker";
-vi.mock("./lib/community",()=>({getProfile:async()=>null}));
-import {MemoryRouter} from "react-router";
-vi.mock("./lib/reviews",()=>({loadHistory:async()=>[],changeReviews:vi.fn()}));
+vi.mock("./lib/community", () => ({ getProfile: async () => null }));
+import { MemoryRouter } from "react-router";
+vi.mock("./lib/reviews", () => ({
+	loadHistory: async () => [],
+	changeReviews: vi.fn(),
+}));
 import { loadSettings, saveTimeZone } from "./lib/accountSettings";
 import { loadLibrary } from "./lib/practice";
 
@@ -33,19 +36,26 @@ test("settings gate the library and only a saved zone changes Yesterday", async 
 	vi.mocked(loadLibrary).mockResolvedValue([]);
 	vi.mocked(saveTimeZone).mockImplementation(async (_id, zone) => zone);
 
-	render(<MemoryRouter initialEntries={["/settings"]}><AccountTracker userId="b" /></MemoryRouter>);
+	render(
+		<MemoryRouter initialEntries={["/settings"]}>
+			<AccountTracker userId="b" />
+		</MemoryRouter>,
+	);
 	const zone = await screen.findByLabelText("Practice time zone");
 	expect(loadLibrary).not.toHaveBeenCalled();
 	await user.selectOptions(zone, "UTC");
 	await user.click(screen.getByRole("button", { name: "Save time zone" }));
 	expect(saveTimeZone).toHaveBeenCalledWith("b", "UTC", true);
-	await user.click(await screen.findByRole("button",{name:"Log problem"}));
+	await user.click(
+		await screen.findByRole("button", { name: "Log problem" }),
+	);
 	const yesterday = await screen.findByRole<HTMLInputElement>("radio", {
 		name: "Yesterday",
 	});
 	expect(yesterday.disabled).toBe(false);
 	// The dropdown can use either spelling depending on the JS runtime.
-	const currentZone=screen.getByLabelText<HTMLSelectElement>("Practice time zone");
+	const currentZone =
+		screen.getByLabelText<HTMLSelectElement>("Practice time zone");
 	const india = [...currentZone.options].find((option) =>
 		["Asia/Calcutta", "Asia/Kolkata"].includes(option.value),
 	)!;

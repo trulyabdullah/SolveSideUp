@@ -1,14 +1,17 @@
 import type { User } from "@supabase/supabase-js";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { supabase } from "./lib/supabase";
-import {Logo} from "./components/Shell";
-import {LogOut} from "lucide-react";
-import AccountTracker from "./AccountTracker";
-import {useLocation} from "react-router";
-import {PublicPage} from "./components/Community";
+import { Logo } from "./components/Shell";
+import { LogOut } from "lucide-react";
+import { useLocation } from "react-router";
+
+const AccountTracker = lazy(() => import("./AccountTracker"));
+const PublicPage = lazy(async () => ({
+	default: (await import("./components/Community")).PublicPage,
+}));
 
 export default function AuthGate() {
-	const path=useLocation().pathname;
+	const path = useLocation().pathname;
 	const [user, setUser] = useState<User | null | undefined>(undefined);
 
 	useEffect(() => {
@@ -29,23 +32,68 @@ export default function AuthGate() {
 		);
 	}
 
-	if(/^\/(list|u)\/[^/]+\/?$/.test(path))return <PublicPage key={path} owner={user?.id}/>;
+	if (/^\/(list|u)\/[^/]+\/?$/.test(path))
+		return (
+			<Suspense
+				fallback={
+					<main className="setup" role="status">
+						Loading page…
+					</main>
+				}
+			>
+				<PublicPage key={path} owner={user?.id} />
+			</Suspense>
+		);
 	if (user === null) {
 		return (
 			<main className="welcome">
-			 <header><Logo/></header>
-			 <section className="intro">
-			 <div><span className="eyebrow">The coding practice journal</span>
-			 <h1>Keep what<br/>you learn<span>.</span></h1>
-			 <p>Collect problems from any coding site. Know what to review each day and see how your practice adds up.</p>
-			 <AuthButton action="sign-in"/>
-			 <small>Private by default. You choose what to share.</small></div>
-			 <div className="poster" aria-hidden="true"></div>
-			 </section>
+				<header>
+					<Logo />
+				</header>
+				<section className="intro">
+					<div>
+						<span className="eyebrow">
+							The coding practice journal
+						</span>
+						<h1>
+							Keep what
+							<br />
+							you learn<span>.</span>
+						</h1>
+						<p>
+							Collect problems from any coding site. Know what to
+							review each day and see how your practice adds up.
+						</p>
+						<AuthButton action="sign-in" />
+						<small>
+							Private by default. You choose what to share.
+						</small>
+					</div>
+					<div className="poster" aria-hidden="true"></div>
+				</section>
 			</main>
 		);
 	}
-	return <AccountTracker key={user.id} userId={user.id} account={<><small>{user.email??"Signed in"}</small><AuthButton action="sign-out"/></>}/>;
+	return (
+		<Suspense
+			fallback={
+				<main className="setup" role="status">
+					Opening your journal…
+				</main>
+			}
+		>
+			<AccountTracker
+				key={user.id}
+				userId={user.id}
+				account={
+					<>
+						<small>{user.email ?? "Signed in"}</small>
+						<AuthButton action="sign-out" />
+					</>
+				}
+			/>
+		</Suspense>
+	);
 }
 
 type AuthButtonProps = {
@@ -90,8 +138,21 @@ function AuthButton({ action }: AuthButtonProps) {
 
 	return (
 		<div>
-			<button className={isSignIn?"google":"flat"} type="button" disabled={isPending} onClick={handleClick}>
-				{isSignIn ? <><b>G</b> Sign in with Google</> : <><LogOut/> Sign out</>}
+			<button
+				className={isSignIn ? "google" : "flat"}
+				type="button"
+				disabled={isPending}
+				onClick={handleClick}
+			>
+				{isSignIn ? (
+					<>
+						<b aria-hidden="true">G</b> Sign in with Google
+					</>
+				) : (
+					<>
+						<LogOut /> Sign out
+					</>
+				)}
 			</button>
 			{hasError && (
 				<p role="alert">

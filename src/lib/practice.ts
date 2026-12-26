@@ -20,11 +20,11 @@ export type SaveRequest = {
 type LibraryRow = {
 	archived: boolean;
 	version: number;
-	stage: number|null;
-	gaps: number[]|null;
-	paused: boolean|null;
-	topics: string[]|null;
-	platform_difficulty: string|null;
+	stage: number | null;
+	gaps: number[] | null;
+	paused: boolean | null;
+	topics: string[] | null;
+	platform_difficulty: string | null;
 	id: string;
 	user_id: string;
 	url: string;

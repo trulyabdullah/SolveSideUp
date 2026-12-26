@@ -27,7 +27,10 @@ export default function LibraryFilters({
 	platformOptions,
 	onFiltersChange,
 }: LibraryFiltersProps) {
-	const topicFilterOptions = ["all", ...new Set([...topicOptions,...topics].sort())];
+	const topicFilterOptions = [
+		"all",
+		...new Set([...topicOptions, ...topics].sort()),
+	];
 	const hasActiveFilters =
 		filters.searchQuery !== "" ||
 		filters.status !== "all" ||
@@ -69,7 +72,9 @@ export default function LibraryFilters({
 					options={statusOptions}
 					optionLabels={statusLabels}
 					value={filters.status}
-					onChange={(status) => onFiltersChange({ ...filters, status })}
+					onChange={(status) =>
+						onFiltersChange({ ...filters, status })
+					}
 				/>
 				<SelectField
 					id="library-platform"
@@ -77,7 +82,9 @@ export default function LibraryFilters({
 					options={platformOptions}
 					optionLabels={{ "": "All" }}
 					value={filters.platform}
-					onChange={(platform) => onFiltersChange({ ...filters, platform })}
+					onChange={(platform) =>
+						onFiltersChange({ ...filters, platform })
+					}
 				/>
 				<SelectField
 					id="library-topic"

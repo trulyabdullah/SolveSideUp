@@ -122,7 +122,8 @@ export type SolveDraft = BookmarkDraft & Pick<SolvedEntry, "practiceDay">;
 type SearchableEntry = Pick<LibraryEntry, "title" | "heading" | "tags">;
 
 export function isDue(entry: LibraryEntry, today: string): boolean {
-	if (entry.status === "to-solve" || entry.paused || entry.archived) return false;
+	if (entry.status === "to-solve" || entry.paused || entry.archived)
+		return false;
 	return entry.dueDay <= today;
 }
 
@@ -163,7 +164,12 @@ export function matchesLibraryFilters(
 		if (filters.platform !== "" && filters.platform !== platform) {
 			return false;
 		}
-		if (filters.topic !== "all" && !(entry.topics?.length ? entry.topics : topics).includes(filters.topic)) {
+		if (
+			filters.topic !== "all" &&
+			!(entry.topics?.length ? entry.topics : topics).includes(
+				filters.topic,
+			)
+		) {
 			return false;
 		}
 	}
