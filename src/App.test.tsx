@@ -1,14 +1,61 @@
 // @vitest-environment jsdom
-import { afterEach, expect, test } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import {
+	cleanup,
+	fireEvent,
+	render,
+	screen,
+	within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "./App";
+import {MemoryRouter} from "react-router";
+vi.mock("./lib/reviews",()=>({loadHistory:async()=>[],changeReviews:vi.fn()}));
+import { loadLibrary, savePractice } from "./lib/practice";
+vi.mock("./lib/catalog",()=>({lookup:async()=>undefined}));
+import type { LibraryEntry } from "./domain/library";
+
+vi.mock("./lib/practice", () => ({
+	loadLibrary: vi.fn(),
+	savePractice: vi.fn(),
+}));
+
+const bookmark: LibraryEntry = {
+	id: "entry-one",
+	status: "to-solve",
+	title: "Two Sum",
+	url: "https://leetcode.com/problems/two-sum/",
+	tags: [],
+	confidence: "Unrated",
+	personalDifficulty: "Unknown",
+};
+
+const solved: LibraryEntry = {
+	...bookmark,
+	status: "solved",
+	loggedAt: "2026-06-01T12:00:00Z",
+	practiceDay: "2026-06-01",
+	dueDay: "2026-06-02",
+};
+
+const app = (
+	<MemoryRouter><App userId="account-a" signUpDay="2026-05-31" today="2026-06-01" /></MemoryRouter>
+);
+const save = vi.mocked(savePractice);
+const load = vi.mocked(loadLibrary);
+
+beforeEach(() => {
+	vi.resetAllMocks();
+	load.mockResolvedValue([]);
+});
 
 afterEach(cleanup);
 
-function setup() {
+async function setup() {
 	const user = userEvent.setup();
-	render(<App signUpDay="2026-05-31" today="2026-06-01" />);
+	render(app);
+	await user.click(await screen.findByRole("button",{name:"Log problem"}));
+	await screen.findByRole("form");
 
 	const form = within(screen.getByRole("form", { name: "Add a problem" }));
 	const library = within(screen.getByRole("region", { name: "Library" }));
@@ -23,7 +70,11 @@ function setup() {
 }
 
 test("solving a bookmark schedules tomorrow without adding a row", async () => {
-	const { user, form, library, today, fillProblem } = setup();
+	save.mockResolvedValueOnce({
+		entry: bookmark,
+		result: "bookmarked",
+	}).mockResolvedValueOnce({ entry: solved, result: "solved" });
+	const { user, form, library, today, fillProblem } = await setup();
 
 	await user.click(form.getByRole("radio", { name: "Save for later" }));
 	await fillProblem("Two Sum", "https://leetcode.com/problems/two-sum/");
@@ -31,12 +82,17 @@ test("solving a bookmark schedules tomorrow without adding a row", async () => {
 
 	expect(library.getAllByRole("listitem")).toHaveLength(1);
 	expect(library.queryByText(/Due/)).toBeNull();
-	expect(today.queryByRole("link")).toBeNull();
+	expect(today.queryByRole("listitem")).toBeNull();
 
 	await user.click(
 		library.getByRole("button", { name: "Mark solved today" }),
 	);
 
+	expect(save.mock.calls[1][0].input).toEqual({
+		action: "convert",
+		entryId: bookmark.id,
+		practiceDay: "2026-06-01",
+	});
 	expect(library.getAllByRole("listitem")).toHaveLength(1);
 	expect(
 		library.getByRole("link", { name: "Two Sum" }).getAttribute("href"),
@@ -44,11 +100,35 @@ test("solving a bookmark schedules tomorrow without adding a row", async () => {
 	expect(library.getByRole("listitem").textContent).toContain(
 		"Due 2026-06-02",
 	);
-	expect(today.queryByRole("link")).toBeNull();
+	expect(today.queryByRole("listitem")).toBeNull();
 });
 
 test("filters change Library while Today keeps its due review", async () => {
-	const { user, form, library, today, fillProblem } = setup();
+	save.mockResolvedValueOnce({
+		entry: { ...bookmark, tags: ["math"] },
+		result: "bookmarked",
+	})
+		.mockResolvedValueOnce({
+			entry: {
+				...solved,
+				id: "entry-two",
+				title: "4/A",
+				url: "https://codeforces.com/contest/4/problem/A",
+				practiceDay: "2026-05-31",
+				dueDay: "2026-06-01",
+			},
+			result: "solved",
+		})
+		.mockResolvedValueOnce({
+			entry: {
+				...bookmark,
+				id: "entry-three",
+				title: "Practice 7",
+				url: "https://practice.example.org/tasks/7",
+			},
+			result: "bookmarked",
+		});
+	const { user, form, library, today, fillProblem } = await setup();
 
 	await user.click(form.getByRole("radio", { name: "Save for later" }));
 	await fillProblem(
@@ -66,6 +146,14 @@ test("filters change Library while Today keeps its due review", async () => {
 	await fillProblem("Practice 7", "https://practice.example.org/tasks/7");
 	await user.click(form.getByRole("button", { name: "Save for later" }));
 
+	expect(save.mock.calls[0][0].input).toMatchObject({
+		action: "bookmark",
+		draft: { tags: ["math"] },
+	});
+	expect(save.mock.calls[1][0].input).toMatchObject({
+		action: "solve",
+		practiceDay: "2026-05-31",
+	});
 	const platform = library.getByRole("combobox", { name: "Platform" });
 	const topic = library.getByRole("combobox", { name: "Topic" });
 	const clear = library.getByRole("button", { name: "Clear" });
@@ -80,8 +168,8 @@ test("filters change Library while Today keeps its due review", async () => {
 	await user.selectOptions(topic, "Math");
 	expect(titles()).toEqual([]);
 	expect(library.getByRole("status").textContent).toBe("No matches found.");
-	expect(today.getByRole("link").textContent).toBe("4/A");
-	expect(today.getByRole("listitem").textContent).toContain("Due 2026-06-01");
+	expect(today.getByRole("link",{name:"4/A"}).textContent).toBe("4/A");
+	expect(today.getByRole("listitem").textContent).toContain("Due today");
 
 	await user.click(clear);
 	await user.selectOptions(topic, "Math");
@@ -94,4 +182,91 @@ test("filters change Library while Today keeps its due review", async () => {
 	await user.click(clear);
 	expect(titles()).toEqual(["Two Sum", "4/A", "Practice 7"]);
 	expect(library.getByRole("list").textContent).toContain("Due 2026-06-01");
+});
+
+test("failed save retains every field, retries the same ID and reloads the server row", async () => {
+	save.mockRejectedValueOnce(
+		new Error("response lost"),
+	).mockResolvedValueOnce({ entry: solved, result: "replayed" });
+	const { user, form, fillProblem, library } = await setup();
+	await fillProblem(bookmark.title, bookmark.url);
+	await user.type(form.getByLabelText(/Private tags/), "arrays");
+	await user.click(form.getByRole("button", { name: "Mark solved" }));
+	expect(form.getByRole("alert").textContent).toContain("Retry");
+	expect(form.getByDisplayValue("Two Sum")).toBeTruthy();
+	expect(form.getByDisplayValue("arrays")).toBeTruthy();
+	expect(library.queryByRole("listitem")).toBeNull();
+	await user.click(form.getByRole("button", { name: "Retry save" }));
+	expect(save.mock.calls[1][0]).toEqual(save.mock.calls[0][0]);
+	expect(save.mock.calls[0][0].requestId).toBeTruthy();
+	expect(form.queryByDisplayValue("Two Sum")).toBeNull();
+	expect(form.getByRole("status").textContent).toContain("confirmed");
+	expect(library.getByRole("listitem").dataset.entryId).toBe(solved.id);
+
+	cleanup();
+	load.mockResolvedValueOnce([solved]);
+	const reloaded = await setup();
+	expect(load).toHaveBeenCalledWith("account-a");
+	expect(reloaded.library.getByRole("listitem").dataset.entryId).toBe(
+		solved.id,
+	);
+});
+
+test("an edited draft receives a new request ID", async () => {
+	save.mockRejectedValueOnce({
+		code: "22023",
+		message: "Check title",
+	}).mockResolvedValueOnce({ entry: solved, result: "solved" });
+	const { user, form, fillProblem } = await setup();
+	await fillProblem("Two", bookmark.url);
+	await user.click(form.getByRole("button"));
+	expect(form.getByRole("alert").textContent).toBe("Check title");
+	await user.type(form.getByLabelText("Problem title"), " Sum");
+	await user.click(form.getByRole("button"));
+	expect(save.mock.calls[1][0].requestId).not.toBe(
+		save.mock.calls[0][0].requestId,
+	);
+});
+
+test("blocks a second submission until the first returns", async () => {
+	let finish!: (result: Awaited<ReturnType<typeof savePractice>>) => void;
+	save.mockImplementationOnce(
+		() =>
+			new Promise((resolve) => {
+				finish = resolve;
+			}),
+	);
+	const { form, fillProblem, library } = await setup();
+	await fillProblem(bookmark.title, bookmark.url);
+	const element = screen.getByRole("form");
+	fireEvent.submit(element);
+	fireEvent.submit(element);
+	expect(save).toHaveBeenCalledTimes(1);
+	expect(
+		form.getByRole<HTMLButtonElement>("button", { name: "Saving…" })
+			.disabled,
+	).toBe(true);
+	finish({ entry: solved, result: "solved" });
+	await library.findByRole("link");
+	expect(library.getAllByRole("listitem")).toHaveLength(1);
+});
+
+test("load failure can retry and a failed conversion preserves the bookmark", async () => {
+	load.mockRejectedValueOnce(new Error()).mockResolvedValueOnce([bookmark]);
+	save.mockRejectedValueOnce(new Error()).mockResolvedValueOnce({
+		entry: solved,
+		result: "solved",
+	});
+	const user = userEvent.setup();
+	render(app);
+	await user.click(
+		await screen.findByRole("button", { name: "Retry loading" }),
+	);
+	await user.click(
+		await screen.findByRole("button", { name: "Mark solved today" }),
+	);
+	expect(screen.getByRole("listitem").textContent).toContain("To solve");
+	await user.click(screen.getByRole("button", { name: "Retry solve" }));
+	expect(save.mock.calls[0][0]).toEqual(save.mock.calls[1][0]);
+	expect(screen.getByRole("listitem").dataset.entryId).toBe(bookmark.id);
 });

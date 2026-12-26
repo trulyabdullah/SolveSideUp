@@ -1,10 +1,14 @@
 import type { User } from "@supabase/supabase-js";
-import { Fragment, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "./lib/supabase";
-import App from "./App";
+import {Logo} from "./components/Shell";
+import {LogOut} from "lucide-react";
 import AccountTracker from "./AccountTracker";
+import {useLocation} from "react-router";
+import {PublicPage} from "./components/Community";
 
 export default function AuthGate() {
+	const path=useLocation().pathname;
 	const [user, setUser] = useState<User | null | undefined>(undefined);
 
 	useEffect(() => {
@@ -25,25 +29,23 @@ export default function AuthGate() {
 		);
 	}
 
+	if(/^\/(list|u)\/[^/]+\/?$/.test(path))return <PublicPage key={path} owner={user?.id}/>;
 	if (user === null) {
 		return (
-			<main>
-				<h1>SolveSideUp</h1>
-				<p>Sign in to start practicing.</p>
-				<AuthButton action="sign-in" />
+			<main className="welcome">
+			 <header><Logo/></header>
+			 <section className="intro">
+			 <div><span className="eyebrow">The coding practice journal</span>
+			 <h1>Keep what<br/>you learn<span>.</span></h1>
+			 <p>Collect problems from any coding site. Know what to review each day and see how your practice adds up.</p>
+			 <AuthButton action="sign-in"/>
+			 <small>Private by default. You choose what to share.</small></div>
+			 <div className="poster" aria-hidden="true"></div>
+			 </section>
 			</main>
 		);
 	}
-
-	return (
-		<Fragment key={user.id}>
-			<header className="account-bar">
-				<span>{user.email ?? "Signed in"}</span>
-				<AuthButton action="sign-out" />
-			</header>
-			<AccountTracker userId={user.id} />
-		</Fragment>
-	);
+	return <AccountTracker key={user.id} userId={user.id} account={<><small>{user.email??"Signed in"}</small><AuthButton action="sign-out"/></>}/>;
 }
 
 type AuthButtonProps = {
@@ -88,8 +90,8 @@ function AuthButton({ action }: AuthButtonProps) {
 
 	return (
 		<div>
-			<button type="button" disabled={isPending} onClick={handleClick}>
-				{isSignIn ? "Sign in with Google" : "Sign out"}
+			<button className={isSignIn?"google":"flat"} type="button" disabled={isPending} onClick={handleClick}>
+				{isSignIn ? <><b>G</b> Sign in with Google</> : <><LogOut/> Sign out</>}
 			</button>
 			{hasError && (
 				<p role="alert">

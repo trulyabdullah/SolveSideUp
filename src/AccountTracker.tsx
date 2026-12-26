@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import App from "./App";
 import { dayInZone } from "./domain/practiceDay";
 import {
@@ -14,7 +14,7 @@ const zones = new Set([
 	...Intl.supportedValuesOf("timeZone"),
 ]);
 
-export default function AccountTracker({ userId }: { userId: string }) {
+export default function AccountTracker({ userId,account }: { userId: string;account?:ReactNode }) {
 	const [settings, setSettings] = useState<AccountSettings | null>(null);
 	const [selectedZone, setSelectedZone] = useState(deviceZone);
 	const [isSaving, setIsSaving] = useState(false);
@@ -106,9 +106,8 @@ export default function AccountTracker({ userId }: { userId: string }) {
 		}
 	}
 
-	return (
-		<>
-			<section className="zone-settings" aria-label="Account settings">
+	const zoneForm=(
+			<section className="panel zone-settings" aria-label="Account settings">
 				<label htmlFor="zone">Practice time zone</label>
 				<select
 					id="zone"
@@ -133,17 +132,9 @@ export default function AccountTracker({ userId }: { userId: string }) {
 				</button>
 				{errorMessage && <p role="alert">{errorMessage}</p>}
 			</section>
-			{dates ? (
-				<App {...dates} />
-			) : (
-				<main>
-					<p>
-						{timeZone
-							? "Choose a time zone supported by this browser."
-							: "Save your time zone to start practicing."}
-					</p>
-				</main>
-			)}
-		</>
 	);
+	if (dates) return <App userId={userId} {...dates} zone={zoneForm} account={account}/>;
+	return <main className="setup stack"><h1>Set your practice day</h1>
+	<p>{timeZone?"Choose a time zone supported by this browser.":"Save your time zone to start practicing. This decides when a new day begins."}</p>{zoneForm}
+	{account}</main>
 }

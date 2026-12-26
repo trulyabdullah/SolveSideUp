@@ -1,6 +1,6 @@
 # Day 3 · Sign in and protect a row
 
-**Next up · [Block 3A](#3a--create-the-migration).** Both Google accounts passed the browser checks. Start by preparing and previewing the private account settings migration.
+**Day 3 complete.** See [Block 4](#block-4--verify-privacy) for the live privacy checks and [Day 4](DAY-04.md) for persistence. Earlier examples below capture the app at each stage. The current app keeps saved bookmarks and solves across reloads.
 
 | Block | Time | What you will be able to demonstrate |
 | --- | --- | --- |
@@ -360,7 +360,7 @@ Expect a successful build and the same 17 tests. The Day 2 tests render `App` di
 
 ## Block 3 · Private account settings and RLS
 
-**Your first checkpoint is 3A.** Type the migration and preview it. Pause before applying it so we can review the actual SQL. The remaining sections are ready for you to follow after that review.
+**Setup reference.** The development project already has this migration. Use 3A–3B to review how it was created and applied.
 
 ### What are we protecting?
 
@@ -388,7 +388,7 @@ npx.cmd supabase init
 npx.cmd supabase migration new create_account_settings
 ```
 
-The `supabase` CLI manages migrations during development. The existing `@supabase/supabase-js` SDK still runs the browser app. The pinned CLI version matches the commands below. Run `init` only once per repository. Optional editor setup can be skipped. The generated `supabase/config.toml` describes local development and the CLI has not changed the hosted database.
+The `supabase` CLI manages migrations during development. The existing `@supabase/supabase-js` SDK still runs the browser app. The pinned CLI version matches the commands below. Run `init` only once per repository. Optional editor setup can be skipped. The generated `supabase/config.jsonc` describes local development. Running `init` leaves the hosted database unchanged.
 
 Open the **new file ending in `_create_account_settings.sql`** inside `supabase/migrations/`. A migration is a versioned set of database changes. The CLI supplies the timestamp so every environment can apply migrations in order. Type this whole file there. Keep the SQL out of the dashboard editor so we have one migration history.
 
@@ -742,4 +742,21 @@ Expect the build and 17 existing tests to pass. They still exercise the local tr
 3. Check Yesterday against the signup instant in the saved time zone. An account created today in that zone cannot log yesterday.
 4. Explain why a saved time zone survives reload while a bookmark still disappears. Settings now come from Postgres. Entries still live in React until Day 4.
 
-**Next review** · We will verify the grants and policies and then test A, B and signed-out requests in Block 4. A successful write to your own row does not prove that someone else's row is protected.
+## Block 4 · Verify privacy
+
+We created a temporary UTC settings row under account A's authenticated database role and verified the owner's update. An empty result for B is meaningful only after we know that A's row exists.
+
+**Predict before testing.** If B removes `.eq("user_id", userId)` from a settings read, which rows should come back? Explain what the request filter does and where Postgres checks ownership.
+
+| Live browser request | Observed result |
+| --- | --- |
+| B reads settings without a user ID filter | Only B's settings came back. |
+| B requests another account's settings or tries to update A's UTC row | Zero rows returned or changed. Postgres confirmed A was still on UTC. |
+| B reads other owners' library rows, history or schedules | Zero rows returned. |
+| An isolated browser client without a session reads or updates settings, loads the library or calls the save RPC | HTTP 401 on all four requests. |
+
+React decides which controls to show. A caller can send a request without clicking a button. The request's filter narrows the query. [Row-level security](https://supabase.com/docs/guides/database/postgres/row-level-security) checks the authenticated identity inside Postgres even if the caller removes the filter. An update can succeed while affecting zero visible rows. Check the returned rows and verify the owner's value afterward.
+
+The temporary rows were removed. B's existing zone was preserved. [Repeatable database checks](checks/practice.sql) run inside a transaction and roll their changes back.
+
+**Project follow-up.** Supabase flagged execute permissions on the separate `public.rls_auto_enable()` event trigger function for [anonymous](https://supabase.com/docs/guides/database/database-linter?lint=0028_anon_security_definer_function_executable) and [authenticated](https://supabase.com/docs/guides/database/database-linter?lint=0029_authenticated_security_definer_function_executable) roles. Review those permissions separately from the settings policies. [Leaked password protection](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection) is off. The current app uses Google sign-in.

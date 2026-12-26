@@ -1,10 +1,17 @@
-# SolveSideUp · 14 build days
+# SolveSideUp · December 31 release
 
-**Current checkpoint** · Day 3, [Block 3A · Create the migration](DAY-03.md#3a--create-the-migration). Prepare the owner-only settings table and preview the migration against the development project. Review the SQL before applying it.
+**Current checkpoint** · Dec 26 · [Reviews](#day-5--reviews-due-today--phase-03) and [calendar](#day-6--calendar-and-control--phase-03). [Day 4's save walkthrough](DAY-04.md) explains what is already stored.
 
-Budget 4–5 focused hours per day, or 56–70 hours in two weeks. Aim for a usable private tracker by Day 7 and a small social release by Day 14. The full PDF is ambitious in that window. Items marked **Stretch** stay on this checklist if time runs short. Prioritize privacy, reliable saves and recovery before adding features.
+## Release checklist · Dec 26–31, 2026
 
-**How we pair** · For each change, I give you the complete code, name the file and exact insertion or replacement point, and explain why it works. I include any commands, the purpose of each dependency and a check with the expected result. I label code already applied so you can read it in place. We trace one example together so you can explain the design yourself.
+The original day numbers below are feature groups. The dates here drive the schedule. Budget 4–5 focused hours per day. Codex implements and tests each milestone, explains the design and leaves a demo for review. Keep sharing opt-in, visuals strictly nonliving and billing out of this release.
+
+- [ ] **Dec 26 · Days 5–6** · Reviews, retries, calendar, pause, resume, restart, archive, custom plans and the responsive tracker layout. Prove the June example and two-tab race.
+- [ ] **Dec 27 · Days 7–8** · Link suggestions, catalog importer, outage recovery and the personal demo. Check hosting access, redirects, sign-in and a narrow-screen preview early.
+- [ ] **Dec 28 · Day 9** · Profiles, visibility controls, ordered lists and direct public links. Inspect the signed-out response before and after unpublishing.
+- [ ] **Dec 29 · Days 10–11** · Following, paginated feed and opt-in weekly leaderboard. Test ties, backdating and visibility changes.
+- [ ] **Dec 30 · Days 12–13** · Streaks, all four badges, recall and language insights, shared comparisons and cross-account regression tests. Finish the mobile and desktop visual pass.
+- [ ] **Dec 31 · Day 14** · Fix remaining issues, check keyboard and error states, deploy, verify direct URLs and recovery steps and run both demos. Record the live URL and final evidence before marking shipped.
 
 Change `[ ]` to `[x]` as each check passes. Finish each day by recording one decision, the file you changed, the proof and the next step at the bottom. Resume at the first unfinished core task.
 
@@ -60,17 +67,20 @@ Follow the [Day 3 lesson](DAY-03.md). Allow about four hours plus breaks.
 - [x] 2D · [Sign in through Google](DAY-03.md#2d--verify-the-whole-flow), confirm the return to localhost and check the same account remains signed in after refresh.
 - [x] 2D · Sign out with a bookmark and draft present, refresh and verify the tracker stays hidden.
 - [x] 2D · Sign in with a different Google account and verify it starts with an empty library and draft.
-- [ ] 3A · [Create and preview a migration](DAY-03.md#3a--create-the-migration) for private settings. Review column grants, owner-only RLS and time-zone checks.
-- [ ] 3B · Apply the reviewed migration to the development project. Verify the migration history, table, grants and policies.
-- [ ] 3C–3D · Load the authenticated account, save its time zone and derive the signup day from the Auth timestamp. Check the UTC and Kolkata example.
-- [ ] 3E–3F · Connect the settings screen, remove the fixed app dates and verify saving, editing, reloading and Yesterday. Run both suites and the build.
-- [ ] 4 · Use two accounts and a signed-out browser. Prove B cannot read or change A’s settings through the API. Explain why hiding a button is insufficient.
+- [x] 3A · [Create and preview a migration](DAY-03.md#3a--create-the-migration) for private settings. Review column grants, owner-only RLS and time-zone checks.
+- [x] 3B · Apply the migration to the development project. Verify the migration history, table, grants and policies.
+- [x] 3C–3D · Connect settings reads and writes to the authenticated account and derive the signup day from the Auth timestamp. Check the UTC and Kolkata example.
+- [x] 3E · Connect the settings screen, remove the fixed app dates and pass both suites and the build.
+- [x] 3F · Verify first save, an unsaved selection, editing, reloading and Yesterday as the owner.
+- [x] 4 · Use two accounts and a signed-out browser client. Prove B cannot read or change A’s settings through the API. Explain why hiding a button is insufficient.
 
 ### Day 4 · Save exactly once · Phase 02
 
-- [ ] Sketch one shared problem and two private entries. Write migrations for problems, entries, events, plans and schedules. Apply ownership policies and uniqueness constraints.
-- [ ] Implement one transactional save function. Validate the day and URL on the backend. Reuse the request ID on retry. Show saving, saved and retry states while retaining failed input.
-- [ ] Trace an ID from submit through the Network panel, database and reload. Double-submit and retry. Verify one first solve and one schedule per entry, including when B independently saves the same problem.
+Follow the [Day 4 walkthrough](DAY-04.md) and [database checks](checks/practice.sql).
+
+- [x] Sketch one shared problem and two private entries. Write migrations for problems, entries, events, plans and schedules. Apply ownership policies and uniqueness constraints.
+- [x] Implement one transactional save function. Validate the day and URL on the backend. Reuse the request ID on retry. Show saving, saved and retry states while retaining failed input.
+- [x] Trace an ID from submit through the RPC response, database and reload. Double-submit and retry. Verify one first solve and one schedule per entry, including when B independently saves the same problem. [Network panel instructions](DAY-04.md#reproduce-the-checks)
 
 ### Day 5 · Reviews due today · Phase 03
 
@@ -82,7 +92,7 @@ Follow the [Day 3 lesson](DAY-03.md). Allow about four hours plus breaks.
 
 - [ ] Show credited attempts separately from current due dates. Pause, resume, restart and archive without erasing history.
 - [ ] Test month end, leap day, daylight saving and a time-zone change. Explain why travel cannot rewrite last week’s streak.
-- [ ] **Stretch** · Edit positive integer gaps, preview dates and choose which entries adopt a new plan version, stage and date.
+- [ ] Edit positive integer gaps, preview dates and choose which entries adopt a new plan version, stage and date.
 
 ### Day 7 · Release the tracker · Phases 04 and 08
 
@@ -95,7 +105,7 @@ Follow the [Day 3 lesson](DAY-03.md). Allow about four hours plus breaks.
 ### Day 8 · Metadata and catch-up · Phase 04
 
 - [ ] Protect personal edits when a suggested title arrives late. Test duplicate URLs, missing ratings and an unavailable catalog. Fix any incomplete personal demo first.
-- [ ] **Stretch** · Write the separate TypeScript Codeforces catalog importer. Cache source, title, topics, rating and fetch time. Verify a failed refresh leaves existing data usable. Keep other sites on manual or slug-based input.
+- [ ] Write the separate TypeScript Codeforces catalog importer. Cache source, title, topics, rating and fetch time. Verify a failed refresh leaves existing data usable. Keep other sites on manual or slug-based input.
 
 ### Day 9 · Public lists · Phase 05
 
@@ -119,12 +129,12 @@ Follow the [Day 3 lesson](DAY-03.md). Allow about four hours plus breaks.
 
 - [ ] Compute current and longest streaks from distinct credited days. Count completed due attempts including Need help. Keep yesterday’s streak alive through today.
 - [ ] Separate badge definitions from permanent awards. Write the 10-day badge and display switch. Replay nine days, three reviews on day ten and a missed day twice. Verify one award survives.
-- [ ] **Stretch** · Add 100 days, 50 distinct solves and 20 catalog topics. Allow old events to qualify.
+- [ ] Add 100 days, 50 distinct solves and 20 catalog topics. Allow old events to qualify.
 
 ### Day 13 · Insights and regression tests · Phases 07 and 08
 
 - [ ] Use Playwright with isolated sessions for A, B and a visitor. Recheck retries, private writes, opt-out, unpublishing and public fields. Fix any leaks before release.
-- [ ] **Stretch** · Show topic recall ratios with a five-review minimum for ranking, top languages with ties, and weekly comparisons only for shared metrics. Keep free-form tags private.
+- [ ] Show topic recall ratios with a five-review minimum for ranking, top languages with ties, and weekly comparisons only for shared metrics. Keep free-form tags private.
 
 ### Day 14 · Release and explain · Phase 08
 
@@ -134,7 +144,7 @@ Follow the [Day 3 lesson](DAY-03.md). Allow about four hours plus breaks.
 
 ## After the roadmap
 
-- [ ] Revisit paid profile links, a five-list free allowance and a geometric animated badge with reduced-motion support. Decide what happens to existing lists on downgrade. Enforce any future limits on the backend. No billing work during these two weeks.
+- [ ] Revisit paid profile links, a five-list free allowance and a geometric animated badge with reduced-motion support. Decide what happens to existing lists on downgrade. Enforce any future limits on the backend after this roadmap is complete.
 
 ## Session log
 
@@ -167,3 +177,8 @@ Follow the [Day 3 lesson](DAY-03.md). Allow about four hours plus breaks.
 | 3 | Keep AuthButton at module scope and key the header and tracker together by account ID | [AuthGate](src/AuthGate.tsx), [main](src/main.tsx), [styles](src/styles.css) | Build and all 17 existing tests passed. Simulated session events retained the draft and button state on token refresh, cleared private state and stale errors on account change, and verified subscription cleanup. | Verify real sessions in Block 2D |
 | 3 | Keep session persistence separate from in-memory entries | [Browser checks](DAY-03.md#2d--verify-the-whole-flow) | Google returned account A to localhost. After reload the same account was signed in and the demo bookmark was gone. Signing out with a second bookmark and a draft hid the tracker, which stayed hidden after reload. | Sign in with account B and check the empty form and library |
 | 3 | Check account B in the same browser | [Day 3 verification](DAY-03.md#2d--verify-the-whole-flow) | B differed from A and had no rows, draft or search text. Filters were at their defaults and B remained signed in after reload. Read-only preflight confirmed two Auth accounts and no public tables or migrations. | Type and preview the Block 3A migration |
+| 3 | Review private settings and practice dates | [Blocks 3A–3E](DAY-03.md#block-3--private-account-settings-and-rls) | Migration 20261223142728 matched the live table, grants and three policies. A post-apply dry run found no pending migrations. The same signup instant fell on May 31 in UTC and June 1 in Kolkata. Build and all 17 tests passed. | Check the owner flow in the browser |
+| 3 | Verify account B's settings | [Block 3F](DAY-03.md#3f--verify-as-the-owner) | Saving the suggested Asia/Calcutta zone opened the tracker on Dec 26 with Yesterday enabled. Choosing Pacific/Kiritimati kept Dec 26 until Save, then Dec 27 survived reload. Restored Asia/Calcutta and reloaded. Postgres had one row for B. | Verify access to A's row through the API in Block 4 |
+| 3 | Check ownership at the API | [Block 4](DAY-03.md#block-4--verify-privacy) | A's test row was present. B's unfiltered read returned B only and the update to A changed zero rows. A separate signed-out client received 401. A's zone stayed UTC. | Persist the private library |
+| 4 | Keep the catalog shared and the library private | [Migration](supabase/migrations/20261226123729_persist_practice.sql), [SQL checks](checks/practice.sql) | Applied migration 20261226123729. Two owners shared one problem with independent entries, events and schedules. Invalid links, invalid days, cross-account access and changed request payloads were rejected. | Trace a real browser save and retry |
+| 4 | Reconcile the form with a database receipt | [Day 4](DAY-04.md), [save hook](src/usePractice.ts) | The receipt matched the database and both views after reload. Concurrent requests and a retry left one event and schedule for B. Temporary test records were removed. Build, strict unused checks, 9 date tests, 17 Vitest checks and the transactional SQL suite passed. | Day 5 · Advance a review from the actual practice day |

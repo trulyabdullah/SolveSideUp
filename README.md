@@ -2,7 +2,13 @@
 
 Keep a private practice history across coding sites, see what needs review today and choose what to share. Solve on the original site. Log the result here on trust.
 
-[Day 1 lesson](DAY-01.md) · [Day 2 lesson](DAY-02.md) · [Day 3 lesson](DAY-03.md) · [Daily checklist and session log](ROADMAP.md) · [Original product plan (local only)](tmp/SolveSideUp%20-%20Product%20and%20Build%20Roadmap.pdf)
+[Day 1](ROADMAP.md#day-1--a-solve-in-memory--phase-01) · [Day 2](ROADMAP.md#day-2--make-the-library-useful--phase-01) · [Day 3 lesson](DAY-03.md) · [Day 4 walkthrough](DAY-04.md) · [Daily checklist and session log](ROADMAP.md) · [Original product plan (local only)](tmp/SolveSideUp%20-%20Product%20and%20Build%20Roadmap.pdf)
+
+## Run the tracker
+
+Install the locked packages with `npm.cmd ci`. In a fresh checkout, copy `.env.example` to `.env.local` and fill in the Supabase URL and publishable key for a project configured with [Google sign-in](DAY-03.md#block-1b--google-oauth-settings) and the two [migrations](supabase/migrations). The linked development project already has both migrations. Keep secret keys out of Vite.
+
+Run `npm.cmd run dev -- --host localhost --port 5173 --strictPort`. Open [the local app](http://localhost:5173/), sign in and save a time zone. Save a bookmark or solve and refresh to see it again. [Day 4 verification](DAY-04.md#reproduce-the-checks) covers the automated checks and request trace.
 
 ## Why this stack
 
@@ -26,10 +32,10 @@ The hosting target is $0 within free quotas. Verify allowances before deployment
 
 1. **Load.** The browser requests the app from Pages. The router selects the screen. The app checks the session before loading private rows.
 2. **Identify.** The Supabase client starts [Google sign-in](https://supabase.com/docs/guides/auth/social-sign-in/auth-google). Google sends an authorization code to Supabase, which redirects back to SolveSideUp with a separate code. The browser client exchanges that code and its PKCE verifier for a [session](https://supabase.com/docs/guides/auth/sessions). Use the Supabase user ID for ownership. Keep the Google client secret in the provider settings.
-3. **Submit.** React calls a planned database function via `supabase.rpc('log_solve', …)`. The request carries the session token, a request ID, the link, title and chosen practice day. A retry reuses the request ID. The backend derives the owner from the verified identity and checks the day against the stored signup date and account time zone.
+3. **Submit.** React calls `supabase.rpc("save_practice", …)`. The request carries the session token, a request ID, the expected account ID and the draft or bookmark conversion. An unchanged retry reuses the request ID. The backend derives the owner from the verified identity and checks the day against the Auth signup instant and account time zone.
 4. **Authorize.** A publishable key identifies the app’s Supabase project. [Grants and row-level security](https://supabase.com/docs/guides/api/securing-your-api) control which operations and rows are allowed. Grant function execution narrowly, use caller permissions and check ownership on reads and writes. Never bundle secret or service-role keys. A route guard helps navigation but cannot protect database rows.
 5. **Commit.** One transaction resolves the shared problem, finds or creates the private entry, records the first solve and sets June 1 as the next due date. A failure rolls back the group. Unique constraints plus request deduplication protect against double clicks and lost responses.
-6. **Render.** Use the saved IDs and dates returned by the backend. On refresh, request active entries due on or before the account’s local today. The calendar reads completed events separately from pending reviews. Recheck visibility on every public request.
+6. **Render.** Use the saved IDs and dates returned by the backend. On refresh, load the owner's library through `practice_library`. Today selects solved entries due on or before the account's local date. Library filters run independently.
 
 ## Which record should change?
 

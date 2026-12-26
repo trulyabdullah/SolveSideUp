@@ -12,20 +12,22 @@ const statusOptions: readonly StatusFilter[] = ["all", "to-solve", "solved"];
 const statusLabels = { all: "All", "to-solve": "To solve", solved: "Solved" };
 const difficultyFilterOptions = ["all", ...personalDifficultyOptions] as const;
 const confidenceFilterOptions = ["all", ...confidenceOptions] as const;
-const topicFilterOptions = ["all", ...topicOptions] as const;
 const filterLabels = { all: "All" };
 
 type LibraryFiltersProps = {
+	topics?: string[];
 	filters: LibraryFilterState;
 	platformOptions: readonly string[];
 	onFiltersChange: (filters: LibraryFilterState) => void;
 };
 
 export default function LibraryFilters({
+	topics = [],
 	filters,
 	platformOptions,
 	onFiltersChange,
 }: LibraryFiltersProps) {
+	const topicFilterOptions = ["all", ...new Set([...topicOptions,...topics].sort())];
 	const hasActiveFilters =
 		filters.searchQuery !== "" ||
 		filters.status !== "all" ||
