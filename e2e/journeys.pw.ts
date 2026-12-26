@@ -367,3 +367,102 @@ test("dashboard fits narrow, tablet and desktop screens", async ({ page }) => {
 			await page.screenshot({ path: "tmp/dashboard-" + width + ".png" });
 	}
 });
+
+test("all four badge designs, progress, permanent awards and sharing controls", async ({
+	page,
+}) => {
+	let unlocked = false;
+	let visible = false;
+	let failWrite = false;
+	await page.route("**/rest/v1/**", async (route) => {
+		const req = route.request();
+		const send = (json: unknown) => route.fulfill({ json });
+		const resource = new URL(req.url()).pathname.split("/").pop();
+		if (resource === "practice_library")
+			return send([
+				{ ...sample, archived: true, topics: ["Arrays", "Math"] },
+			]);
+		if (resource === "practice_events")
+			return send([
+				{
+					entry_id: sample.id,
+					id: "one",
+					practice_day: "2026-05-31",
+					kind: "first_solve",
+				},
+			]);
+		if (resource === "badge_awards") {
+			expect(new URL(req.url()).searchParams.get("user_id")).toBe("eq.a");
+			if (req.method() === "PATCH") {
+				if (failWrite)
+					return route.fulfill({
+						status: 403,
+						json: { code: "42501" },
+					});
+				expect(new URL(req.url()).searchParams.get("code")).toBe(
+					"eq.streak10",
+				);
+				visible = req.postDataJSON().visible;
+				return send({ visible });
+			}
+			return send(
+				unlocked
+					? [
+							{
+								code: "streak10",
+								earned_on: "2026-05-01",
+								visible,
+								badge_definitions: { title: "10-day streak" },
+							},
+						]
+					: [],
+			);
+		}
+		return send([]);
+	});
+	await page.goto("/?as=a");
+	await page.getByRole("link", { name: "Badges" }).click();
+	await expect(page.getByText("0 of 4 earned")).toBeVisible();
+	await expect(page.getByText("Locked", { exact: true })).toHaveCount(4);
+	await expect(page.locator("article .badge-art")).toHaveCount(4);
+	for (const [title, value] of [
+		["10-day streak", "1"],
+		["100-day streak", "1"],
+		["50 problems solved", "1"],
+		["20 topics practiced", "2"],
+	]) {
+		await expect(
+			page.getByRole("progressbar", {
+				name: title + " progress",
+				exact: true,
+			}),
+		).toHaveAttribute("value", value);
+	}
+	for (const width of [1366, 1024, 768, 360, 320]) {
+		await page.setViewportSize({ width, height: 900 });
+		await fits(page);
+		if ([1366, 360].includes(width))
+			await page.screenshot({ path: "tmp/badges-" + width + ".png" });
+	}
+	await page.getByLabel("Toggle menu").click();
+	await page.getByRole("link", { name: "Insights" }).click();
+	unlocked = true;
+	await page.getByRole("link", { name: "View badges" }).click();
+	await expect(page.getByText("1 of 4 earned")).toBeVisible();
+	const checkbox = page.getByRole("checkbox", {
+		name: "Show 10-day streak on public profile",
+	});
+	await expect(checkbox).not.toBeChecked();
+	await checkbox.check();
+	await expect(page.getByText("Badge visibility saved.")).toBeVisible();
+	await expect(checkbox).toBeChecked();
+	await checkbox.uncheck();
+	await expect(checkbox).not.toBeChecked();
+	await expect.poll(() => visible).toBe(false);
+	await expect(checkbox).toBeEnabled();
+	failWrite = true;
+	await checkbox.click();
+	await expect(page.getByRole("alert")).toContainText("Could not save");
+	await expect(checkbox).not.toBeChecked();
+	expect(visible).toBe(false);
+});

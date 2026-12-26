@@ -54,7 +54,11 @@ export default function Insights({
 					{current} {current === 1 ? "day" : "days"}
 				</h2>
 				<p>Personal best · {longest} days</p>
-				<Link to="/badges" className="button badge-shortcut"><Medal size={18}/>View badges<ChevronRight size={16}/></Link>
+				<Link to="/badges" className="button badge-shortcut">
+					<Medal size={18} />
+					View badges
+					<ChevronRight size={16} />
+				</Link>
 			</section>
 			<div className="dashboard">
 				<section className="panel">

@@ -27,6 +27,7 @@ export function useRemote<T>(load: () => Promise<T>, key: string) {
 	const current = result?.key === key ? result : undefined;
 	return {
 		data: current?.data,
+		setData: (data: T) => setResult({ key, data }),
 		refresh,
 		state: !current ? (
 			<p role="status">Loading…</p>

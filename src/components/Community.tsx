@@ -684,7 +684,7 @@ export function PublicPage({ owner }: { owner?: string }) {
 						<p>@{data.handle}</p>
 						<div className="row">
 							{data.badges.map((b) => (
-								<PublicBadge key={b} title={b}/>
+								<PublicBadge key={b} title={b} />
 							))}
 						</div>
 						{data.links.map((link, i) => (

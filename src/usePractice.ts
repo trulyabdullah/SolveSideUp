@@ -154,7 +154,7 @@ export function usePractice(userId: string) {
 
 	return {
 		history,
-		historyReady:loadedVersion===historyVersion,
+		historyReady: loadedVersion === historyVersion,
 		historyVersion,
 		historyError,
 		review,

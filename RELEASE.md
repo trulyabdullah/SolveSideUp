@@ -23,13 +23,25 @@ SolveSideUp helps you remember coding problems you solved elsewhere. React deriv
 - A weekly score uses each problem’s **first solve** and its stored local practice date. Source Easy, Medium and Hard give 1, 2 and 3. Missing or numeric ratings give 1. A Sunday solve logged Monday belongs to the earlier week. The default week changes at Monday 00:00 UTC. Ties share a rank. Reviews and edits to personal ratings earn no points.
 - [Insights](src/components/Insights.tsx) counts independent reviews over all attempts by catalog topic, ranks after five attempts and shows language ties. Need help still counts toward a streak. Permanent milestones cover 10 and 100 consecutive days, 50 distinct solves and 20 catalog topics. Awards start hidden.
 
+## Where to find badges
+
+Open [Badges](https://solvesideup.pages.dev/badges) from the Practice menu or follow **View badges** in Insights. On mobile, open the menu at the top right. All four designs are visible from day one. The counters use your current streak, distinct solves including archived entries and unique catalog topics on solved problems. Saving a bookmark alone gives no credit.
+
+[Badge progress](src/domain/badges.ts) is calculated for display. [Postgres](supabase/migrations/20261226131857_catalog_and_community.sql) awards each milestone permanently. That distinction explains why a 10-day badge remains earned after a streak resets. On the [Badges screen](src/components/Badges.tsx), the display checkbox updates immediately and reverts on a rejected request. Publishing a badge requires both **Show on public profile** and a published profile in Settings.
+
 ## Review it yourself
 
 **Personal demo.** Open Today → Log problem. Use a problem you actually solved. On an account older than today, log Yesterday and choose Need help. Move the reminder from the row controls. Refresh, then point out the attempt and the new due date in Calendar. For a brand-new account, log Today and use Move reminder to bring the first review to today. Avoid inventing a past signup date.
 
-**Social demo.** Use separate browser profiles. In A’s Settings save a unique handle, choose the desired sharing options and publish a list using safe links. Follow A in B’s Community → Discover. Visit the public link signed out. Compare a visible weekly score with the first solves. Show an earned badge from Insights if available. Unpublish the list as A and reload the public page and B’s feed. The private entry remains. Restore the desired privacy choices afterward.
+**Social demo.** Use separate browser profiles. In A’s Settings save a unique handle, choose the desired sharing options and publish a list using safe links. Follow A in B’s Community → Discover. Visit the public link signed out. Compare a visible weekly score with the first solves. Show an earned badge from Badges if available. Unpublish the list as A and reload the public page and B’s feed. The private entry remains. Restore the desired privacy choices afterward.
 
 **Prediction to check.** Two tabs both display schedule version 3. The first records Need help. What happens when the second submits Reviewed? The first transaction changes the version to 4. The second request carries 3, so the database rejects it before adding another event.
+
+## Live verification · December 26
+
+The published build `60af2864` passed Google session persistence and a separate two-account demo with temporary data. The demo moved a new account’s first reminder to today, recorded Need help and changed its retry date. A refresh kept the attempt on the calendar and the new due date in the library. Another account could neither read nor change the entry.
+
+One Easy problem and three numeric-rated problems gave four points. Together they covered 20 catalog topics. The award started private and appeared on the profile only after display was enabled. A follower received the published list. After unpublishing, a visitor reloading the URL lost access and the list left the feed. Hiding the badge, making the profile private and leaving the leaderboard each removed the corresponding public information. Temporary data and accounts were removed. No exercise was logged on the owner’s account.
 
 ## Repeat the checks
 
@@ -38,8 +50,8 @@ Run from the repository root using Node with native TypeScript support and insta
 | Command | Coverage |
 | --- | --- |
 | `npm.cmd test` | 9 local-date checks |
-| `npm.cmd run test:library` | 26 domain, React, SDK and importer checks |
-| `npm.cmd run test:e2e` | Local browser journeys with simulated account and API responses. No live identity or write. |
+| `npm.cmd run test:library` | 27 domain, React, SDK and importer checks |
+| `npm.cmd run test:e2e` | 7 local browser journeys with simulated account and API responses. No live identity or write. |
 | `npm.cmd run build` | Strict TypeScript check followed by Vite. Only `dist` is published. |
 | `npm.cmd run test:live` | Compare the deployed HTML, scripts, styles and headers to the current build. Check anonymous access and the Google authorization target. |
 | `npm.cmd run test:deployed` | Read-only Chrome tests against the public site, including keyboard focus, cancelled sign-in, unavailable links and retry after a simulated error. |

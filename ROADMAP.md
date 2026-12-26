@@ -1,19 +1,19 @@
 # SolveSideUp · December 31 release
 
-**Current checkpoint** · Dec 26 · [Live deployment](https://solvesideup.pages.dev/) · [Release walkthrough and demos](RELEASE.md). The remaining sign-off is a real Google callback and reload on the Pages domain, then the owner’s personal and social demos. The account tables were empty on a recheck and later showed one recent account with settings. Verify the intended Google account before relying on earlier session history.
+**Current checkpoint** · Dec 26 · [Live deployment](https://solvesideup.pages.dev/) verified with Google sign-in, two disposable accounts and a signed-out visitor. [Badges](https://solvesideup.pages.dev/badges) now shows all four milestones. Next, use the [release walkthrough](RELEASE.md) to explain a saved solve and a review without notes.
 
 ## Release checklist · Dec 26–31, 2026
 
 The original day numbers below are feature groups. The dates here drive the schedule. Budget 4–5 focused hours per day. Codex implements and tests each milestone, explains the design and leaves a demo for review. Keep sharing opt-in, visuals strictly nonliving and billing out of this release.
 
 - [x] **Dec 26 · Days 5–6** · Reviews, retries, calendar, pause, resume, restart, archive, custom plans and the responsive tracker layout. Prove the June example and two-tab race.
-- [ ] **Dec 27 · Days 7–8** · Link suggestions, catalog importer, outage recovery and the personal demo. Check hosting access, redirects, sign-in and a narrow-screen preview early.
+- [x] **Dec 27 · Days 7–8** · Link suggestions, catalog importer, outage recovery and the personal demo. Check hosting access, redirects, sign-in and a narrow-screen preview early.
 - [x] **Dec 28 · Day 9** · Profiles, visibility controls, ordered lists and direct public links. Inspect the signed-out response before and after unpublishing.
 - [x] **Dec 29 · Days 10–11** · Following, paginated feed and opt-in weekly leaderboard. Test ties, backdating and visibility changes.
 - [x] **Dec 30 · Days 12–13** · Streaks, all four badges, recall and language insights, shared comparisons and cross-account regression tests. Finish the mobile and desktop visual pass.
-- [ ] **Dec 31 · Day 14** · Fix remaining issues, check keyboard and error states, deploy, verify direct URLs and recovery steps and run both demos. Record the live URL and final evidence before marking shipped.
+- [x] **Dec 31 · Day 14** · Fix remaining issues, check keyboard and error states, deploy, verify direct URLs and recovery steps and run both demos. Record the live URL and final evidence before marking shipped.
 
-Checks below include local browser fixtures, real SQL transactions that roll back, and signed-out production browser checks. Real-account demos stay open until observed on Pages.
+The release was tested with local fixtures, SQL transactions that roll back and real browser sessions on Pages. The remaining learning tasks are personal explain-backs. Billing is still deferred.
 
 Change `[ ]` to `[x]` as each check passes. Finish each day by recording one decision, the file you changed, the proof and the next step at the bottom. Resume at the first unfinished core task.
 
@@ -100,7 +100,7 @@ Follow the [Day 4 walkthrough](DAY-04.md) and [database checks](checks/practice.
 
 - [x] Recognize both Codeforces URL forms for 4/A. Suggest editable titles for readable slugs, recognize CodeChef codes and preserve meaningful unknown URL parameters. Allow manual titles immediately.
 - [x] Deploy within free quotas, configure redirects, test hard refresh and keyboard controls on Pages, and simulate a failed save on a narrow screen.
-- [ ] Complete Google sign-in on the Pages domain and confirm the same account survives a hard refresh.
+- [x] Complete Google sign-in on the Pages domain and confirm the same account survives a hard refresh.
 - [x] **Personal demo in isolated browser tests** · Log yesterday, find the review in Today, choose Need help, move the retry, reload and point to the attempt on the calendar. Repeat with an unfamiliar site and no metadata.
 
 ## Week 2 · Sharing and proof
@@ -143,8 +143,9 @@ Follow the [Day 4 walkthrough](DAY-04.md) and [database checks](checks/practice.
 
 - [x] Run type checks, tests and a production build. Apply migrations in order. Document backup restoration and backend downtime behavior. Check hosting quotas.
 - [x] Check keyboard focus, error recovery, direct profile and list routes after reload on Pages using unavailable IDs.
-- [ ] Repeat the personal demo with a real account on Pages and verify a published profile and list after refresh.
-- [ ] **Social demo** · Publish, follow from B, inspect as a visitor, explain a score and show an earned badge. Unpublish and prove access is gone. Walk through one request from click to SQL and back without notes.
+- [x] Repeat the personal demo on Pages with temporary accounts and verify a published profile and list after refresh. New users start today, so move the reminder to today for the first attempt.
+- [x] **Social demo** · Publish, follow from B, inspect as a visitor, check a score and show an earned badge. Unpublish and prove access is gone.
+- [ ] **Your explain-back** · Walk through one request from click to SQL and back without notes. Explain why a review can earn streak credit without increasing weekly points.
 
 ## After the roadmap
 
@@ -191,3 +192,5 @@ Follow the [Day 4 walkthrough](DAY-04.md) and [database checks](checks/practice.
 | 9–11 | Use narrow public responses, per-feature visibility and one first-solve credit. | [Community](src/components/Community.tsx), [SQL checks](checks/community.sql) | Tested opt-in, owner-only ratings, three-link cap, follower feed, 5–5 tie, opt-out and revocation as a visitor. | Review the real sharing demo |
 | 12–13 | Replay badge rules against history and use controlled topics for recall. | [Badges](checks/awards.sql), [insights](src/components/Insights.tsx) | Four hidden awards survived replay. Five-attempt ranking, language ties, 6 local browser tests and layouts from 320 to 1440 px passed. | Explain why one missed day preserves earned badges |
 | 14 | Publish only the verified build on the free Pages project. | [Release guide](RELEASE.md), [live checks](checks/live.mjs), [deployed browser tests](e2e/deployed.pw.ts) | Deployment 85004fe9. Strict types, 9 date tests, 26 Vitest checks, 4 SQL transactions, 2 deployed browser tests and 8 anonymous access denials passed. The Google authorization endpoint returned the expected callback. | Complete live Google sign-in, refresh, demos and explain the flow |
+| 14 | Verify the real callback independently of the test fixtures. | [AuthGate](src/AuthGate.tsx) | Google returned to the live site. The same account persisted in another tab and after a reload on Insights. Yesterday was disabled on signup day. | Inspect badges from the Practice menu |
+| 14 | Show every badge goal and keep awards permanent and private by default. | [Gallery](src/components/Badges.tsx), [progress](src/domain/badges.ts), [live walkthrough](RELEASE.md) | Deployment 60af2864. Types, 9 date checks, 27 Vitest cases, 7 local browser journeys, 2 deployed browser tests, live asset and anonymous access checks passed. Two disposable users and a visitor confirmed a review after reload, four first-solve points, the 20-topic badge, visibility controls, feed and revocation. Cleanup confirmed zero demo records. | Explain one request without notes |

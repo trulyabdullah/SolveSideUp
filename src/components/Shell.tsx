@@ -98,7 +98,9 @@ export function Shell({
 				<div className="page-title row spread">
 					<h1>
 						{pages.find(
-							([path]) => path === (location.pathname.replace(/\/+$/, "") || "/"),
+							([path]) =>
+								path ===
+								(location.pathname.replace(/\/+$/, "") || "/"),
 						)?.[1] ?? "Practice"}
 					</h1>
 					<button onClick={log}>

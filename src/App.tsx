@@ -31,7 +31,7 @@ import {
 } from "./components/ReviewTools";
 import { Shell, Modal } from "./components/Shell";
 import Insights from "./components/Insights";
-import {Badges} from "./components/Badges";
+import { Badges } from "./components/Badges";
 import {
 	ProfileSettings,
 	Community,
@@ -314,7 +314,14 @@ export default function App({
 			) : pathname === "/calendar" ? (
 				<Calendar {...calendar} />
 			) : pathname === "/badges" ? (
-				<Badges owner={userId} entries={entries} currentStreak={historyReady&&!historyError?streak.current:null} revision={historyVersion}/>
+				<Badges
+					owner={userId}
+					entries={entries}
+					currentStreak={
+						historyReady && !historyError ? streak.current : null
+					}
+					revision={historyVersion}
+				/>
 			) : pathname === "/insights" ? (
 				<div className="stack">
 					<Insights {...calendar} />
