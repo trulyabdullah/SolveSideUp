@@ -15,11 +15,11 @@ declare
 begin
  foreach actor in array array[a,b] loop
     perform set_config('request.jwt.claim.sub',actor::text,true);
-    insert into public.account_settings(user_id,time_zone) values(actor,'UTC')
-       on conflict(user_id) do update set time_zone='UTC';
     insert into public.profiles(user_id,handle,discoverable,activity,ranked)
        values(actor,case when actor=a then 'demo_a' else 'demo_b' end,true,true,true)
        on conflict(user_id) do update set handle=excluded.handle,discoverable=true,activity=true,ranked=true;
+    insert into public.account_settings(user_id,time_zone) values(actor,'UTC')
+       on conflict(user_id) do update set time_zone='UTC';
     begin
         update public.profiles set links=array_fill('https://example.com'::text,array[4]) where user_id=actor;
         raise exception 'Fourth link accepted';

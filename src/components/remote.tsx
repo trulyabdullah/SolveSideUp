@@ -1,3 +1,4 @@
+import { ComputerLoader } from "./ComputerLoader";
 import { useState, useEffect, type ReactNode } from "react";
 
 export function useRemote<T>(load: () => Promise<T>, key: string) {
@@ -30,7 +31,7 @@ export function useRemote<T>(load: () => Promise<T>, key: string) {
 		setData: (data: T) => setResult({ key, data }),
 		refresh,
 		state: !current ? (
-			<p role="status">Loading…</p>
+			<ComputerLoader label="Loading…" inline />
 		) : current.error ? (
 			<p role="alert">
 				Could not load this page.{" "}

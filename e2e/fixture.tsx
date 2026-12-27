@@ -1,7 +1,8 @@
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/geist";
 import "@fontsource-variable/geist-mono";
-import { BrowserRouter } from "react-router";
+import { BrowserRouter, useLocation } from "react-router";
+import { DocumentPage, documents } from "../src/components/Policies";
 import "../src/styles.css";
 import { DeleteAccount } from "../src/components/Deletion";
 import AccountTracker from "../src/AccountTracker";
@@ -32,25 +33,32 @@ if (owner === "new")
 		},
 		error: null,
 	});
+function Fixture() {
+	const slug = useLocation().pathname.slice(1);
+	if (owner !== "visitor" && Object.hasOwn(documents, slug)) {
+		return <DocumentPage slug={slug} signedIn />;
+	}
+	return owner === "new" ? (
+		<AccountTracker userId="new" />
+	) : owner === "removal" ? (
+		<main className="setup stack">
+			<DeleteAccount owner="removal" email="demo@example.org" />
+		</main>
+	) : owner === "visitor" ? (
+		<AuthGate />
+	) : visitor ? (
+		<PublicPage />
+	) : (
+		<App
+			userId={owner}
+			today="2026-06-01"
+			signUpDay="2026-05-30"
+			account={<small>Test journal</small>}
+		/>
+	);
+}
 createRoot(document.getElementById("root")!).render(
 	<BrowserRouter>
-		{owner === "new" ? (
-			<AccountTracker userId="new" />
-		) : owner === "removal" ? (
-			<main className="setup stack">
-				<DeleteAccount owner="removal" email="demo@example.org" />
-			</main>
-		) : owner === "visitor" ? (
-			<AuthGate />
-		) : visitor ? (
-			<PublicPage />
-		) : (
-			<App
-				userId={owner}
-				today="2026-06-01"
-				signUpDay="2026-05-30"
-				account={<small>Test journal</small>}
-			/>
-		)}
+		<Fixture />
 	</BrowserRouter>,
 );

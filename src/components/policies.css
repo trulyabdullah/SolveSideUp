@@ -1,0 +1,122 @@
+.reading {
+	width: min(90vw, 1080px);
+	margin: 0 auto;
+	padding: 2.2rem 0;
+}
+.reading header {
+	border-bottom: 1px solid var(--line);
+	padding-bottom: 1.65rem;
+}
+.reading header > a:last-child {
+	font-size: 0.93rem;
+}
+.policy-grid {
+	display: grid;
+	grid-template-columns: minmax(155px, 0.32fr) minmax(0, 1fr);
+	gap: 6vw;
+	padding: 4.2rem 0 5rem;
+}
+.policy-grid nav {
+	position: sticky;
+	top: 2rem;
+	align-self: start;
+	display: grid;
+	gap: 0.25rem;
+}
+.policy-grid nav a {
+	color: var(--muted);
+	font-size: 0.94rem;
+	padding: 0.65rem 0.9rem;
+	border-radius: 0.55rem;
+}
+.policy-grid nav a[aria-current] {
+	background: #181b1a;
+	color: var(--accent);
+}
+.policy-grid article {
+	max-width: 685px;
+	min-width: 0;
+}
+.policy-grid h1 {
+	font-size: clamp(2.5rem, 5vw, 4.5rem);
+	font-weight: 520;
+	line-height: 1.04;
+	letter-spacing: -0.06em;
+	margin: 1.15rem 0 1.5rem;
+}
+.policy-grid article .abstract {
+	color: #e4e7e6;
+	font-size: clamp(1.13rem, 1.6vw, 1.3rem);
+	letter-spacing: -0.018em;
+	line-height: 1.56;
+}
+.policy-grid section {
+	margin-top: 2.45rem;
+}
+.policy-grid section:focus {
+	outline: none;
+}
+.policy-grid p {
+	line-height: 1.78;
+	color: #b4bbb7;
+	font-size: 1.03rem;
+	margin: 0.78rem 0;
+}
+.policy-grid section .row {
+	margin-top: 1rem;
+	gap: 1rem;
+}
+.policy-grid article a {
+	text-underline-offset: 4px;
+}
+.contents {
+	margin-top: 2rem;
+	padding: 1rem 0;
+	border-block: 1px solid var(--line);
+}
+.contents summary {
+	font-size: 1rem;
+	color: var(--ink);
+}
+.contents a {
+	display: block;
+	padding: 0.45rem 0;
+}
+.contents summary + a {
+	margin-top: 0.6rem;
+}
+@media (max-width: 760px) {
+	.reading {
+		padding-top: 1.4rem;
+	}
+	.policy-grid {
+		display: block;
+		padding: 0.8rem 0 3rem;
+	}
+	.policy-grid nav {
+		display: flex;
+		flex-wrap: wrap;
+		margin-bottom: 2rem;
+		position: static;
+	}
+	.policy-grid nav a {
+		font-size: 0.88rem;
+		padding: 0.6rem 0.54rem;
+	}
+	.policy-grid p {
+		font-size: 1rem;
+	}
+	.policy-grid section {
+		margin-top: 2rem;
+	}
+}
+@media (max-width: 490px) {
+	.policy-grid nav {
+		justify-content: space-between;
+		gap: 0;
+	}
+	.policy-grid nav a {
+		font-size: clamp(0.72rem, 3.35vw, 0.91rem);
+		padding: 0.75rem 0.25rem;
+	}
+}

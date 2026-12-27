@@ -1,3 +1,4 @@
+import { ComputerLoader } from "./components/ComputerLoader";
 import type { User } from "@supabase/supabase-js";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { supabase } from "./lib/supabase";
@@ -5,7 +6,7 @@ import Landing from "./components/Landing";
 import { DocumentPage, documents, Missing } from "./components/Policies";
 import { Link, Navigate } from "react-router";
 import { DeleteAccount, deletionReturn } from "./components/Deletion";
-import { ArrowRight, LogOut } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { useLocation } from "react-router";
 
 const AccountTracker = lazy(() => import("./AccountTracker"));
@@ -31,7 +32,10 @@ export default function AuthGate() {
 				)[slug] ||
 				slug.split("/")[0].replace(/^./, (s) => s.toUpperCase())) +
 			" · SolveSideUp";
-		window.scrollTo(0, 0);
+		const anchor =
+			doc && document.getElementById(window.location.hash.slice(1));
+		if (anchor) anchor.scrollIntoView();
+		else window.scrollTo({ top: 0, behavior: "instant" });
 	}, [path]);
 	const [user, setUser] = useState<User | null | undefined>(undefined);
 
@@ -45,10 +49,12 @@ export default function AuthGate() {
 		return () => authListener.subscription.unsubscribe();
 	}, []);
 
-	if (Object.hasOwn(documents, slug)) return <DocumentPage slug={slug} />;
+	if (Object.hasOwn(documents, slug))
+		return <DocumentPage slug={slug} signedIn={!!user} />;
 	if (
 		![
 			"",
+			"profile",
 			"library",
 			"calendar",
 			"settings",
@@ -63,59 +69,34 @@ export default function AuthGate() {
 	)
 		return <Missing />;
 	if (user === undefined) {
-		return (
-			<main className="setup skeleton">
-				<p role="status">Checking your session…</p>
-			</main>
-		);
+		return <ComputerLoader label="Checking your session…" />;
 	}
 
 	if (/^\/(list|u)\/[^/]+\/?$/.test(path))
 		return (
-			<Suspense
-				fallback={
-					<main className="setup" role="status">
-						Loading page…
-					</main>
-				}
-			>
+			<Suspense fallback={<ComputerLoader label="Loading page…" />}>
 				<PublicPage key={path} owner={user?.id} />
 			</Suspense>
 		);
 	if (user === null)
-		return (
-			<Landing
-				headerAction={<AuthButton action="sign-in" compact />}
-				signIn={<AuthButton action="sign-in" />}
-			/>
-		);
+		return <Landing signIn={<AuthButton action="sign-in" />} />;
 	if (path === "/settings/delete")
 		return (
 			<main className="setup stack">
-				<DeleteAccount
-					key={user.id}
-					owner={user.id}
-					email={user.email}
-				/>
+				<DeleteAccount key={user.id} owner={user.id} email={user.email} />
 			</main>
 		);
 	if (path === "/" && deletionReturn(user.id))
 		return <Navigate to="/settings/delete" replace />;
 	return (
-		<Suspense
-			fallback={
-				<main className="setup" role="status">
-					Opening your journal…
-				</main>
-			}
-		>
+		<Suspense fallback={<ComputerLoader label="Opening your journal…" />}>
 			<AccountTracker
 				key={user.id}
 				userId={user.id}
 				suggestedName={user.user_metadata?.full_name ?? ""}
 				account={
 					<>
-						<Link to="/settings" className="account-name">
+						<Link to="/settings" className="account-name" title={user.email}>
 							{user.email ?? "Signed in"}
 						</Link>
 						<AuthButton action="sign-out" />
@@ -128,17 +109,15 @@ export default function AuthGate() {
 
 type AuthButtonProps = {
 	action: "sign-in" | "sign-out";
-	compact?: boolean;
 };
 
-function AuthButton({ action, compact }: AuthButtonProps) {
+function AuthButton({ action }: AuthButtonProps) {
 	const isSignIn = action === "sign-in";
 	const [isPending, setIsPending] = useState(false);
 	const [hasError, setHasError] = useState(() => {
 		const { search, hash } = window.location;
 		return (
 			isSignIn &&
-			!compact &&
 			(new URLSearchParams(search).has("error") ||
 				new URLSearchParams(hash.slice(1)).has("error"))
 		);
@@ -158,8 +137,7 @@ function AuthButton({ action, compact }: AuthButtonProps) {
 				? await supabase.auth.signInWithOAuth({
 						provider: "google",
 						options: {
-							redirectTo: new URL("/", window.location.origin)
-								.href,
+							redirectTo: new URL("/", window.location.origin).href,
 							queryParams: { prompt: "select_account" },
 						},
 					})
@@ -176,18 +154,14 @@ function AuthButton({ action, compact }: AuthButtonProps) {
 	return (
 		<div>
 			<button
-				className={
-					compact ? "button subtle" : isSignIn ? "google" : "flat"
-				}
+				className={isSignIn ? "google" : "flat"}
 				type="button"
+				title={!isSignIn ? "Sign out" : undefined}
+				aria-label={!isSignIn ? "Sign out" : undefined}
 				disabled={isPending}
 				onClick={handleClick}
 			>
-				{compact ? (
-					<>
-						Sign in <ArrowRight size={15} />
-					</>
-				) : isSignIn ? (
+				{isSignIn ? (
 					<>
 						<svg viewBox="0 0 24 24" aria-hidden="true">
 							<path
@@ -211,7 +185,8 @@ function AuthButton({ action, compact }: AuthButtonProps) {
 					</>
 				) : (
 					<>
-						<LogOut /> Sign out
+						<LogOut />
+						<span>Sign out</span>
 					</>
 				)}
 			</button>

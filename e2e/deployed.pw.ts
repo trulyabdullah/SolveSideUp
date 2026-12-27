@@ -23,9 +23,7 @@ test("deployed Google button, keyboard access, refresh and cancelled auth", asyn
 			.evaluate((el) => el.scrollWidth <= window.innerWidth),
 	).toBe(true);
 	await page.goto("/?error=access_denied");
-	await expect(page.getByRole("alert")).toContainText(
-		"Sign-in didn't finish",
-	);
+	await expect(page.getByRole("alert")).toContainText("Sign-in didn't finish");
 });
 test("direct links recheck visibility after reload and recover from a network error", async ({
 	page,
@@ -60,10 +58,13 @@ test("direct links recheck visibility after reload and recover from a network er
 test("published demo, legal pages and unknown routes", async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: "reduce" });
 	await page.goto("/");
+	await page.getByRole("button", { name: "2", exact: true }).click();
+	await page.getByRole("button", { name: "7", exact: true }).click();
+	await expect(page.getByText(/Solved. Would you remember/)).toBeVisible();
 	await page.getByRole("button", { name: /Revisit/ }).click();
 	await page.getByRole("button", { name: "Need help" }).click();
 	await expect(page.getByText("Try again tomorrow")).toBeVisible();
-	for (const slug of ["terms", "privacy", "cookies", "copyright"]) {
+	for (const slug of ["terms", "privacy", "cookies", "consent", "copyright"]) {
 		await page.goto("/" + slug);
 		await expect(page.getByRole("heading", { level: 1 })).toContainText(
 			new RegExp(slug, "i"),
@@ -76,4 +77,21 @@ test("published demo, legal pages and unknown routes", async ({ page }) => {
 	await expect(
 		page.getByRole("heading", { name: "Page unavailable" }),
 	).toBeVisible();
+});
+test("Profile and connection data stay private when signed out", async ({
+	page,
+}) => {
+	const privateReads: string[] = [];
+	page.on("request", (request) => {
+		if (request.url().includes("/rest/v1/"))
+			privateReads.push(new URL(request.url()).pathname);
+	});
+	await page.goto("/profile");
+	await expect(
+		page.getByRole("button", { name: "Continue with Google" }),
+	).toBeVisible();
+	await expect(page.getByRole("heading", { name: "Connections" })).toHaveCount(
+		0,
+	);
+	expect(privateReads).toEqual([]);
 });

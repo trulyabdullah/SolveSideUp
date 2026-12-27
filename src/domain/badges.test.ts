@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { badgeProgress } from "./badges";
+import { badgeProgress, collections, badgeGoals } from "./badges";
 import type { LibraryEntry } from "./library";
 test("badges count archived solves, deduplicate topics, and ignore bookmarks and personal tags", () => {
 	const base = {
@@ -65,4 +65,19 @@ test("a comeback needs a successful review after help on the same problem", () =
 	expect(
 		badgeProgress([], 0, [{ ...success, entry_id: "two" }, help]).comeback,
 	).toBe(0);
+});
+test("each milestone belongs to one collection and review tiers count successful attempts", () => {
+	const codes = collections.flatMap((c) => c.codes);
+	expect(codes.sort()).toEqual(badgeGoals.map((g) => g.code).sort());
+	expect(new Set(codes).size).toEqual(12);
+	const rows = Array.from({ length: 11 }, (_, i) => ({
+		id: String(i),
+		entry_id: "same",
+		kind: "review" as const,
+		outcome: i === 10 ? ("need_help" as const) : ("solved" as const),
+		practice_day: "2026-06-01",
+		time_zone: "UTC",
+		original_due_day: null,
+	}));
+	expect(badgeProgress([], 0, rows).recall).toBe(10);
 });

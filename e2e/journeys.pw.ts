@@ -47,8 +47,7 @@ for (const [url, catalog] of [
 						return reply(events);
 					case "problem_catalog":
 						expect(catalog).not.toBe("manual");
-						if (catalog === "offline")
-							return reply({ code: "offline" }, 400);
+						if (catalog === "offline") return reply({ code: "offline" }, 400);
 						return reply([
 							{
 								title: "Watermelon",
@@ -115,9 +114,7 @@ for (const [url, catalog] of [
 			const title = dialog.getByLabel("Problem title");
 			await title.fill("My own title");
 			if (catalog === "late")
-				await expect(
-					dialog.getByText(/Source rating 800/),
-				).toBeVisible();
+				await expect(dialog.getByText(/Source rating 800/)).toBeVisible();
 			if (outage) await outage;
 			await expect(title).toHaveValue("My own title");
 			await dialog.getByLabel("Yesterday").check();
@@ -196,9 +193,7 @@ test("two tabs send the original version and a stale review shows a reload promp
 	await second.getByText("Record review").click();
 	await expect(second.getByRole("alert")).toContainText("another tab");
 	await second.reload();
-	await expect(
-		second.getByText("04 Jun 2026", { exact: true }),
-	).toBeVisible();
+	await expect(second.getByText("04 Jun 2026", { exact: true })).toBeVisible();
 	expect(versions).toEqual([1, 1]);
 });
 test("owner, follower and anonymous visitor use separate sessions for sharing and revocation", async ({
@@ -228,6 +223,35 @@ test("owner, follower and anonymous visitor use separate sessions for sharing an
 			const body = req.postDataJSON();
 			const send = (json: unknown) => route.fulfill({ json });
 			const endpoint = new URL(req.url()).pathname.split("/").pop();
+			if (endpoint === "my_network") {
+				const outgoing = owner === "b" && following,
+					incoming = owner === "a" && following;
+				const people =
+					body.p_tab === "following" && outgoing
+						? [
+								{
+									handle: "test_a",
+									name: profile.discoverable ? "Test A" : "",
+									discoverable: profile.discoverable,
+									following: true,
+								},
+							]
+						: body.p_tab === "followers" && incoming
+							? [
+									{
+										handle: "test_b",
+										name: "",
+										discoverable: false,
+										following: false,
+									},
+								]
+							: [];
+				return send({
+					following: Number(outgoing),
+					followers: Number(incoming),
+					people,
+				});
+			}
 			if (endpoint === "community") {
 				switch (body.p_page) {
 					case "own_lists":
@@ -321,8 +345,8 @@ test("owner, follower and anonymous visitor use separate sessions for sharing an
 		});
 	}
 	await a.goto("/settings?as=a");
-	await a.getByLabel(/Publish my profile/).check();
-	await a.getByLabel(/Show my username/).check();
+	await a.getByLabel(/Make profile public/).check();
+	await a.getByLabel(/Join the leaderboard/).check();
 	await a.getByRole("button", { name: "Save profile" }).click();
 	await expect(a.getByText("Profile saved.")).toBeVisible();
 	await a.getByRole("link", { name: "My lists" }).click();
@@ -335,9 +359,7 @@ test("owner, follower and anonymous visitor use separate sessions for sharing an
 	await a.getByText("Save and publish").click();
 	await expect(a.getByText(/Open public link/)).toBeVisible();
 	await visitor.goto("/u/test_a");
-	await expect(
-		visitor.getByRole("heading", { name: "Test A" }),
-	).toBeVisible();
+	await expect(visitor.getByRole("heading", { name: "Test A" })).toBeVisible();
 	await visitor.goto("/list/public-list");
 	await visitor.reload();
 	await expect(visitor.getByRole("link", { name: /Two Sum/ })).toBeVisible();
@@ -347,11 +369,21 @@ test("owner, follower and anonymous visitor use separate sessions for sharing an
 	await b.goto("/?as=b");
 	await expect(b.getByText("No reviews due.")).toBeVisible();
 	await b.getByRole("link", { name: "Community" }).click();
-	await b.getByRole("button", { name: "Discover" }).click();
+	await b.getByRole("link", { name: /Discover profiles/ }).click();
 	await b.getByRole("button", { name: "Follow", exact: true }).click();
 	await expect(b.getByText("Unfollow")).toBeVisible();
 	await b.getByRole("button", { name: "Following" }).click();
+	await b.reload();
+	await expect(b.getByText("@test_a")).toBeVisible();
+	await b.getByRole("button", { name: "Activity" }).click();
 	await expect(b.getByText("Dynamic practice")).toBeVisible();
+	await a
+		.getByRole("navigation")
+		.getByRole("link", { name: "Profile", exact: true })
+		.click();
+	await a.getByRole("button", { name: /Followers 1/ }).click();
+	await expect(a.getByText("@test_b")).toBeVisible();
+	await a.getByRole("link", { name: "My lists" }).click();
 	await b.getByRole("link", { name: "Leaderboard" }).click();
 	await expect(b.getByRole("cell", { name: "@test_a" })).toBeVisible();
 	await a.getByRole("button", { name: "Edit" }).click();
@@ -361,14 +393,18 @@ test("owner, follower and anonymous visitor use separate sessions for sharing an
 	await visitor.reload();
 	await expect(visitor.getByText("Page unavailable")).toBeVisible();
 	await a.getByRole("link", { name: "Settings" }).click();
-	await a.getByLabel(/Show my username/).uncheck();
-	await a.getByLabel(/Publish my profile/).uncheck();
+	await a.getByLabel(/Join the leaderboard/).uncheck();
+	await a.getByLabel(/Make profile public/).uncheck();
 	await a.getByRole("button", { name: "Save profile" }).click();
 	await expect(a.getByText("Profile saved.")).toBeVisible();
 	await b.goto("/leaderboard?as=b");
 	await expect(b.getByText(/No shared scores/)).toBeVisible();
 	await b.getByRole("link", { name: "Community" }).click();
-	await expect(b.getByText(/Follow a public profile/)).toBeVisible();
+	await expect(b.getByText("Private profile")).toBeVisible();
+	await b.getByRole("button", { name: "Unfollow" }).click();
+	await expect(b.getByText(/not following anyone/)).toBeVisible();
+	await b.getByRole("button", { name: "Activity" }).click();
+	await expect(b.getByText(/No shared activity/)).toBeVisible();
 	await visitor.goto("/u/test_a");
 	await expect(visitor.getByText("Page unavailable")).toBeVisible();
 	await Promise.all([a, b, visitor].map((page) => page.close()));
@@ -387,7 +423,7 @@ test("dashboard fits narrow, tablet and desktop screens", async ({ page }) => {
 	}
 });
 
-test("all eight badge designs, progress, permanent awards and sharing controls", async ({
+test("all twelve badge designs, progress, permanent awards and sharing controls", async ({
 	page,
 }) => {
 	let unlocked = false;
@@ -398,9 +434,7 @@ test("all eight badge designs, progress, permanent awards and sharing controls",
 		const send = (json: unknown) => route.fulfill({ json });
 		const resource = new URL(req.url()).pathname.split("/").pop();
 		if (resource === "practice_library")
-			return send([
-				{ ...sample, archived: true, topics: ["Arrays", "Math"] },
-			]);
+			return send([{ ...sample, archived: true, topics: ["Arrays", "Math"] }]);
 		if (resource === "practice_events")
 			return send([
 				{
@@ -418,9 +452,7 @@ test("all eight badge designs, progress, permanent awards and sharing controls",
 						status: 403,
 						json: { code: "42501" },
 					});
-				expect(new URL(req.url()).searchParams.get("code")).toBe(
-					"eq.streak10",
-				);
+				expect(new URL(req.url()).searchParams.get("code")).toBe("eq.streak10");
 				visible = req.postDataJSON().visible;
 				return send({ visible });
 			}
@@ -441,9 +473,9 @@ test("all eight badge designs, progress, permanent awards and sharing controls",
 	});
 	await page.goto("/?as=a");
 	await page.getByRole("link", { name: "Badges" }).click();
-	await expect(page.getByText("0 of 8 earned")).toBeVisible();
-	await expect(page.getByText("Locked", { exact: true })).toHaveCount(8);
-	await expect(page.locator("article .badge-art")).toHaveCount(8);
+	await expect(page.getByText("0 of 12 earned")).toBeVisible();
+	await expect(page.getByText("Locked", { exact: true })).toHaveCount(12);
+	await expect(page.locator("article .badge-art")).toHaveCount(12);
 	for (const [title, value] of [
 		["10-day streak", "1"],
 		["100-day streak", "1"],
@@ -470,7 +502,9 @@ test("all eight badge designs, progress, permanent awards and sharing controls",
 	await page.getByRole("link", { name: "Insights" }).click();
 	unlocked = true;
 	await page.getByRole("link", { name: "View badges" }).click();
-	await expect(page.getByText("1 of 8 earned")).toBeVisible();
+	await expect(page.getByText("1 of 12 earned")).toBeVisible();
+	await page.getByRole("button", { name: /Sunrise/ }).click();
+	await expect(page.getByText("Earned 01 May 2026")).toBeVisible();
 	const checkbox = page.getByRole("checkbox", {
 		name: "Show 10-day streak on public profile",
 	});
@@ -510,11 +544,16 @@ test("public home, interactive review demo, policy links and missing page", asyn
 		await page.setViewportSize({ width: 1200, height: 630 });
 		const style = await page.addStyleTag({
 			content:
-				".site-head,.pitch button,.pitch small,.tour,.outro,.footer,.art-caption{display:none!important}.pitch{height:630px;padding:0!important}.pitch .kicker{font-size:20px}.kicker:before{content:'SolveSideUp  /  '}.kicker i{display:none}.pitch p{margin-bottom:0}.pitch .kicker{font-size:15px}",
+				".site-head>*:not(.brand),.hero-actions,.pitch small,.method,.tour,.answers,.outro,.footer,.bench-caption{display:none!important}.landing .site-head{padding:0;border:0;background:none;position:static}.landing .site-head .brand{font-size:28px}.pitch{padding:2rem 0}.pitch h1{font-size:68px}.pitch p{margin:0}.playground{padding:0 1.5vw}.workbench{font-size:20px;padding:0;max-width:345px}.playground{padding:8px 1.5vw;border-bottom:0}.key-bank{transform:none!important}",
 		});
 		await page.screenshot({ path: "public/share.png" });
 		await style.evaluate((el) => el.parentNode?.removeChild(el));
 	}
+	await page.getByRole("button", { name: "2", exact: true }).click();
+	await page.getByRole("button", { name: "7", exact: true }).click();
+	await expect(page.getByText(/Solved. Would you remember/)).toBeVisible();
+	await page.getByRole("button", { name: /Next/ }).click();
+	await expect(page.getByText("Make 18")).toBeVisible();
 	await page.getByRole("button", { name: /Revisit/ }).click();
 	await page.getByRole("button", { name: "Need help" }).click();
 	await expect(page.getByText("Try again tomorrow")).toBeVisible();
@@ -522,12 +561,10 @@ test("public home, interactive review demo, policy links and missing page", asyn
 	await page.getByRole("button", { name: "Reviewed" }).click();
 	await expect(page.getByText("Review again in 3 days")).toBeVisible();
 	await page.getByRole("button", { name: /Improve/ }).click();
-	await expect(page.getByText("90%")).toBeVisible();
-	for (const name of ["Terms", "Privacy", "Cookies", "Copyright"]) {
+	await expect(page.getByText("90%", { exact: true })).toBeVisible();
+	for (const name of ["Terms", "Privacy", "Cookies", "Consent", "Copyright"]) {
 		await page.getByRole("contentinfo").getByRole("link", { name }).click();
-		await expect(page.getByRole("heading", { level: 1 })).toContainText(
-			name,
-		);
+		await expect(page.getByRole("heading", { level: 1 })).toContainText(name);
 		await expect(
 			page.getByRole("link", { name: "theabdullahcontact@gmail.com" }),
 		).toBeVisible();
@@ -564,6 +601,7 @@ test("username rules, availability and saving a private profile together with th
 	await page.goto("/?as=new");
 	const username = page.getByLabel("Username");
 	const submit = page.getByRole("button", { name: "Continue" });
+	await expect(page.getByText("Skip for now")).toHaveCount(0);
 	await username.fill("2!");
 	await expect(submit).toBeDisabled();
 	await expect(page.locator("#rules .success")).toHaveCount(0);
@@ -579,6 +617,13 @@ test("username rules, availability and saving a private profile together with th
 	await page.screenshot({ path: "tmp/signup.png", fullPage: true });
 	await submit.click();
 	await expect(page.getByText("No reviews due.")).toBeVisible();
+	await expect(
+		page.getByRole("group", { name: "Default review intervals" }),
+	).toBeVisible();
+	await fits(page);
+	await page.screenshot({ path: "tmp/first-day.png", animations: "disabled" });
+	await page.getByRole("button", { name: "Add your first problem" }).click();
+	await expect(page.getByRole("dialog", { name: "Log problem" })).toBeVisible();
 	expect(saved).toBe(true);
 });
 test("account deletion requires exact confirmation and handles an expired verification", async ({
@@ -643,9 +688,7 @@ test("weekly global and following results stay distinct and fit on mobile", asyn
 	);
 	await page.goto("/leaderboard");
 	await expect(page.getByRole("row")).toHaveCount(3);
-	await expect(
-		page.getByRole("button", { name: "Next week" }),
-	).toBeDisabled();
+	await expect(page.getByRole("button", { name: "Next week" })).toBeDisabled();
 	await page.getByRole("button", { name: "Previous week" }).click();
 	await expect(page.getByRole("button", { name: "Next week" })).toBeEnabled();
 	await expect(page.getByRole("row")).toHaveCount(3);
@@ -696,12 +739,7 @@ test("keyboard shortcuts, heatmap navigation and public profile layout", async (
 					"2026-05-31": 2,
 					"2026-05-30": 3,
 				},
-				badges: [
-					"First Commit",
-					"Recall",
-					"10-day streak",
-					"Cross-platform",
-				],
+				badges: ["First Commit", "Recall", "10-day streak", "Cross-platform"],
 				lists: [{ id: "example", title: "Two pointers" }],
 			},
 		}),
@@ -720,4 +758,268 @@ test("keyboard shortcuts, heatmap navigation and public profile layout", async (
 				animations: "disabled",
 			});
 	}
+});
+test("mobile controls, profile previews, tiered gallery and single-line labels", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 360, height: 820 });
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await page.route("**/rest/v1/**", (route) => {
+		const path = new URL(route.request().url()).pathname;
+		const send = (json: unknown) => route.fulfill({ json });
+		if (path.endsWith("/my_network"))
+			return send({
+				following: 1,
+				followers: 0,
+				people: [
+					{
+						name: "Practice Lab",
+						handle: "practice_lab",
+						discoverable: true,
+						following: true,
+					},
+				],
+			});
+		if (path.endsWith("/profiles"))
+			return send([
+				{
+					handle: "code_archive",
+					display_name: "Code Archive",
+					links: [],
+					discoverable: true,
+					share_calendar: true,
+				},
+			]);
+		if (path.endsWith("/practice_library")) return send([sample]);
+		if (path.endsWith("/practice_events"))
+			return send([
+				{
+					entry_id: "entry",
+					practice_day: "2026-05-31",
+					id: "event",
+					kind: "first_solve",
+				},
+			]);
+		if (path.endsWith("/badge_awards"))
+			return send(
+				[
+					"first",
+					"solves10",
+					"solves50",
+					"recall",
+					"streak10",
+					"streak30",
+					"platforms3",
+					"comeback",
+					"topics20",
+				].map((code) => ({
+					code,
+					earned_on: "2026-05-31",
+					visible: false,
+				})),
+			);
+		return send([]);
+	});
+	await page.goto("/settings?as=a");
+	await expect(page.getByLabel("Make profile public")).toBeChecked();
+	await fits(page);
+	await page.screenshot({ path: "tmp/settings.png", fullPage: true });
+	await page.getByLabel("Toggle menu").click();
+	await page.screenshot({ path: "tmp/menu.png" });
+	await page
+		.getByRole("navigation")
+		.getByRole("link", { name: "Profile", exact: true })
+		.click();
+	await expect(page.getByText("@practice_lab")).toBeVisible();
+	await fits(page);
+	await page.screenshot({ path: "tmp/me.png", fullPage: true });
+	await page.getByRole("link", { name: /All badges/ }).click();
+	await expect(page.getByText("9 of 12 earned")).toBeVisible();
+	expect(
+		await page
+			.locator(".medallion>.badge-art")
+			.first()
+			.evaluate((el) => el.getBoundingClientRect().width),
+	).toBeGreaterThan(80);
+	await page.screenshot({ path: "tmp/gallery.png", fullPage: true });
+	await page.getByRole("button", { name: /High Noon/ }).click();
+	await expect(
+		page.getByText("Practice for 30 consecutive days."),
+	).toBeVisible();
+	await page.screenshot({ path: "tmp/detail.png" });
+	await page.getByRole("button", { name: "Next badge" }).click();
+	await expect(
+		page.getByText("Practice for 100 consecutive days."),
+	).toBeVisible();
+	await page.locator(".badge-focus").evaluate((element) => {
+		const point = (clientX: number) =>
+			new Touch({ identifier: 1, target: element, clientX });
+		element.dispatchEvent(
+			new TouchEvent("touchstart", { bubbles: true, touches: [point(70)] }),
+		);
+		element.dispatchEvent(
+			new TouchEvent("touchend", {
+				bubbles: true,
+				changedTouches: [point(250)],
+			}),
+		);
+	});
+	await expect(
+		page.getByText("Practice for 30 consecutive days."),
+	).toBeVisible();
+	await page.keyboard.press("Escape");
+	await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+test("the visible demo counts down, pauses and advances", async ({ page }) => {
+	await page.goto("/?as=visitor");
+	await page.getByRole("button", { name: /Collect/ }).scrollIntoViewIfNeeded();
+	await expect(page.locator(".timed")).toHaveCSS(
+		"animation-play-state",
+		"running",
+	);
+	await page.getByRole("button", { name: "Pause demo" }).click();
+	await expect(page.getByRole("button", { name: "Play demo" })).toBeVisible();
+	await page.getByRole("button", { name: "Play demo" }).click();
+	await expect(page.getByRole("button", { name: /Revisit/ })).toHaveAttribute(
+		"aria-pressed",
+		"true",
+		{ timeout: 12000 },
+	);
+});
+test("a slow library request shows the computer loader while the journal is private", async ({
+	page,
+}) => {
+	let release!: () => void;
+	const ready = new Promise<void>((resolve) => {
+		release = resolve;
+	});
+	await page.route("**/rest/v1/practice_library?*", async (route) => {
+		await ready;
+		await route.fulfill({ json: [sample] });
+	});
+	await page.setViewportSize({ width: 360, height: 800 });
+	await page.goto("/?as=a");
+	await expect(page.locator(".boot svg")).toBeVisible();
+	await expect(page.getByText("Private title")).toHaveCount(0);
+	await page.screenshot({ path: "tmp/loading.png" });
+	release();
+	await expect(page.getByText("Private title")).toBeVisible();
+	await expect(page.locator(".boot")).toHaveCount(0);
+});
+
+test("collapsed navigation and compact filters keep the library usable", async ({
+	page,
+}) => {
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await page.goto("/");
+	await page.getByRole("button", { name: "Collapse sidebar" }).click();
+	const nav = page.getByRole("navigation", { name: "Main" });
+	await nav.getByRole("link", { name: "Library" }).click();
+	await expect(
+		page.getByRole("button", { name: "Expand sidebar" }),
+	).toBeVisible();
+	await expect(page.getByRole("searchbox")).toBeVisible();
+	await page.screenshot({ path: "tmp/compact-library.png" });
+	await page.getByRole("button", { name: "Expand sidebar" }).click();
+	for (const name of ["Calendar", "Insights", "Library"]) {
+		await nav.getByRole("link", { name }).click();
+		await expect(page.getByRole("heading", { level: 1 })).toHaveText(name);
+		if (name === "Insights") {
+			const chart = page.getByRole("region", {
+				name: "Practice in the last seven days",
+			});
+			await chart
+				.getByRole("button", { name: "31 May 2026 · 3 attempts" })
+				.click();
+			await expect(chart.getByText("31 May 2026 · 3 attempts")).toBeVisible();
+		}
+		await fits(page);
+		await page.screenshot({ path: "tmp/new-" + name + ".png" });
+	}
+	await page.setViewportSize({ width: 320, height: 800 });
+	const filters = page.getByRole("button", { name: /Filters/ });
+	await expect(page.locator("#filter-selects")).toBeHidden();
+	await filters.click();
+	await page
+		.getByRole("combobox", { name: "Status", exact: true })
+		.selectOption("to-solve");
+	await filters.click();
+	await expect(filters).toHaveAccessibleName("Filters, 1 active");
+	await expect(page.getByText("No matches found.")).toBeVisible();
+	await page.getByRole("button", { name: "Clear" }).click();
+	await expect(page.getByText("Two Sum")).toBeVisible();
+	await fits(page);
+	await page.getByLabel("Toggle menu").click();
+	await page.keyboard.press("Escape");
+	await expect(page.getByRole("searchbox")).toBeVisible();
+	await page.getByLabel("Toggle menu").click();
+	await nav.getByRole("link", { name: "Today" }).click();
+	await expect(page.getByText("2 reviews due.")).toBeVisible();
+});
+
+test("homepage key art and consent navigation work without Google or profile requests", async ({
+	page,
+}) => {
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	const reads: string[] = [];
+	page.on("request", (req) => {
+		if (req.url().includes("/rest/v1/")) reads.push(req.url());
+	});
+	await page.goto("/?as=visitor");
+	const key = page.getByRole("button", { name: "Shuffle left key pattern" });
+	const mark = key.locator("path").first();
+	const before = await mark.getAttribute("d");
+	await key.click();
+	await expect(mark).not.toHaveAttribute("d", before!);
+	await page.getByRole("button", { name: "Sign in", exact: true }).click();
+	const dialog = page.getByRole("dialog");
+	await expect(
+		dialog.getByRole("button", { name: "Continue with Google" }),
+	).toBeVisible();
+	await dialog.getByRole("link", { name: /Privacy & consent/ }).click();
+	await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+		"Consent & sharing",
+	);
+	await expect(
+		page.getByText("Open profile settings", { exact: false }),
+	).toHaveCount(0);
+	await page.screenshot({ path: "tmp/consent.png" });
+	await page.setViewportSize({ width: 360, height: 770 });
+	await page.screenshot({ path: "tmp/consent-mobile.png" });
+	await fits(page);
+	await page.getByText("On this page").click();
+	await page.getByRole("link", { name: "Public lists", exact: true }).click();
+	await expect(
+		page.getByRole("heading", { name: "Public lists" }),
+	).toBeInViewport();
+	await page.reload();
+	await expect(
+		page.getByRole("heading", { name: "Public lists" }),
+	).toBeInViewport();
+	expect(reads).toHaveLength(0);
+});
+
+test("consent page routes signed-in readers to each sharing control without changing settings", async ({
+	page,
+}) => {
+	const writes: string[] = [];
+	page.on("request", (req) => {
+		if (req.method() !== "GET") writes.push(req.method());
+	});
+	await page.goto("/consent?as=demo");
+	for (const [label, path] of [
+		["Manage connections", "/profile"],
+		["Manage my lists", "/lists"],
+		["Choose visible badges", "/badges"],
+		["Manage leaderboard visibility", "/settings"],
+		["Review deletion steps", "/settings/delete"],
+	]) {
+		await expect(
+			page.getByRole("link", { name: new RegExp(label) }),
+		).toHaveAttribute("href", path);
+	}
+	await page.getByRole("link", { name: /Open profile settings/ }).click();
+	await expect(page.getByLabel("Make profile public")).not.toBeChecked();
+	await expect(page.getByLabel("Share first solves")).not.toBeChecked();
+	expect(writes).toHaveLength(0);
 });

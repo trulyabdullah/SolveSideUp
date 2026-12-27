@@ -1,140 +1,225 @@
-.first {
-	--tone: #468aff;
-	--light: #c5e4ff;
-	--core: #102e74;
+.badge-page {
+	max-width: 960px;
+	margin: auto;
+	width: 100%;
 }
-.recall {
-	--tone: #33ceaf;
-	--light: #b6ffe6;
-	--core: #084431;
+.collection {
+	text-align: center;
+	padding: 1.25rem 0;
 }
-.comeback {
-	--tone: #ed5b90;
-	--light: #ffcade;
-	--core: #641737;
+.collection > small {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	color: var(--muted);
+	font: 500 0.74rem var(--mono);
+	margin: 0.45rem auto 1.3rem;
+	gap: 0.8rem;
 }
-.platforms3 {
-	--tone: #8264ff;
-	--light: #ebdcff;
-	--core: #30215d;
+.collection > small:before,
+.collection > small:after {
+	content: "";
+	height: 1px;
+	width: 22%;
+	background: linear-gradient(90deg, transparent, #444);
 }
-.streak10 {
-	--tone: #ffa443;
-	--light: #ffedb9;
-	--core: #672415;
-}
-.streak100 {
-	--tone: #e5f2ff;
-	--light: #fff;
-	--core: #354058;
-}
-.solves50 {
-	--tone: #ffca43;
-	--light: #fff4c1;
-	--core: #5a3a0b;
-}
-.topics20 {
-	--tone: #4cd3f0;
-	--light: #c1f7ff;
-	--core: #073d60;
+.collection > small:after {
+	transform: rotate(180deg);
 }
 .badge-grid {
 	display: grid;
-	grid-template-columns: repeat(auto-fit, minmax(min(275px, 100%), 1fr));
-	gap: 14px;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 0.5rem;
 }
-.badge-page .badge-card {
-	padding: 0;
-	overflow: hidden;
+.badge-grid article {
 	display: flex;
+	align-items: center;
 	flex-direction: column;
+	min-width: 0;
 }
-.badge-count,
-.badge-status,
-.badge-progress b {
-	font: 500 0.8rem var(--mono);
+button.badge-choice,
+button.badge-choice:not(:disabled):hover {
+	flex-direction: column;
+	min-height: 0;
+	width: 100%;
+	padding: 0.5rem 0;
+	border: none;
+	background: none;
+	color: var(--ink);
+	gap: 0.3rem;
+	flex: 1;
+	justify-content: start;
 }
-.badge-status {
-	position: absolute;
-	right: 14px;
-	top: 14px;
-	font-size: 0.73rem;
-	color: #a0a0aa;
+.badge-choice b {
+	font-weight: 540;
+	font-size: clamp(0.82rem, 2.8vw, 1.08rem);
+	margin-bottom: auto;
 }
-.badge-status.earned {
-	color: var(--green);
+.badge-choice small {
+	font-size: 0.8rem;
+	font-weight: 400;
 }
-.badge-backdrop {
+.medallion {
 	display: grid;
 	place-items: center;
 	position: relative;
-	padding: 2.3rem 0 1.25rem;
-	background: radial-gradient(
-		ellipse at 50% 54%,
-		color-mix(in srgb, var(--tone) 10%, transparent),
-		transparent 70%
-	);
+	width: min(86%, 148px);
+	margin-bottom: 0.6rem;
+	transition: transform 0.24s;
 }
 .badge-art {
-	width: 104px;
+	display: block;
+	width: 100%;
 	filter: drop-shadow(
-		0 7px 18px color-mix(in srgb, var(--tone) 25%, transparent)
+		0 8px 16px color-mix(in srgb, var(--gem) 16%, transparent)
 	);
 }
-.badge-card:not(.unlocked) .badge-art {
-	filter: saturate(0.56);
-	opacity: 0.75;
+.badge-choice:hover .medallion,
+.badge-choice:focus-visible .medallion {
+	transform: translateY(-4px) rotate(-4deg);
 }
-.badge-details {
-	padding: 1rem 1.4rem 1.4rem;
+.medallion > svg:last-child:not(.badge-art) {
+	position: absolute;
+	width: 24%;
+	height: 24%;
+	background: #181818;
+	border-radius: 30%;
+	padding: 3%;
+	color: #e3ded8;
+	box-shadow: 0 0 14px 6px #151515;
+}
+.badge-grid article progress {
+	height: 3px;
+	width: min(60%, 75px);
+	margin: 0;
+}
+dialog[aria-label="Badge details"] {
+	width: min(96vw, 590px);
+	border: none;
+}
+dialog[aria-label="Badge details"] .dialog-body {
+	padding: 0;
+}
+.badge-focus {
 	display: flex;
-	gap: 0.45rem;
+	align-items: center;
+	text-align: center;
 	flex-direction: column;
-	flex: 1;
+	gap: 1rem;
+	padding: 3.2rem 1.5rem 2.5rem;
+	background: radial-gradient(
+		ellipse at 50% 46%,
+		color-mix(in srgb, var(--dark) 65%, black),
+		#0c0b0b 73%
+	);
 }
-.badge-details p {
-	font-size: 0.91rem;
+.badge-focus > small {
+	color: var(--shine);
+	font: 500 0.77rem var(--mono);
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
 }
-.badge-progress,
-.badge-earned {
-	margin-top: auto;
-	padding-top: 1rem;
-	display: grid;
-	gap: 0.5rem;
+.dialog-body .badge-focus h2 {
+	margin: 0;
+	font:
+		500 clamp(2.3rem, 7vw, 3.7rem)/1.04 Georgia,
+		serif;
+	letter-spacing: -0.045em;
+}
+.badge-focus p {
+	color: #d2cdca;
+	max-width: 350px;
+}
+.badge-stage {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	width: 100%;
+}
+.badge-stage .badge-art {
+	width: min(64%, 270px);
+	animation: unseal 0.46s ease-out;
+}
+.badge-stage .icon {
+	color: white;
+	border: 1px solid #ffffff2a;
+}
+.badge-focus .switch-row {
+	width: 100%;
+	max-width: 310px;
+}
+.badge-focus > progress {
+	max-width: 220px;
+}
+.badge-focus > strong {
+	font-weight: 500;
+	color: var(--shine);
+}
+@keyframes unseal {
+	from {
+		transform: perspective(400px) rotateY(-35deg) translateY(10px);
+		opacity: 0.2;
+	}
 }
 .public-badge {
-	border: 1px solid var(--line);
-	padding: 0.44rem 0.8rem;
-	border-radius: 9px;
-	font-size: 0.86rem;
-}
-.public-badge .badge-art {
-	width: 28px;
-}
-.unlocked .badge-backdrop:after {
-	position: absolute;
-	content: "";
-	width: 104px;
-	height: 104px;
-	clip-path: polygon(50% 0, 91% 24%, 92% 73%, 50% 98%, 8% 73%, 9% 24%);
-	background: linear-gradient(
-			110deg,
-			transparent 42%,
-			#ffffff75 50%,
-			transparent 58%
-		)
-		160% 0/300% 100%;
-	pointer-events: none;
-}
-.unlocked:hover .badge-backdrop:after {
-	transition: background-position 0.78s;
-	background-position: -60% 0;
-}
-.badge-note {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
 	font-size: 0.9rem;
 }
-@media (prefers-reduced-motion: reduce) {
-	.unlocked:hover .badge-backdrop:after {
-		transition: none;
+.public-badge svg {
+	width: 43px;
+}
+.mini-awards .badge-art {
+	width: clamp(38px, 10vw, 62px);
+}
+@media (min-width: 1120px) {
+	.badge-page {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 2rem 3rem;
 	}
+	.badge-page > :not(.collection) {
+		grid-column: 1/-1;
+	}
+	.medallion {
+		width: min(95%, 120px);
+	}
+	.badge-choice b {
+		font-size: 0.94rem;
+	}
+}
+@media (max-width: 480px) {
+	.badge-choice small {
+		font-size: 0.69rem;
+	}
+	.collection {
+		padding: 0.7rem 0;
+	}
+	.medallion {
+		width: 96%;
+	}
+	.badge-grid {
+		gap: 0.22rem;
+	}
+}
+.medallion > .badge-art {
+	width: 100%;
+	height: auto;
+}
+.badge-art.sealed {
+	filter: grayscale(1) brightness(0.4);
+	opacity: 0.84;
+}
+.badge-choice .medallion > svg:not(.badge-art) {
+	width: 30%;
+	height: 30%;
+	border-radius: 50%;
+	padding: 5%;
+}
+.badge-page .badge-choice > small {
+	font-size: clamp(0.72rem, 2.7vw, 0.84rem);
+}
+.badge-focus .badge-stage > .badge-art {
+	width: min(66%, 270px);
 }

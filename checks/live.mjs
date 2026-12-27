@@ -13,9 +13,11 @@ const paths = [
 	"/privacy",
 	"/terms",
 	"/cookies",
+	"/consent",
 	"/copyright",
 	"/settings/delete",
 	"/settings",
+	"/profile",
 	"/community",
 	"/insights",
 	"/lists",
@@ -68,6 +70,16 @@ for (const table of [
 	);
 }
 console.log("Signed-out read denied on 8 private resources");
+const network = await fetch(api + "/rest/v1/rpc/my_network", {
+	method: "POST",
+	headers: { ...headers, "Content-Type": "application/json" },
+	body: JSON.stringify({ p_tab: "followers", p_offset: 0 }),
+});
+assert.ok(
+	[401, 403].includes(network.status),
+	"Anonymous network lookup must be denied",
+);
+console.log("Signed-out network lookup denied");
 const start = await fetch(
 	api +
 		"/auth/v1/authorize?provider=google&redirect_to=" +

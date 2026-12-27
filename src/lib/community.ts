@@ -10,7 +10,29 @@ export type Profile = {
 	share_network?: boolean;
 	activity: boolean;
 };
-export type Person = { handle: string; name: string; following: boolean };
+export type Person = {
+	handle: string;
+	name: string;
+	following: boolean;
+	discoverable?: boolean;
+};
+export type NetworkTab = "following" | "followers";
+export type Network = {
+	people: Person[];
+	following: number;
+	followers: number;
+};
+export async function myNetwork(
+	tab: NetworkTab,
+	offset: number,
+): Promise<Network> {
+	const { data, error } = await supabase.rpc("my_network", {
+		p_tab: tab,
+		p_offset: offset,
+	});
+	if (error) throw error;
+	return data;
+}
 export type PublicProfile = Person & {
 	mine?: boolean;
 	solved?: number;

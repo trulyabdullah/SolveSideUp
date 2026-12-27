@@ -16,8 +16,8 @@ SolveSideUp helps you remember coding problems you solved elsewhere. React deriv
 
 ## Explain the design choices
 
-- Black is the page background. Low-contrast borders group related information. Blue marks actions and selections. [The homepage](src/components/Landing.tsx) asks about recall before introducing the queue. The three stages share a single interactive example so you can compare outcomes without scrolling through three sections. The layered [code illustration](src/components/StackArt.tsx), typefaces and icons are served locally. Reduced motion pauses automatic playback and removes decorative motion.
-- Today opens with reviews because that is the next action. The same entries feed Library and Calendar, so filters never change the queue. Press **N** to log a problem, **/** to search the library and **Escape** to dismiss a dialog. Use arrow keys on the activity grid. Dates go through [formatDay](src/domain/dates.ts) for display. Keeping calendar days as strings avoids accidentally shifting a day when converting midnight to another time zone. The editable date control uses your browser’s native picker.
+- Black is the page background. Low-contrast borders group related information. Mint highlights actions. Lilac identifies the selected day in Insights and marks due dates on the calendar. Phosphor supplies the filled navigation icons. The blue line under the active demo step shows how much of its nine seconds has elapsed. [The homepage](src/components/Landing.tsx) asks about recall before introducing the queue. The three stages share a single interactive example so you can compare outcomes without scrolling through three sections. The [playable computer](src/components/Workbench.tsx) stores the two selected numbers in React state. A correct answer demonstrates recall without writing any practice history. The computer, typefaces and icons are served locally. Reduced motion pauses automatic playback and removes decorative motion.
+- An empty Today page explains the default review intervals and offers to log your first problem. Once the journal has entries, Today shows totals and the review queue. The same entries feed Library and Calendar, so filters never change the queue. Press **N** to log a problem, **/** to search the library and **Escape** to dismiss a dialog. Use arrow keys on the activity grid. Dates go through [formatDay](src/domain/dates.ts) for display. Keeping calendar days as strings avoids accidentally shifting a day when converting midnight to another time zone. The editable date control uses your browser’s native picker.
 - [Suggestions](src/domain/suggestion.ts) recognize Codeforces contest and problemset URLs, LeetCode slugs and CodeChef codes. Catalog lookup is optional. A typed title wins even when a slower reply arrives. Meaningful query strings and fragments stay part of unfamiliar URLs.
 - [Lists](src/components/Community.tsx) store a position, an approved public title and a reference to an existing private entry. A problem on two lists has one schedule. Publishing reveals the handle, list details, approved titles and **complete URLs**. Check parameters for sensitive values. Private tags, confidence and personal headings stay out of public responses.
 - [Community SQL](supabase/migrations/20261226131857_catalog_and_community.sql) checks current visibility on every read. Profile, first-solve activity, list publication, badge display and weekly rankings have separate switches. Turning off your public profile leaves explicitly published lists accessible. Unpublish a list to revoke its link. Anyone who already saw a page could have saved a copy.
@@ -26,13 +26,17 @@ SolveSideUp helps you remember coding problems you solved elsewhere. React deriv
 
 ## Where to find badges
 
-Open [Badges](https://solvesideup.pages.dev/badges) from the Practice menu or follow **View badges** in Insights. On mobile, open the menu at the top right. All eight designs are visible from day one. The counters use your current streak, distinct solves including archived entries and unique catalog topics on solved problems. Saving a bookmark alone gives no credit.
+Open [Badges](https://solvesideup.pages.dev/badges) from the Practice menu or follow **View badges** in Insights. On mobile, open the menu at the top right. Four collections each have three milestones. Tap any of the twelve designs for a large preview, progress or an earned date. Use the arrows or swipe for adjacent badges. The counters use your current streak, distinct solves including archived entries and unique catalog topics on solved problems. Saving a bookmark alone gives no credit.
 
 [Badge progress](src/domain/badges.ts) is calculated for display. [Postgres](supabase/migrations/20261226131857_catalog_and_community.sql) awards each milestone permanently. That distinction explains why a 10-day badge remains earned after a streak resets. On the [Badges screen](src/components/Badges.tsx), the display checkbox updates immediately and reverts on a rejected request. Publishing a badge requires both **Show on public profile** and a published profile in Settings.
 
-| New badge | Permanent award condition |
+| Badge | Permanent award condition |
 | --- | --- |
 | First Commit | Log a first solve. |
+| Double Digits | Solve 10 distinct problems. |
+| High Noon | Practise for 30 consecutive days. |
+| In Sync | Complete 10 reviews independently. |
+| Total Recall | Complete 50 reviews independently. |
 | Recall | Complete a review independently. |
 | Comeback | Choose Need help, then later complete an independent review of that same problem. |
 | Cross-platform | Solve on three of LeetCode, Codeforces, CodeChef, AtCoder and HackerRank. |
@@ -40,15 +44,34 @@ Open [Badges](https://solvesideup.pages.dev/badges) from the Practice menu or fo
 ## Explain the account flow
 
 1. [Username checks](src/components/Identity.tsx) run on each edit. A valid handle waits 350 ms before querying availability to avoid a request on every keystroke. A late reply cannot mark a different handle available. Another signup could still take the name between the check and submission.
-2. [Setup](src/AccountTracker.tsx) sends the profile and zone to [finish_setup](supabase/migrations/20261226183000_midnight.sql). The database unique constraint resolves a race. Both writes succeed together or both roll back. Skip saves just the practice zone. Existing accounts with a saved zone go straight to the journal.
+2. [Setup](src/AccountTracker.tsx) sends the profile and zone to [finish_setup](supabase/migrations/20261227021500_network_and_collections.sql). The database unique constraint resolves a race. Both writes succeed together or both roll back. The profile is created first. An extra insert policy on settings requires that username. A returning account with only a saved zone must finish setup. Its previous practice and privacy choices are preserved.
 3. The private journal is separate from public data. Each public profile request checks publication first. Counts, activity and the follower totals are included only when enabled. The leaderboard’s Global tab uses all participants. Following filters that set to you and the accounts you follow before calculating rank. A private profile can opt in to ranking independently.
 4. [Account deletion](src/components/Deletion.tsx) starts a ten-minute request in the database. A temporary marker in the tab brings the same account back after Google sign-in. The server requires a distinct session created after the request, for the same owner, plus the exact word DELETE. The server derives the account from the authenticated session. Removing that identity removes its dependent records. A fresh Google sign-in later starts a new account.
 
 **Prediction to check.** Two people see Available for the same name and both press Continue. Which user gets the handle, and what happens to the second user’s time zone? The first successful transaction keeps it. The second rolls back both inserts and can retry with a different username.
 
+## Trace a follow
+
+[Profile](https://solvesideup.pages.dev/profile) brings together your own display name, username, visibility, badge previews, recent practice and both directions of your network. The public page at `/u/handle` remains a separate view.
+
+1. In Community → Discover, pressing Follow sends the target handle with the authenticated request. Postgres checks that the target is public and stores the pair once. React confirms the change after the request succeeds.
+2. [Following and Followers](src/components/Community.tsx) call [my_network](supabase/migrations/20261227021500_network_and_collections.sql). It reads the current user from the session. There is no parameter for someone else's user ID. Connections see each other's usernames. A private profile hides its display name and profile link. Only counts can appear on a public profile.
+3. Activity reads a separate feed of shared solves and public lists. A new connection with no shared activity still appears in Following. Unfollowing removes the connection from both lists. These cases are covered by [the network tests](checks/network.sql).
+
+**Prediction to check.** Someone you follow unpublishes their profile but keeps a published list. What remains visible? Their username remains in your private Following list with an Unfollow button. The profile URL becomes unavailable. The independently published list keeps its link.
+
 ## Public information
 
-[Terms](https://solvesideup.pages.dev/terms), [Privacy](https://solvesideup.pages.dev/privacy), [Cookies](https://solvesideup.pages.dev/cookies) and [Copyright](https://solvesideup.pages.dev/copyright) share [one layout](src/components/Policies.tsx). They use SolveSideUp as the operator name, India as the operating country and the supplied contact address. Review the operator identity, age policy, provider retention and complaint handling with a qualified adviser. Review materials include [India's Digital Personal Data Protection Act](https://www.indiacode.nic.in/bitstream/123456789/22037/1/a2023-22.pdf), [the commencement notification](https://www.meity.gov.in/static/uploads/2025/11/c56ceae6c383460ca69577428d36828b.pdf) and [Google's user data policy](https://developers.google.com/terms/api-services-user-data-policy). Revisit the wording before introducing analytics, billing or any new use of personal data.
+[Terms](https://solvesideup.pages.dev/terms), [Privacy](https://solvesideup.pages.dev/privacy), [Cookies](https://solvesideup.pages.dev/cookies), [Consent](https://solvesideup.pages.dev/consent) and [Copyright](https://solvesideup.pages.dev/copyright) share [one layout](src/components/Policies.tsx). They use SolveSideUp as the operator name, India as the operating country and the supplied contact address. Review the operator identity, age policy, provider retention and complaint handling with a qualified adviser. Review materials include [India's Digital Personal Data Protection Act](https://www.indiacode.nic.in/bitstream/123456789/22037/1/a2023-22.pdf), [the commencement notification](https://www.meity.gov.in/static/uploads/2025/11/c56ceae6c383460ca69577428d36828b.pdf) and [Google's user data policy](https://developers.google.com/terms/api-services-user-data-policy). Revisit the wording before introducing analytics, billing or any new use of personal data.
+
+## How the interface works
+
+1. [Landing](src/components/Landing.tsx) uses the same [review intervals](src/components/KeyArt.tsx) as a new journal. Both read the [default schedule](src/domain/review.ts). The computer and its key patterns use local React state. Playing Two Sum leaves the journal untouched.
+2. [Shell](src/components/Shell.tsx) keeps the page URL, the selected link and the heading aligned. Collapsing the sidebar changes local state. Reloading restores the default layout. [Library filters](src/LibraryFilters.tsx) filter already loaded entries, so opening the controls or changing a filter needs no database call.
+3. [Insights](src/components/Insights.tsx) groups practice events by the practice day already stored for each attempt. Selecting a bar changes the date and count you see. The heatmap uses the same grouping.
+4. [Consent](https://solvesideup.pages.dev/consent) is readable while signed out. The session controls whether links to account actions appear. Opening this page saves no preferences. Each sharing setting changes only when you use its control.
+
+**Prediction to check.** If you turn on sharing for first solves today, could followers see a solve from yesterday? Yes. The [feed query](supabase/migrations/20261226131857_catalog_and_community.sql) checks the current sharing flag and unarchived entries when someone loads Activity. It has no cutoff at the moment you flipped the switch.
 
 ## Review it yourself
 
@@ -58,7 +81,13 @@ Open [Badges](https://solvesideup.pages.dev/badges) from the Practice menu or fo
 
 **Prediction to check.** Two tabs both display schedule version 3. The first records Need help. What happens when the second submits Reviewed? The first transaction changes the version to 4. The second request carries 3, so the database rejects it before adding another event.
 
-## Live verification · 27 Dec 2026
+## Mobile and community release · 27 Dec 2026
+
+Deployment `6ebb0b8e` introduced the required username, personal profile, network lists, new visual theme and twelve-badge collection. The production database accepted the migration after all six SQL suites passed in rollback transactions. They passed again after deployment.
+
+Two temporary accounts reproduced the important edge case. B followed A twice, then used a fresh session to read Following. The result contained A once and the activity feed was empty. A saw B's username without the private display name. Unpublishing A preserved the connection, and unfollowing subsequently cleared both lists. Both temporary accounts were removed and the cleanup check found zero remaining test identities. No existing account was made to follow anyone.
+
+## Earlier live verification · 27 Dec 2026
 
 [Deployment ac03bee0](https://solvesideup.pages.dev/) passed the signed-out browser journeys, including the interactive demo, policies, navigation by keyboard, cancelled sign-in, unavailable URLs and retry. The live HTML and security headers matched on 16 routes. The HTML, 19 bundled files, favicon and social preview matched the local build. Anonymous reads were denied on eight private resources.
 
@@ -79,13 +108,13 @@ Run from the repository root using Node with native TypeScript support and insta
 | Command | Coverage |
 | --- | --- |
 | `npm.cmd test` | 9 local-date checks |
-| `npm.cmd run test:library` | 29 domain, React, SDK and importer checks |
-| `npm.cmd run test:e2e` | 12 local browser journeys with simulated account and API responses. No live identity or write. |
+| `npm.cmd run test:library` | 30 domain, React, SDK and importer checks |
+| `npm.cmd run test:e2e` | 18 local browser journeys with simulated account and API responses, including keyboard access, compact navigation, mobile filters and sharing choices. |
 | `npm.cmd run build` | Strict TypeScript check followed by Vite. Only `dist` is published. |
 | `npm.cmd run test:live` | Compare the deployed HTML, scripts, styles and headers to the current build. Check anonymous access and the Google authorization target. |
-| `npm.cmd run test:deployed` | Three read-only Chrome journeys against the public site, including keyboard focus, cancelled sign-in, unavailable links, retry after a simulated error, the demo, legal pages and unknown URLs. Set `RELEASE_PREVIEW=yes` only for a local rehearsal against the production build on port 4190. |
+| `npm.cmd run test:deployed` | Four read-only Chrome journeys against the public site, including keyboard focus, cancelled sign-in, unavailable links, retry after a simulated error, the puzzle, demo, legal pages, unknown URLs and signed-out Profile access. Set `RELEASE_PREVIEW=yes` only for a local rehearsal against the production build on port 4190. |
 
-The SQL checks exercise the real tables and functions. In a development database with the six timestamped migrations, execute each complete file as a separate transaction. [Practice](checks/practice.sql), [reviews](checks/reviews.sql), [community](checks/community.sql), [awards](checks/awards.sql) and [setup and deletion](checks/midnight.sql) create disposable identities and roll back. The community fixture assumes its two demo handles are unused and its five-point tie leads the week. Use a clean development database once people start using the site. Browser fixtures and database checks do not complete a live Google sign-in.
+The SQL checks exercise the real tables and functions. In a development database with the seven timestamped migrations, execute each complete file as a separate transaction. [Practice](checks/practice.sql), [reviews](checks/reviews.sql), [community](checks/community.sql), [awards](checks/awards.sql), [setup and deletion](checks/midnight.sql) and [network](checks/network.sql) create disposable identities and roll back. The community fixture assumes its two demo handles are unused and its five-point tie leads the week. Use a clean development database once people start using the site. Browser fixtures and database checks do not complete a live Google sign-in.
 
 ## Operate the release
 

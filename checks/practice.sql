@@ -28,6 +28,7 @@ declare
     today date := (now() at time zone 'UTC')::date;
 begin
     perform set_config('request.jwt.claim.sub', a::text, true);
+    insert into public.profiles(user_id,handle) values (a,'qa_'||left(a::text,8));
     insert into public.account_settings(user_id,time_zone) values (a,'UTC')
         on conflict(user_id) do update set time_zone = 'UTC';
     update public.account_settings set time_zone = 'Asia/Kolkata' where user_id = a;
@@ -89,6 +90,7 @@ begin
     end;
 
     perform set_config('request.jwt.claim.sub', b::text, true);
+    insert into public.profiles(user_id,handle) values (b,'qa_'||left(b::text,8));
     insert into public.account_settings(user_id,time_zone) values (b,'UTC')
         on conflict(user_id) do update set time_zone = 'UTC';
     if exists(select from public.account_settings where user_id<>b) or

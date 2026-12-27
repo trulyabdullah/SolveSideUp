@@ -25,9 +25,7 @@ export function useHandle(value: string, original = "") {
 				if (active)
 					save({
 						value,
-						state: data
-							? "Available"
-							: "Taken. Try another username.",
+						state: data ? "Available" : "Taken. Try another username.",
 					});
 			} catch {
 				if (active)
@@ -100,9 +98,7 @@ export function Identity({
 					{validation.checks.map(([rule, ok]) => (
 						<small key={rule} className={ok ? "success" : ""}>
 							{ok ? <Check /> : <Minus />}
-							<span className="visually-hidden">
-								{ok ? "Met" : "Needed"}{" "}
-							</span>
+							<span className="visually-hidden">{ok ? "Met" : "Needed"} </span>
 							{rule}
 						</small>
 					))}
@@ -135,7 +131,7 @@ export function SymbolMark({ handle }: { handle: string }) {
 					<path
 						key={i}
 						fill={
-							["#2756c0", "#528bff", "#91baff", "#d8ebff"][
+							["#5c8d82", "#aeefd2", "#c3b6f9", "#f1f3ed"][
 								(seed >> (i * 2)) & 3
 							]
 						}

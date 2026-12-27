@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useAction, useRemote } from "./remote";
+import { ProfileStrip } from "./KeyArt";
 import { PublicBadge } from "./Badges";
-import { Link, useLocation } from "react-router";
+import { Link, useLocation, useSearchParams } from "react-router";
 import {
 	ArrowUp,
 	ArrowDown,
@@ -27,6 +28,8 @@ import {
 	edit,
 	type Profile,
 	type Collection,
+	myNetwork,
+	type NetworkTab,
 	type Activity,
 	type Person,
 	type PublicProfile,
@@ -77,8 +80,11 @@ export function ProfileSettings({ owner }: { owner: string }) {
 				)}
 			</div>
 			<p>
-				Sharing is optional. A public list can be shared even if your
-				profile is private.
+				Lists, first solves and rankings have separate controls. Making your
+				profile private leaves those choices in place.{" "}
+				<Link to="/consent" target="_blank" rel="noopener">
+					Review sharing options ↗
+				</Link>
 			</p>
 			<Identity
 				name={p.display_name}
@@ -87,8 +93,9 @@ export function ProfileSettings({ owner }: { owner: string }) {
 				onName={(display_name) => setDraft({ ...p, display_name })}
 				validation={validation}
 			/>
-			<fieldset className="stack">
-				<legend>Profile links · up to three</legend>
+			<details className="links-settings">
+				<summary>Profile links · {p.links.filter(Boolean).length} of 3</summary>
+				<p>Shown on your public profile.</p>
 				{[0, 1, 2].map((i) => (
 					<input
 						key={i}
@@ -104,40 +111,68 @@ export function ProfileSettings({ owner }: { owner: string }) {
 						}}
 					/>
 				))}
-			</fieldset>
+			</details>
 			{(
 				[
 					[
-						"discoverable",
-						"Publish my profile, selected badges and links",
+						"Profile visibility",
+						[
+							[
+								"discoverable",
+								"Make profile public",
+								"List your profile in Discover. Visitors see your name, links and selected badges.",
+							],
+							[
+								"share_stats",
+								"Show solves and streak",
+								"On your public profile.",
+							],
+							[
+								"share_calendar",
+								"Show activity calendar",
+								"Daily attempt counts only.",
+							],
+							[
+								"share_network",
+								"Show follower counts",
+								"Totals only. Your lists of connections stay private.",
+							],
+						],
 					],
 					[
-						"share_stats",
-						"Show solves and streak on my public profile",
-					],
-					[
-						"share_calendar",
-						"Show daily activity on my public profile",
-					],
-					[
-						"share_network",
-						"Show follower and following counts on my public profile",
-					],
-					["activity", "Share first solves with followers"],
-					[
-						"ranked",
-						"Show my username, solve count and weekly points on the leaderboard",
+						"Community",
+						[
+							[
+								"activity",
+								"Share first solves",
+								"Followers can see past and future first solves for unarchived problems.",
+							],
+							[
+								"ranked",
+								"Join the leaderboard",
+								"Show your username, solves and points for current and past weeks.",
+							],
+						],
 					],
 				] as const
-			).map(([key, label]) => (
-				<label className="row" key={key}>
-					<input
-						type="checkbox"
-						checked={!!p[key]}
-						onChange={() => setDraft({ ...p, [key]: !p[key] })}
-					/>
-					{label}
-				</label>
+			).map(([title, items]) => (
+				<fieldset key={title} className="visibility">
+					<legend>{title}</legend>
+					{items.map(([key, label, help]) => (
+						<label key={key} className="switch-row">
+							<span>
+								{label}
+								<small>{help}</small>
+							</span>
+							<input
+								aria-label={label}
+								type="checkbox"
+								checked={!!p[key]}
+								onChange={(e) => setDraft({ ...p, [key]: e.target.checked })}
+							/>
+						</label>
+					))}
+				</fieldset>
 			))}
 			{msg}
 			<button disabled={busy || !validation.ready}>
@@ -146,16 +181,18 @@ export function ProfileSettings({ owner }: { owner: string }) {
 		</form>
 	);
 }
-function PageButtons({
+export function PageButtons({
 	start,
 	update,
 	count,
+	hasNext = count === 20,
 }: {
 	start: number;
 	update: (n: number) => void;
 	count: number;
+	hasNext?: boolean;
 }) {
-	return start || count === 20 ? (
+	return start || hasNext ? (
 		<div className="row spread">
 			<button
 				className="subtle"
@@ -167,7 +204,7 @@ function PageButtons({
 			<small>Page {start / 20 + 1}</small>
 			<button
 				className="subtle"
-				disabled={count < 20}
+				disabled={!hasNext}
 				onClick={() => update(start + 20)}
 			>
 				Next
@@ -182,117 +219,266 @@ function Follow({
 }: {
 	owner: string;
 	person: Person;
-	refresh: () => void;
+	refresh: (message: string) => void;
 }) {
 	const { busy, msg, run } = useAction();
+	const [pending, setPending] = useState<boolean>();
+	const following = pending ?? person.following;
+	if (!following && person.discoverable === false) return null;
 	return (
 		<div>
 			{msg}
 			<button
-				className={person.following ? "subtle" : ""}
+				className={following ? "subtle" : ""}
 				disabled={busy}
 				onClick={() =>
 					run(async () => {
-						await edit(
-							owner,
-							person.following ? "unfollow" : "follow",
-							{ handle: person.handle },
+						await edit(owner, following ? "unfollow" : "follow", {
+							handle: person.handle,
+						});
+						setPending(!following);
+						refresh(
+							(following ? "Unfollowed @" : "Following @") + person.handle,
 						);
-						refresh();
 					})
 				}
 			>
-				{person.following ? "Unfollow" : "Follow"}
+				{busy ? "Saving…" : following ? "Unfollow" : "Follow"}
 			</button>
 		</div>
 	);
 }
+function PersonRow({
+	owner,
+	person,
+	refresh,
+}: {
+	owner: string;
+	person: Person;
+	refresh: (message: string) => void;
+}) {
+	const label = (
+		<>
+			<SymbolMark handle={person.handle} />
+			<span>
+				<b>{person.name || "@" + person.handle}</b>
+				<small>
+					{person.name
+						? "@" + person.handle
+						: person.discoverable === false
+							? "Private profile"
+							: ""}
+				</small>
+			</span>
+		</>
+	);
+	return (
+		<div className="person-row">
+			{person.discoverable === false ? (
+				<div>{label}</div>
+			) : (
+				<Link to={"/u/" + person.handle}>{label}</Link>
+			)}
+			<Follow
+				key={String(person.following)}
+				owner={owner}
+				person={person}
+				refresh={refresh}
+			/>
+		</div>
+	);
+}
+export function Connections({
+	owner,
+	personal = false,
+}: {
+	owner: string;
+	personal?: boolean;
+}) {
+	const [tab, select] = useState<NetworkTab>("following");
+	const [offset, setOffset] = useState(0);
+	const { state, data, refresh } = useRemote(
+		() => myNetwork(tab, offset),
+		[owner, tab, offset].join("/"),
+	);
+	const [notice, setNotice] = useState("");
+	return (
+		<section aria-label="Connections" className="stack connections">
+			{personal && (
+				<div className="segmented">
+					{(["following", "followers"] as const).map((t) => (
+						<button
+							key={t}
+							aria-pressed={t === tab}
+							onClick={() => {
+								select(t);
+								setOffset(0);
+								setNotice("");
+							}}
+						>
+							{t === "following" ? "Following" : "Followers"} {data?.[t]}
+						</button>
+					))}
+				</div>
+			)}
+			{state}
+			{notice && (
+				<small className="success" role="status">
+					{notice}
+				</small>
+			)}
+			{data && (
+				<div>
+					{data.people.map((p) => (
+						<PersonRow
+							key={p.handle}
+							owner={owner}
+							person={p}
+							refresh={(msg) => {
+								setNotice(msg);
+								if (
+									data.people.length === 1 &&
+									offset > 0 &&
+									tab === "following"
+								)
+									setOffset(offset - 20);
+								else refresh();
+							}}
+						/>
+					))}
+					{!data.people.length && !offset && (
+						<div className="network-empty">
+							<p>
+								{tab === "following"
+									? "You’re not following anyone yet."
+									: "No followers yet."}
+							</p>
+							<Link to="/community?discover">Discover profiles →</Link>
+						</div>
+					)}
+					<PageButtons
+						start={offset}
+						update={setOffset}
+						count={data.people.length}
+						hasNext={data[tab] > offset + 20}
+					/>
+				</div>
+			)}
+			<small>People you follow can see your username.</small>
+		</section>
+	);
+}
 export function Community({ owner }: { owner: string }) {
-	const searchParams = useLocation().search;
-	const [feed, setFeed] = useState(searchParams !== "?discover");
+	const [searchParams, setParams] = useSearchParams();
+	const tab = searchParams.has("discover")
+		? "Discover"
+		: searchParams.has("activity")
+			? "Activity"
+			: "Following";
+	const setTab = (label: string) =>
+		setParams(label === "Following" ? {} : { [label.toLowerCase()]: "" }, {
+			replace: true,
+		});
+	return (
+		<section className="panel stack">
+			<div className="segmented community-tabs">
+				{["Following", "Activity", "Discover"].map((label) => (
+					<button
+						key={label}
+						aria-pressed={tab === label}
+						onClick={() => setTab(label)}
+					>
+						{label}
+					</button>
+				))}
+			</div>
+			{tab === "Following" ? (
+				<Connections owner={owner} />
+			) : (
+				<CommunityResults key={tab} owner={owner} feed={tab === "Activity"} />
+			)}
+		</section>
+	);
+}
+function CommunityResults({ owner, feed }: { owner: string; feed: boolean }) {
 	const [query, search] = useState("");
 	const [start, update] = useState(0);
+	const [notice, setNotice] = useState("");
 	const { state, data, refresh } = useRemote(
 		() =>
 			community<(Person | Activity)[]>(
 				feed ? "feed" : "discover",
-				feed ? "" : query,
+				feed ? "" : query.trim().replace(/^@/, ""),
 				start,
 			),
 		[owner, start, query, feed].join("/"),
 	);
 	return (
-		<section className="panel stack">
+		<div className="stack">
 			<div className="row spread">
-				<div className="row">
-					{["Following", "Discover"].map((name, i) => (
-						<button
-							className={(i === 0) === feed ? "" : "subtle"}
-							key={name}
-							onClick={() => {
-								setFeed(i === 0);
-								update(0);
-							}}
-						>
-							{name}
-						</button>
-					))}
-				</div>
-				<button aria-label="Refresh" className="icon" onClick={refresh}>
+				{feed ? <h2>Shared activity</h2> : <h2>Find a public profile</h2>}
+				<button className="icon" aria-label="Refresh" onClick={refresh}>
 					<RefreshCw />
 				</button>
 			</div>
 			{!feed && (
-				<label>
-					Find a public profile
+				<>
 					<input
 						type="search"
+						aria-label="Find a public profile"
 						value={query}
 						placeholder="Search usernames"
 						onChange={(e) => {
 							search(e.target.value);
 							update(0);
+							setNotice("");
 						}}
 					/>
-				</label>
+					<small>People you follow can see your username.</small>
+				</>
 			)}
 			{state}
+			{notice && (
+				<small role="status" className="success">
+					{notice}
+				</small>
+			)}
 			{data?.length === 0 && (
 				<p className="empty">
 					{feed
-						? "Follow a public profile in Discover to see shared solves and lists."
+						? "No shared activity yet. Solves and published lists appear here."
 						: "No profiles found."}
 				</p>
 			)}
-			{data?.map((r, i) =>
-				"following" in r ? (
-					<div className="row spread stat" key={r.handle}>
-						<Link to={"/u/" + r.handle}>
-							{r.name} @{r.handle}
-						</Link>
-						<Follow owner={owner} person={r} refresh={refresh} />
-					</div>
-				) : (
-					<div className="stat" key={i}>
-						<b>@{r.handle}</b>{" "}
-						{r.list_id ? (
-							<>
-								published{" "}
-								<Link to={"/list/" + r.list_id}>{r.title}</Link>
-							</>
-						) : (
-							<>solved {r.title}</>
-						)}
-						<p>{formatInstant(r.happened)}</p>
-					</div>
-				),
-			)}
-			<PageButtons
-				start={start}
-				update={update}
-				count={data?.length ?? 0}
-			/>
-		</section>
+			<div>
+				{data?.map((r, i) =>
+					"following" in r ? (
+						<PersonRow
+							key={r.handle}
+							owner={owner}
+							person={r}
+							refresh={(msg) => {
+								setNotice(msg);
+								refresh();
+							}}
+						/>
+					) : (
+						<div className="stat" key={i}>
+							<b>@{r.handle}</b>{" "}
+							{r.list_id ? (
+								<>
+									published <Link to={"/list/" + r.list_id}>{r.title}</Link>
+								</>
+							) : (
+								<>solved {r.title}</>
+							)}
+							<p>{formatInstant(r.happened)}</p>
+						</div>
+					),
+				)}
+			</div>
+			<PageButtons start={start} update={update} count={data?.length ?? 0} />
+		</div>
 	);
 }
 export function Board() {
@@ -302,12 +488,7 @@ export function Board() {
 	const [following, show] = useState(false);
 	const [start, update] = useState(0);
 	const { data, state } = useRemote(
-		() =>
-			community<Score[]>(
-				following ? "comparison" : "weekly",
-				week,
-				start,
-			),
+		() => community<Score[]>(following ? "comparison" : "weekly", week, start),
 		[week, start, following].join(":"),
 	);
 	const move = (offset: number) => {
@@ -366,16 +547,11 @@ export function Board() {
 					</thead>
 					<tbody>
 						{data.map((row) => (
-							<tr
-								key={row.handle}
-								className={row.mine ? "mine" : ""}
-							>
+							<tr key={row.handle} className={row.mine ? "mine" : ""}>
 								<td>#{row.rank}</td>
 								<td>
 									{row.discoverable ? (
-										<Link to={"/u/" + row.handle}>
-											@{row.handle}
-										</Link>
+										<Link to={"/u/" + row.handle}>@{row.handle}</Link>
 									) : (
 										"@" + row.handle
 									)}{" "}
@@ -392,42 +568,32 @@ export function Board() {
 			)}
 			{data &&
 				!start &&
-				(!data.length ||
-					(following && !data.some((row) => !row.mine))) && (
+				(!data.length || (following && !data.some((row) => !row.mine))) && (
 					<div className="empty">
 						<h3>
 							{following
 								? "No shared scores from people you follow."
 								: "No shared scores yet."}
 						</h3>
-						<Link
-							to={following ? "/community?discover" : "/settings"}
-						>
-							{following
-								? "Discover developers"
-								: "Join in Settings"}{" "}
-							→
+						<Link to={following ? "/community?discover" : "/settings"}>
+							{following ? "Discover developers" : "Join in Settings"} →
 						</Link>
 					</div>
 				)}
-			<PageButtons
-				start={start}
-				update={update}
-				count={data?.length ?? 0}
-			/>
+			<PageButtons start={start} update={update} count={data?.length ?? 0} />
 			<details>
 				<summary>How scoring works</summary>
 				<p>
-					First solves only, self-reported. Easy 1 · Medium 2 · Hard 3
-					· Other 1.
+					First solves only, self-reported. Easy 1 · Medium 2 · Hard 3 · Other
+					1.
 				</p>
 				<p>
-					We count local practice days from Monday to Sunday. The new
-					week opens Monday at midnight UTC.
+					We count local practice days from Monday to Sunday. The new week opens
+					Monday at midnight UTC.
 				</p>
 				<p>
-					Following compares you with people you follow who share
-					scores. <Link to="/settings">Manage participation</Link>
+					Following compares you with people you follow who share scores.{" "}
+					<Link to="/settings">Manage participation</Link>
 				</p>
 			</details>
 		</section>
@@ -479,8 +645,8 @@ export function Lists({
 				</button>
 			</div>
 			<p>
-				Organize problems without duplicating review schedules. Lists
-				start private.
+				Organize problems without duplicating review schedules. Lists start
+				private.
 			</p>
 			{state}
 			{data?.map((l) => (
@@ -488,8 +654,7 @@ export function Lists({
 					<div>
 						<h3>{l.title}</h3>
 						<p>
-							{l.items.length}{" "}
-							{l.items.length === 1 ? "problem" : "problems"} ·{" "}
+							{l.items.length} {l.items.length === 1 ? "problem" : "problems"} ·{" "}
 							{l.published ? "Published" : "Private"}
 						</p>
 					</div>
@@ -551,10 +716,7 @@ export function Lists({
 						</label>
 						<label>
 							Add from library
-							<select
-								value={selected}
-								onChange={(e) => select(e.target.value)}
-							>
+							<select value={selected} onChange={(e) => select(e.target.value)}>
 								<option value="">Choose a problem</option>
 								{remaining.map((entry) => (
 									<option key={entry.id} value={entry.id}>
@@ -568,15 +730,10 @@ export function Lists({
 							disabled={!selected}
 							className="subtle"
 							onClick={() => {
-								const entry = remaining.find(
-									(e) => e.id === selected,
-								)!;
+								const entry = remaining.find((e) => e.id === selected)!;
 								setDraft({
 									...draft,
-									items: [
-										...draft.items,
-										{ id: entry.id, title: entry.title },
-									],
+									items: [...draft.items, { id: entry.id, title: entry.title }],
 								});
 								select("");
 							}}
@@ -601,9 +758,7 @@ export function Lists({
 											type="button"
 											className="icon"
 											aria-label="Move down"
-											disabled={
-												i === draft.items.length - 1
-											}
+											disabled={i === draft.items.length - 1}
 											onClick={() => move(i, i + 1)}
 										>
 											<ArrowDown />
@@ -615,9 +770,7 @@ export function Lists({
 											onClick={() =>
 												setDraft({
 													...draft,
-													items: draft.items.filter(
-														(x) => x.id !== item.id,
-													),
+													items: draft.items.filter((x) => x.id !== item.id),
 												})
 											}
 										>
@@ -638,8 +791,7 @@ export function Lists({
 													x === item
 														? {
 																...x,
-																title: e.target
-																	.value,
+																title: e.target.value,
 															}
 														: x,
 												),
@@ -647,9 +799,7 @@ export function Lists({
 										}
 									/>
 								</label>
-								<small>
-									{entries.find((e) => e.id === item.id)?.url}
-								</small>
+								<small>{entries.find((e) => e.id === item.id)?.url}</small>
 							</div>
 						))}
 						<label className="row">
@@ -667,10 +817,9 @@ export function Lists({
 						</label>
 						{draft.published && (
 							<p>
-								This also appears in followers’ feeds and on
-								your profile if public. Visitors can see your
-								username, list details, public titles and
-								complete problem URLs. Check links for private
+								This also appears in followers’ feeds and on your profile if
+								public. Visitors can see your username, list details, public
+								titles and complete problem URLs. Check links for private
 								parameters before publishing.
 							</p>
 						)}
@@ -701,6 +850,7 @@ export function PublicPage({ owner }: { owner?: string }) {
 		[kind, key, owner].join("/"),
 	);
 	const [copy, setCopy] = useState("Copy link");
+	const [notice, setNotice] = useState("");
 	return (
 		<main className="public-page stack">
 			<div className="row spread">
@@ -714,29 +864,21 @@ export function PublicPage({ owner }: { owner?: string }) {
 					<h1>Page unavailable</h1>
 				) : "items" in data ? (
 					<section className="panel stack">
-						<span className="eyebrow">
-							Problem list · @{data.handle}
-						</span>
+						<span className="eyebrow">Problem list · @{data.handle}</span>
 						<h1>{data.title}</h1>
 						<p>{data.description}</p>
 						{data.items?.map((entry, i) => (
 							<div key={i} className="row spread stat">
-								<a
-									href={entry.url}
-									rel="noopener noreferrer"
-									target="_blank"
-								>
-									{i + 1}. {entry.title}{" "}
-									<ArrowUpRight size={16} />
+								<a href={entry.url} rel="noopener noreferrer" target="_blank">
+									{i + 1}. {entry.title} <ArrowUpRight size={16} />
 								</a>
-								<small>
-									{getProblemMetadata(entry.url).platform}
-								</small>
+								<small>{getProblemMetadata(entry.url).platform}</small>
 							</div>
 						))}
 					</section>
 				) : (
 					<section className="panel stack">
+						<ProfileStrip handle={data.handle} />
 						<div className="row spread">
 							<div className="row">
 								<SymbolMark handle={data.handle} />
@@ -746,9 +888,7 @@ export function PublicPage({ owner }: { owner?: string }) {
 								className="subtle"
 								onClick={async () => {
 									try {
-										await navigator.clipboard.writeText(
-											location.href,
-										);
+										await navigator.clipboard.writeText(location.href);
 										setCopy("Link copied");
 									} catch {
 										setCopy("Copy the address above");
@@ -783,10 +923,7 @@ export function PublicPage({ owner }: { owner?: string }) {
 							</div>
 						)}
 						{data.activity_days && data.today && (
-							<ActivityMap
-								days={data.activity_days}
-								today={data.today}
-							/>
+							<ActivityMap days={data.activity_days} today={data.today} />
 						)}
 						{data.badges.length > 0 && <h2>Badges</h2>}
 						{data.badges.length > 0 && (
@@ -797,21 +934,28 @@ export function PublicPage({ owner }: { owner?: string }) {
 							</div>
 						)}
 						{data.links.map((link, i) => (
-							<a
-								key={i}
-								href={link}
-								target="_blank"
-								rel="noopener noreferrer"
-							>
+							<a key={i} href={link} target="_blank" rel="noopener noreferrer">
 								{link}
 							</a>
 						))}
 						{owner && !data.mine && (
-							<Follow
-								owner={owner}
-								person={data}
-								refresh={refresh}
-							/>
+							<>
+								<small>People you follow can see your username.</small>
+								{notice && (
+									<small role="status" className="success">
+										{notice}
+									</small>
+								)}
+								<Follow
+									owner={owner}
+									key={String(data.following)}
+									person={data}
+									refresh={(msg) => {
+										setNotice(msg);
+										refresh();
+									}}
+								/>
+							</>
 						)}
 						<h2>Published lists</h2>
 						{!data.lists.length && <p>No published lists.</p>}

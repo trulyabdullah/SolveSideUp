@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { ListFilter } from "lucide-react";
 import SelectField from "./SelectField";
 import {
 	confidenceOptions,
@@ -31,23 +33,23 @@ export default function LibraryFilters({
 		"all",
 		...new Set([...topicOptions, ...topics].sort()),
 	];
-	const hasActiveFilters =
-		filters.searchQuery !== "" ||
-		filters.status !== "all" ||
-		filters.personalDifficulty !== "all" ||
-		filters.confidence !== "all" ||
-		filters.platform !== "" ||
-		filters.topic !== "all";
+	const [expanded, setExpanded] = useState(false);
+	const count = Object.entries(filters).filter(
+		([key, value]) =>
+			key !== "searchQuery" &&
+			defaultLibraryFilters[key as keyof LibraryFilterState] !== value,
+	).length;
+	const hasActiveFilters = filters.searchQuery !== "" || count > 0;
 
 	return (
 		<div role="search" aria-label="Library">
 			<div className="search-controls">
 				<label htmlFor="library-search">
-					Search library
+					<span className="visually-hidden">Search library</span>
 					<input
 						id="library-search"
 						type="search"
-						placeholder="Title, heading, or tag"
+						placeholder="Search by title, heading or tag"
 						value={filters.searchQuery}
 						onChange={(event) =>
 							onFiltersChange({
@@ -59,22 +61,34 @@ export default function LibraryFilters({
 				</label>
 				<button
 					type="button"
+					className="toggle-filters"
+					aria-label={count ? "Filters, " + count + " active" : "Filters"}
+					aria-controls="filter-selects"
+					aria-expanded={expanded}
+					onClick={() => setExpanded(!expanded)}
+				>
+					<ListFilter />
+					{count > 0 ? count : null}
+				</button>
+				<button
+					type="button"
 					disabled={!hasActiveFilters}
 					onClick={() => onFiltersChange(defaultLibraryFilters)}
 				>
 					Clear
 				</button>
 			</div>
-			<div className="filter-selects">
+			<div
+				id="filter-selects"
+				className={"filter-selects" + (expanded ? " expanded" : "")}
+			>
 				<SelectField
 					id="library-status"
 					label="Status"
 					options={statusOptions}
 					optionLabels={statusLabels}
 					value={filters.status}
-					onChange={(status) =>
-						onFiltersChange({ ...filters, status })
-					}
+					onChange={(status) => onFiltersChange({ ...filters, status })}
 				/>
 				<SelectField
 					id="library-platform"
@@ -82,9 +96,7 @@ export default function LibraryFilters({
 					options={platformOptions}
 					optionLabels={{ "": "All" }}
 					value={filters.platform}
-					onChange={(platform) =>
-						onFiltersChange({ ...filters, platform })
-					}
+					onChange={(platform) => onFiltersChange({ ...filters, platform })}
 				/>
 				<SelectField
 					id="library-topic"
@@ -110,9 +122,7 @@ export default function LibraryFilters({
 					options={confidenceFilterOptions}
 					optionLabels={filterLabels}
 					value={filters.confidence}
-					onChange={(confidence) =>
-						onFiltersChange({ ...filters, confidence })
-					}
+					onChange={(confidence) => onFiltersChange({ ...filters, confidence })}
 				/>
 			</div>
 		</div>

@@ -1,5 +1,9 @@
 import { getProblemMetadata, type LibraryEntry } from "../domain/library";
 import { streaks, type Attempt } from "../domain/review";
+import { useState } from "react";
+import { formatDay } from "../domain/dates";
+import { shiftDay } from "../domain/practiceDay";
+import { dailyCounts } from "./ActivityMap";
 import { Link } from "react-router";
 import { Medal, ChevronRight } from "lucide-react";
 export function insights(entries: LibraryEntry[], history: Attempt[]) {
@@ -32,6 +36,58 @@ export function insights(entries: LibraryEntry[], history: Attempt[]) {
 		),
 	};
 }
+function PracticeWeek({
+	history,
+	today,
+}: {
+	history: Attempt[];
+	today: string;
+}) {
+	const [selected, select] = useState(today);
+	const days = Array.from({ length: 7 }, (_, i) => shiftDay(today, i - 6));
+	const counts = dailyCounts(history);
+	const most = Math.max(1, ...days.map((day) => counts[day] ?? 0));
+	const total = days.reduce((sum, day) => sum + (counts[day] ?? 0), 0);
+	const label = (day: string) =>
+		formatDay(day) +
+		" · " +
+		(counts[day] ?? 0) +
+		(counts[day] === 1 ? " attempt" : " attempts");
+	return (
+		<section
+			className="panel week-chart"
+			aria-label="Practice in the last seven days"
+		>
+			<div className="row spread">
+				<h2>Last 7 days</h2>
+				<small>
+					{total} {total === 1 ? "attempt" : "attempts"}
+				</small>
+			</div>
+			<div className="bars">
+				{days.map((day) => (
+					<button
+						key={day}
+						aria-pressed={selected === day}
+						aria-label={label(day)}
+						onClick={() => select(day)}
+						onFocus={() => select(day)}
+						onPointerEnter={() => select(day)}
+					>
+						<span>
+							<i style={{ height: ((counts[day] ?? 0) / most) * 100 + "%" }} />
+						</span>
+						{new Date(day + "T00:00Z").toLocaleDateString("en-GB", {
+							weekday: "short",
+							timeZone: "UTC",
+						})}
+					</button>
+				))}
+			</div>
+			<small aria-live="polite">{label(selected)}</small>
+		</section>
+	);
+}
 export default function Insights({
 	entries,
 	today,
@@ -62,20 +118,19 @@ export default function Insights({
 					<ChevronRight size={16} />
 				</Link>
 			</section>
+			<PracticeWeek key={today} history={history} today={today} />
 			<div className="dashboard">
 				<section className="panel">
 					<h2>Topic recall</h2>
 					<p>
-						Reviews completed independently. Ranking starts at five
-						attempts.
+						Reviews completed independently. Ranking starts at five attempts.
 					</p>
 					{recall.map(([topic, { won, total }]) => (
 						<div key={topic} className="stat">
 							<div className="row spread">
 								<b>{topic}</b>
 								<span>
-									{won} of {total}{" "}
-									{total < 5 ? "· unranked" : ""}
+									{won} of {total} {total < 5 ? "· unranked" : ""}
 								</span>
 							</div>
 							<progress value={won} max={total} />
@@ -83,8 +138,7 @@ export default function Insights({
 					))}
 					{!recall.length && (
 						<p className="empty">
-							Complete a review with a catalog topic to see
-							recall.
+							Complete a review with a catalog topic to see recall.
 						</p>
 					)}
 				</section>
@@ -101,9 +155,7 @@ export default function Insights({
 						</div>
 					))}
 					{!languages.length && (
-						<p className="empty">
-							Add a language when logging a solve.
-						</p>
+						<p className="empty">Add a language when logging a solve.</p>
 					)}
 				</section>
 			</div>

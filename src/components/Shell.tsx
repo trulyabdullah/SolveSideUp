@@ -1,65 +1,72 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { NavLink, Link, useLocation } from "react-router";
-import {
-	LayoutDashboard,
-	LibraryBig,
-	CalendarDays,
-	ChartNoAxesColumn,
-	Medal,
-	ListOrdered,
-	Compass,
-	Trophy,
-	Settings2,
-	Plus,
-	Menu,
-	X,
-} from "lucide-react";
+import { Plus, Menu, X, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { NavigationIcon } from "./NavigationIcon";
 
 export function Logo() {
 	return (
-		<Link className="brand" to="/">
+		<Link className="brand" to="/" aria-label="SolveSideUp">
 			<img src="/favicon.svg" alt="" width="37" height="37" />
-			SolveSideUp
+			<span>SolveSideUp</span>
 		</Link>
 	);
 }
 const pages = [
-	["/", "Today", LayoutDashboard, "Practice"],
-	["/library", "Library", LibraryBig],
-	["/calendar", "Calendar", CalendarDays],
-	["/insights", "Insights", ChartNoAxesColumn],
-	["/badges", "Badges", Medal],
-	["/lists", "My lists", ListOrdered, "Share & explore"],
-	["/community", "Community", Compass],
-	["/leaderboard", "Leaderboard", Trophy],
-	["/settings", "Settings", Settings2, "Account"],
+	["/", "Today"],
+	["/library", "Library"],
+	["/calendar", "Calendar"],
+	["/insights", "Insights"],
+	["/badges", "Badges"],
+	["/lists", "My lists", true],
+	["/community", "Community"],
+	["/leaderboard", "Leaderboard"],
+	["/profile", "Profile", true],
+	["/settings", "Settings"],
 ] as const;
 export function Shell({
 	children,
 	log,
 	account,
 	due,
+	date,
 }: {
 	children: ReactNode;
 	log: () => void;
 	account?: ReactNode;
 	due: number;
+	date: string;
 }) {
+	const [collapsed, setCollapsed] = useState(false);
 	const [open, setOpen] = useState(false);
 	const location = useLocation();
 	useLayoutEffect(() => {
 		setOpen(false);
-	}, [location.pathname]);
+	}, [location.key]);
+	useLayoutEffect(() => {
+		if (!open) return;
+		const desktop = window.matchMedia("(min-width: 941px)");
+		const closeMenu = () => setOpen(false);
+		desktop.addEventListener("change", closeMenu);
+		return () => desktop.removeEventListener("change", closeMenu);
+	}, [open]);
 	return (
 		<div
-			className="app-frame"
+			className={"app-frame" + (collapsed ? " collapsed" : "")}
 			onKeyDown={(e) => {
 				if (e.key === "Escape") setOpen(false);
 			}}
 		>
 			<aside className={open ? "side open" : "side"}>
-				<div className="row spread">
+				<div className="row spread mast">
 					<Logo />
+					<button
+						className="icon fold"
+						aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+						aria-expanded={!collapsed}
+						onClick={() => setCollapsed(!collapsed)}
+					>
+						{collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
+					</button>
 					<button
 						className="mobile icon"
 						aria-label="Toggle menu"
@@ -70,12 +77,11 @@ export function Shell({
 					</button>
 				</div>
 				<nav aria-label="Main">
-					{pages.map(([to, label, Icon, group]) => (
-						<div key={to}>
-							{group && (
-								<small className="eyebrow">{group}</small>
-							)}
+					{pages.map(([to, label, group]) => (
+						<div key={to} className={group ? "nav-start" : undefined}>
 							<NavLink
+								title={label}
+								aria-label={label}
 								to={to}
 								end
 								className={({ isActive }) =>
@@ -83,8 +89,8 @@ export function Shell({
 								}
 								onClick={() => setOpen(false)}
 							>
-								<Icon />
-								{label}
+								<NavigationIcon path={to} />
+								<span>{label}</span>
 								{to === "/" && due > 0 && <b>{due}</b>}
 							</NavLink>
 						</div>
@@ -94,13 +100,17 @@ export function Shell({
 			</aside>
 			<main className="workspace">
 				<div className="page-title row spread">
-					<h1>
-						{pages.find(
-							([path]) =>
-								path ===
-								(location.pathname.replace(/\/+$/, "") || "/"),
-						)?.[1] ?? "Practice"}
-					</h1>
+					<div className="row page-heading">
+						<h1>
+							{pages.find(
+								([path]) =>
+									path === (location.pathname.replace(/\/+$/, "") || "/"),
+							)?.[1] ?? "Practice"}
+						</h1>
+						{location.pathname === "/" && (
+							<span className="date-caption">{date}</span>
+						)}
+					</div>
 					<button onClick={log}>
 						<Plus />
 						Log problem<kbd aria-hidden="true">N</kbd>
@@ -141,11 +151,7 @@ export function Modal({
 			}}
 		>
 			<div className="dialog-body">
-				<button
-					className="icon close"
-					aria-label="Close"
-					onClick={close}
-				>
+				<button className="icon close" aria-label="Close" onClick={close}>
 					<X />
 				</button>
 				{children}

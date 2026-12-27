@@ -17,6 +17,7 @@ declare
     ids jsonb;
     history int;
 begin
+    insert into public.profiles(user_id,handle) values (a,'qa_'||left(a::text,8));
     insert into public.account_settings(user_id,time_zone) values (a,'UTC')
         on conflict(user_id) do update set time_zone='UTC';
     payload := jsonb_build_object('action','solve','practiceDay',today-1,'draft',jsonb_build_object(

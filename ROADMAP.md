@@ -1,8 +1,26 @@
 # SolveSideUp · December 31 release
 
-**Current checkpoint** · 27 Dec 2026 · The [AMOLED redesign](https://solvesideup.pages.dev/) is live on Cloudflare Pages (`ac03bee0`). Open a private window to see the public homepage. Returning accounts open Today and can edit their profile in Settings. Next, use the [release walkthrough](RELEASE.md) to explain why two simultaneous signups cannot claim the same username.
+**Current checkpoint** · 27 Dec 2026 · [SolveSideUp](https://solvesideup.pages.dev/) is live on Cloudflare Pages (`886967ef`). Try the Two Sum computer signed out. After sign-in, collapse the sidebar, explore the seven-day chart and review [Consent & sharing](https://solvesideup.pages.dev/consent). The [walkthrough](RELEASE.md#how-the-interface-works) covers which actions stay in React and which change stored data.
 
-## Redesign checklist · 27 Dec 2026
+## Interface and policy refresh · 27 Dec 2026
+
+- [x] Build a new homepage around the playable computer with mint and lilac keys, review interval cards, a compact header and reduced-motion support.
+- [x] Replace all ten navigation icons, add a collapsible desktop sidebar and simplify phone filters. Check layouts from 320 to 1440 pixels.
+- [x] Redesign the first journal view, practice queue, profiles and calendar. Verify daily counts on the interactive Insights chart.
+- [x] Expand Terms, Privacy, Cookies and Copyright. Add Consent with guidance on changing each sharing choice.
+- [x] Verify the production build, publish to Cloudflare Pages and check the deployed files, routes, access restrictions and sign-in redirect.
+
+## Mobile and community follow-up · 27 Dec 2026
+
+- [x] Use warm amber and ivory on black, with custom navigation icons and a miniature computer during loading.
+- [x] Make privacy settings readable on narrow phones with short labels and an aligned switch on each row.
+- [x] Make Two Sum playable on the homepage. Show the nine-second demo timer, pause control and additional explanations.
+- [x] Require a username on new and previously skipped setups. Keep the display name optional and preserve the time zone.
+- [x] Give Profile a dedicated page. Show connections, activity, privacy status and earned badges.
+- [x] Separate Following, Activity and Discover. Prove that a follow survives a fresh session when there are no posts.
+- [x] Present twelve milestones in four collections. Test enlarged previews, progress, swipe controls, keyboard dismissal and opt-in publication.
+
+## Earlier redesign checklist · 27 Dec 2026
 
 - [x] **1 · Visual system** · Black surfaces, electric blue controls, local Geist fonts, nonliving geometric artwork and reduced motion. Check phone and desktop layouts.
 - [x] **2 · Homepage** · Lead with the recall problem, then show Collect, Revisit and Improve in one interactive example. Test both review outcomes.
@@ -205,3 +223,5 @@ Follow the [Day 4 walkthrough](DAY-04.md) and [database checks](checks/practice.
 | 14 | Verify the real callback independently of the test fixtures. | [AuthGate](src/AuthGate.tsx) | Google returned to the live site. The same account persisted in another tab and after a reload on Insights. Yesterday was disabled on signup day. | Inspect badges from the Practice menu |
 | 14 | Show every badge goal and keep awards permanent and private by default. | [Gallery](src/components/Badges.tsx), [progress](src/domain/badges.ts), [live walkthrough](RELEASE.md) | Deployment 60af2864. Types, 9 date checks, 27 Vitest cases, 7 local browser journeys, 2 deployed browser tests, live asset and anonymous access checks passed. Two disposable users and a visitor confirmed a review after reload, four first-solve points, the 20-topic badge, visibility controls, feed and revocation. Cleanup confirmed zero demo records. | Explain one request without notes |
 | 27 Dec | Separate practice, public sharing and account deletion. Use database checks for ownership and permanent awards. | [Redesign](RELEASE.md), [migration](supabase/migrations/20261226183000_midnight.sql), [tests](checks/midnight.sql) | Deployment ac03bee0. Strict types, 9 date checks, 29 Vitest cases, 12 local browser journeys, 5 SQL suites and 3 public browser journeys passed. Checked 16 routes and all 22 deployed files. A disposable account completed setup, re-login and self-deletion. Zero test accounts remained. | Review the homepage signed out and explain the signup race, one review and privacy switches. |
+| 27 Dec | Separate follows from shared activity and require a username during setup. | [Profile](src/components/PersonalProfile.tsx), [network migration](supabase/migrations/20261227021500_network_and_collections.sql), [walkthrough](RELEASE.md) | Deployment 6ebb0b8e. 9 date tests, 30 Vitest checks, 15 local browser journeys including mobile badge swipes, 6 SQL suites and 4 live browser tests passed. Confirmed a follow persisted across sessions with an empty feed and removed both disposable accounts. Checked 17 routes and 22 files. | Explain why Following can show someone whose activity feed is empty. |
+| 27 Dec | Distinguish local interactions from saved sharing preferences. | [Key art](src/components/KeyArt.tsx), [shell](src/components/Shell.tsx), [policies](src/components/Policies.tsx), [walkthrough](RELEASE.md#how-the-interface-works) | Deployment 886967ef. Strict types, 9 date checks, 30 Vitest cases, 18 local journeys and 4 live Chrome journeys passed. Verified 18 routes, 22 files and anonymous access restrictions. | Predict which older first solves appear when you switch on sharing. |

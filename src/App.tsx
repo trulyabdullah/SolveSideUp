@@ -1,3 +1,6 @@
+import { ReviewIntervals } from "./components/KeyArt";
+import { ComputerLoader } from "./components/ComputerLoader";
+import { PersonalProfile } from "./components/PersonalProfile";
 import { ActivityMap, dailyCounts } from "./components/ActivityMap";
 import { Footer } from "./components/Policies";
 import { formatDay } from "./domain/dates";
@@ -80,7 +83,7 @@ export default function App({
 				e.ctrlKey ||
 				e.altKey ||
 				e.defaultPrevented ||
-				document.querySelector("dialog[open]") ||
+				document.querySelector("dialog[open], .side.open") ||
 				(e.target instanceof HTMLElement &&
 					e.target.closest("input,textarea,select,[contenteditable]"))
 			)
@@ -111,12 +114,7 @@ export default function App({
 				<button onClick={retryLoad}>Retry loading</button>
 			</main>
 		);
-	if (!entries)
-		return (
-			<main className="setup skeleton">
-				<p role="status">Loading your library…</p>
-			</main>
-		);
+	if (!entries) return <ComputerLoader label="Loading your library…" />;
 	const active = entries.filter((e) => !e.archived);
 	const platforms = entries.map(
 		(entry) => getProblemMetadata(entry.url).platform,
@@ -158,8 +156,7 @@ export default function App({
 		<section className="panel library" aria-label="Library">
 			<div className="row spread">
 				<h2>
-					{archived ? "Archive" : "Library"}{" "}
-					<em>{visibleEntries.length}</em>
+					{archived ? "Archive" : "Problems"} <em>{visibleEntries.length}</em>
 				</h2>
 				<div className="row">
 					<button
@@ -207,103 +204,106 @@ export default function App({
 			)}
 		</section>
 	);
-	const dashboard = (
-		<div className="stack today-stack">
-			<section className="panel queue" aria-label="Today">
-				<div className="row spread">
-					<div>
-						<small className="date-caption">
-							{formatDay(today)}
-						</small>
-						<h2>
-							{dueToday.length
-								? `${dueToday.length} review${dueToday.length === 1 ? "" : "s"} due.`
-								: "Review queue"}
-						</h2>
+	const dashboard =
+		entries.length === 0 ? (
+			<section className="first-day panel" aria-label="Today">
+				<ReviewIntervals />
+				<div>
+					<h2>No reviews due.</h2>
+					<p>
+						Log a problem you solved today. Tomorrow, try it again from memory.
+						Each independent review spaces the next one further out.
+					</p>
+					<button onClick={openLog}>
+						Add your first problem <ArrowUpRight />
+					</button>
+				</div>
+			</section>
+		) : (
+			<div className="stack today-stack">
+				<section className="panel queue" aria-label="Today">
+					<div className="row spread">
+						<div>
+							<h2>
+								{dueToday.length
+									? `${dueToday.length} review${dueToday.length === 1 ? "" : "s"} due.`
+									: "Review queue"}
+							</h2>
+						</div>
+						{dueToday.length > 0 ? (
+							<button
+								className="flat"
+								onClick={() =>
+									listActions.edit({
+										entry: dueToday[0],
+										action: "solved",
+									})
+								}
+							>
+								Review first problem <ArrowUpRight />
+							</button>
+						) : (
+							<Link
+								className="flat"
+								to="/library"
+								aria-label="Open saved problems"
+							>
+								Library <ArrowUpRight />
+							</Link>
+						)}
 					</div>
-					{dueToday.length > 0 ? (
-						<button
-							className="subtle"
-							onClick={() =>
-								listActions.edit({
-									entry: dueToday[0],
-									action: "solved",
-								})
+					{dueToday.length ? (
+						<EntryList entries={dueToday} {...listActions} queue />
+					) : (
+						<div
+							className={
+								"empty " + (notice === "Review recorded." ? "complete" : "")
 							}
 						>
-							Review first problem <ArrowUpRight />
-						</button>
-					) : (
-						<Link className="flat" to="/library">
-							Library <ArrowUpRight />
-						</Link>
+							<span className="stamp">
+								<Check />
+							</span>
+							<h3>All caught up.</h3>
+							<p>Your next reviews will appear here.</p>
+						</div>
 					)}
+				</section>
+				<div className="metrics">
+					{[
+						[streak.current, "Day streak"],
+						[entries.filter((e) => e.status === "solved").length, "Solved"],
+						[history.filter((e) => e.kind === "review").length, "Reviews"],
+						[active.filter((e) => e.status === "to-solve").length, "To solve"],
+					].map(([n, label]) => (
+						<div className="metric" key={label}>
+							<b>{n}</b>
+							<small>{label}</small>
+						</div>
+					))}
 				</div>
-				{dueToday.length ? (
-					<EntryList entries={dueToday} {...listActions} queue />
-				) : (
-					<div
-						className={
-							"empty " +
-							(notice === "Review recorded." ? "complete" : "")
-						}
-					>
-						<span className="stamp">
-							<Check />
-						</span>
-						<h3>
-							{entries.length
-								? "All caught up."
-								: "No reviews due."}
-						</h3>
-						<p>
-							{entries.length
-								? "Your next reviews will appear here."
-								: "Log your first solve to schedule a review for tomorrow."}
-						</p>
-					</div>
+				{!historyError && historyReady && (
+					<ActivityMap days={dailyCounts(history)} today={today} />
 				)}
-			</section>
-			<div className="metrics">
-				{[
-					[streak.current, "Day streak"],
-					[
-						entries.filter((e) => e.status === "solved").length,
-						"Solved",
-					],
-					[
-						history.filter((e) => e.kind === "review").length,
-						"Reviews",
-					],
-					[
-						active.filter((e) => e.status === "to-solve").length,
-						"To solve",
-					],
-				].map(([n, label]) => (
-					<div className="metric" key={label}>
-						<b>{n}</b>
-						<small>{label}</small>
+				<section className="panel upcoming">
+					<div className="row spread">
+						<h2>
+							<Clock3 /> Coming up
+						</h2>
+						<Link className="flat" to="/calendar" aria-label="Open schedule">
+							Calendar <ArrowUpRight />
+						</Link>
 					</div>
-				))}
+					{upcoming(active, today)}
+				</section>
 			</div>
-			{!historyError && historyReady && (
-				<ActivityMap days={dailyCounts(history)} today={today} />
-			)}
-			<section className="panel upcoming">
-				<div className="row spread">
-					<h2>
-						<Clock3 /> Coming up
-					</h2>
-					<Link className="flat" to="/calendar">
-						Calendar <ArrowUpRight />
-					</Link>
-				</div>
-				{upcoming(active, today)}
-			</section>
-		</div>
-	);
+		);
 	return (
-		<Shell due={dueToday.length} log={openLog} account={account}>
+		<Shell
+			due={dueToday.length}
+			date={formatDay(today)}
+			log={openLog}
+			account={account}
+		>
 			{notice && (
 				<p className="notice" role="status">
 					{notice}
@@ -317,7 +317,15 @@ export default function App({
 					</button>
 				</p>
 			)}
-			{pathname === "/library" ? (
+			{pathname === "/profile" ? (
+				<PersonalProfile
+					owner={userId}
+					entries={entries}
+					history={history}
+					revision={historyVersion}
+					today={today}
+				/>
+			) : pathname === "/library" ? (
 				library
 			) : pathname === "/calendar" ? (
 				<Calendar {...calendar} />
@@ -326,9 +334,7 @@ export default function App({
 					history={history}
 					owner={userId}
 					entries={entries}
-					currentStreak={
-						historyReady && !historyError ? streak.current : null
-					}
+					currentStreak={historyReady && !historyError ? streak.current : null}
 					revision={historyVersion}
 				/>
 			) : pathname === "/insights" ? (
@@ -336,15 +342,12 @@ export default function App({
 					<Insights {...calendar} />
 				</div>
 			) : pathname === "/settings" ? (
-				<div className="stack">
+				<div className="stack preferences">
 					{zone}
 					<ProfileSettings owner={userId} />
 					<section className="panel stack danger-page">
-						<h2>Danger zone</h2>
-						<p>
-							Deleting your account permanently removes your
-							journal.
-						</p>
+						<h2>Account deletion</h2>
+						<p>Deleting your account permanently removes your journal.</p>
 						<Link to="/settings/delete">Delete account →</Link>
 					</section>
 				</div>
@@ -443,19 +446,13 @@ function EntryList({
 		<ul className="entries">
 			{entries.map((entry) => {
 				const days =
-					entry.status === "solved"
-						? daysBetween(entry.dueDay, today)
-						: 0;
+					entry.status === "solved" ? daysBetween(entry.dueDay, today) : 0;
 				const platform = getProblemMetadata(entry.url).platform;
 				return (
 					<li key={entry.id} data-entry-id={entry.id}>
 						<div className="entry-main">
 							<div className="row entry-title">
-								<a
-									href={entry.url}
-									target="_blank"
-									rel="noopener noreferrer"
-								>
+								<a href={entry.url} target="_blank" rel="noopener noreferrer">
 									{entry.title}
 								</a>
 								<ArrowUpRight />
@@ -465,10 +462,7 @@ function EntryList({
 								<span>{platform}</span>
 								{entry.status === "solved" ? (
 									<>
-										<span>
-											Solved{" "}
-											{formatDay(entry.practiceDay)}
-										</span>
+										<span>Solved {formatDay(entry.practiceDay)}</span>
 										<span className={queue ? "due" : ""}>
 											{entry.paused
 												? "Paused"
@@ -476,8 +470,7 @@ function EntryList({
 													? days > 0
 														? days + "d overdue"
 														: "Due today"
-													: "Due " +
-														formatDay(entry.dueDay)}
+													: "Due " + formatDay(entry.dueDay)}
 										</span>
 									</>
 								) : (
@@ -488,9 +481,7 @@ function EntryList({
 								<div className="meta">
 									<span>{entry.personalDifficulty}</span>
 									<span>Confidence {entry.confidence}</span>
-									{entry.language && (
-										<span>{entry.language}</span>
-									)}
+									{entry.language && <span>{entry.language}</span>}
 									{entry.tags.map((tag) => (
 										<em key={tag}>{tag}</em>
 									))}
@@ -515,16 +506,13 @@ function EntryList({
 								<>
 									<button
 										className="subtle"
-										onClick={() =>
-											edit({ entry, action: "need_help" })
-										}
+										onClick={() => edit({ entry, action: "need_help" })}
 									>
 										Need help
 									</button>
 									<button
-										onClick={() =>
-											edit({ entry, action: "solved" })
-										}
+										className="done-action"
+										onClick={() => edit({ entry, action: "solved" })}
 									>
 										Reviewed
 									</button>

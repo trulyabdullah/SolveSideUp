@@ -3,6 +3,7 @@ import { Identity, useHandle } from "./components/Identity";
 import { Logo } from "./components/Shell";
 import { Footer } from "./components/Policies";
 import { Link } from "react-router";
+import { ComputerLoader } from "./components/ComputerLoader";
 import App from "./App";
 import { dayInZone } from "./domain/practiceDay";
 import {
@@ -39,7 +40,9 @@ export default function AccountTracker({
 			.slice(0, 22),
 	);
 	const [settings, setSettings] = useState<AccountSettings | null>(null);
-	const validation = useHandle(settings && !settings.timeZone ? handle : "");
+	const validation = useHandle(
+		settings && (!settings.timeZone || !settings.hasUsername) ? handle : "",
+	);
 	const [selectedZone, setSelectedZone] = useState(deviceZone);
 	const [isSaving, setIsSaving] = useState(false);
 	const [errorMessage, setErrorMessage] = useState("");
@@ -56,9 +59,7 @@ export default function AccountTracker({
 			})
 			.catch(() => {
 				if (active)
-					setErrorMessage(
-						"Could not load settings. Reload to retry.",
-					);
+					setErrorMessage("Could not load settings. Reload to retry.");
 			});
 
 		return () => {
@@ -82,9 +83,7 @@ export default function AccountTracker({
 				<p role="alert">{errorMessage}</p>
 			</main>
 		) : (
-			<main className="setup skeleton">
-				<p role="status">Loading account settings…</p>
-			</main>
+			<ComputerLoader label="Loading account settings…" />
 		);
 	}
 
@@ -93,7 +92,7 @@ export default function AccountTracker({
 	if (timeZone) zoneOptions.add(timeZone);
 
 	let dates: { signUpDay: string; today: string } | undefined;
-	if (timeZone) {
+	if (timeZone && settings.hasUsername) {
 		try {
 			dates = {
 				signUpDay: dayInZone(new Date(createdAt), timeZone),
@@ -110,8 +109,8 @@ export default function AccountTracker({
 		try {
 			const saved = create
 				? await finishSetup(userId, selectedZone, handle, name)
-				: await saveTimeZone(userId, selectedZone, timeZone === null);
-			setSettings({ createdAt, timeZone: saved });
+				: await saveTimeZone(userId, selectedZone);
+			setSettings({ createdAt, timeZone: saved, hasUsername: true });
 			setNow(new Date());
 		} catch (error) {
 			const duplicate =
@@ -157,17 +156,15 @@ export default function AccountTracker({
 		</section>
 	);
 	if (dates)
-		return (
-			<App userId={userId} {...dates} zone={zoneForm} account={account} />
-		);
+		return <App userId={userId} {...dates} zone={zoneForm} account={account} />;
 	return (
 		<main className="setup stack">
 			<Logo />
 			<div>
 				<h1>Set up your profile</h1>
 				<p>
-					Your profile starts private. Change these details anytime in
-					Settings.
+					Choose a username to continue. Display name is optional. Your profile
+					starts private. Edit both anytime in Settings.
 				</p>
 			</div>
 			<form
@@ -197,21 +194,14 @@ export default function AccountTracker({
 					</select>
 				</label>
 				{errorMessage && <p role="alert">{errorMessage}</p>}
-				<button disabled={isSaving || !validation.ready}>
-					Continue
-				</button>
-				<button
-					type="button"
-					className="subtle"
-					disabled={isSaving}
-					onClick={() => void handleSave()}
-				>
-					Skip for now
-				</button>
+				<button disabled={isSaving || !validation.ready}>Continue</button>
 			</form>
 			<small>
-				Skipping saves only your time zone.{" "}
-				<Link to="/settings/delete">Delete account</Link>
+				People you follow can see your username.{" "}
+				<Link to="/consent" target="_blank" rel="noopener">
+					Review sharing choices ↗
+				</Link>{" "}
+				· <Link to="/settings/delete">Delete account</Link>
 			</small>
 			{account}
 			<Footer />

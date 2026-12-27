@@ -8,9 +8,9 @@ Keep a private practice history across coding sites, see what needs review today
 
 [Open SolveSideUp](https://solvesideup.pages.dev/) · [Release walkthrough and checks](RELEASE.md)
 
-Install the locked packages with `npm.cmd ci`. In a fresh checkout, copy `.env.example` to `.env.local` and fill in the Supabase URL and publishable key for a project configured with [Google sign-in](DAY-03.md#block-1b--google-oauth-settings) and the six [migrations](supabase/migrations) in timestamp order. The linked development project has all six. Keep secret keys out of Vite.
+Install the locked packages with `npm.cmd ci`. In a fresh checkout, copy `.env.example` to `.env.local` and fill in the Supabase URL and publishable key for a project configured with [Google sign-in](DAY-03.md#block-1b--google-oauth-settings) and the seven [migrations](supabase/migrations) in timestamp order. The linked development project has all seven. Keep secret keys out of Vite.
 
-Run `npm.cmd run dev -- --host localhost --port 5173 --strictPort`. Open [the local app](http://localhost:5173/), sign in with Google and choose a username, optional display name and time zone. **Skip for now** saves only the time zone. Returning users can edit these fields in Settings. Save a bookmark or solve and refresh to see it again. [Day 4 verification](DAY-04.md#reproduce-the-checks) covers the automated checks and request trace.
+Run `npm.cmd run dev -- --host localhost --port 5173 --strictPort`. Open [the local app](http://localhost:5173/), sign in with Google and choose a username, optional display name and time zone. A username is required, including for older accounts that skipped choosing one. Your profile starts private. Open Profile to see connections, recent activity and badges. Edit your name and privacy in Settings. Save a bookmark or solve and refresh to see it again. [Day 4 verification](DAY-04.md#reproduce-the-checks) covers the automated checks and request trace.
 
 ## Why this stack
 
