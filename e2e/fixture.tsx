@@ -1,18 +1,48 @@
 import { createRoot } from "react-dom/client";
-import "@fontsource-variable/dm-sans";
-import "@fontsource-variable/manrope";
+import "@fontsource-variable/geist";
+import "@fontsource-variable/geist-mono";
 import { BrowserRouter } from "react-router";
 import "../src/styles.css";
+import { DeleteAccount } from "../src/components/Deletion";
+import AccountTracker from "../src/AccountTracker";
+import { supabase } from "../src/lib/supabase";
+import AuthGate from "../src/AuthGate";
 import App from "../src/App";
 import { PublicPage } from "../src/components/Community";
 
 if (import.meta.env.VITE_SUPABASE_URL !== "http://localhost:5188")
 	throw Error("Start the fixture server.");
-const owner = new URLSearchParams(location.search).get("as") ?? "demo";
+const owner =
+	new URLSearchParams(location.search).get("as") ??
+	sessionStorage.getItem("fixture-owner") ??
+	"demo";
+sessionStorage.setItem("fixture-owner", owner);
 const visitor = /^\/(list|u)\//.test(location.pathname);
+// The fixture client can only use the local stub server.
+if (owner === "new")
+	supabase.auth.getUser = async () => ({
+		data: {
+			user: {
+				id: "new",
+				created_at: new Date().toISOString(),
+				app_metadata: {},
+				user_metadata: {},
+				aud: "authenticated",
+			},
+		},
+		error: null,
+	});
 createRoot(document.getElementById("root")!).render(
 	<BrowserRouter>
-		{visitor ? (
+		{owner === "new" ? (
+			<AccountTracker userId="new" />
+		) : owner === "removal" ? (
+			<main className="setup stack">
+				<DeleteAccount owner="removal" email="demo@example.org" />
+			</main>
+		) : owner === "visitor" ? (
+			<AuthGate />
+		) : visitor ? (
 			<PublicPage />
 		) : (
 			<App

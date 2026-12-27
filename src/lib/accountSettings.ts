@@ -37,3 +37,18 @@ export async function saveTimeZone(
 	if (error) throw error;
 	return data.time_zone;
 }
+export async function finishSetup(
+	userId: string,
+	timeZone: string,
+	handle: string,
+	name: string,
+) {
+	const { error } = await supabase.rpc("finish_setup", {
+		p_owner: userId,
+		p_zone: timeZone,
+		p_handle: handle,
+		p_name: name,
+	});
+	if (error) throw error;
+	return timeZone;
+}

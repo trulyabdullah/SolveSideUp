@@ -1,3 +1,4 @@
+import { formatDay } from "./domain/dates";
 import { useEffect, useRef, useState } from "react";
 import type { LibraryEntry } from "./domain/library";
 import type { Attempt } from "./domain/review";
@@ -23,7 +24,7 @@ function successMessage({
 		return "Already in your library. Kept your saved details.";
 	if (result === "replayed") return "Save confirmed. No duplicate created.";
 	if (entry.status === "solved")
-		return "Solve saved. First review due " + entry.dueDay + ".";
+		return "Solve saved. First review due " + formatDay(entry.dueDay) + ".";
 	return "Saved for later.";
 }
 

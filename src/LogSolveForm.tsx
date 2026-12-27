@@ -1,3 +1,4 @@
+import { formatDay } from "./domain/dates";
 import { useEffect, useState, type SubmitEvent } from "react";
 import { suggest } from "./domain/suggestion";
 import { lookup } from "./lib/catalog";
@@ -349,7 +350,9 @@ export default function LogSolveForm({
 					{mode === "solve" && (
 						<p>
 							Solved on{" "}
-							<time dateTime={practiceDay}>{practiceDay}</time>
+							<time dateTime={practiceDay}>
+								{formatDay(practiceDay)}
+							</time>
 						</p>
 					)}
 				</section>

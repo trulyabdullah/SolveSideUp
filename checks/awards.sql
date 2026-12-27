@@ -36,12 +36,12 @@ begin
     end loop;
     perform practice_private.apply_awards(actor);
     perform practice_private.apply_awards(actor);
-    if (select count(*) from public.badge_awards where user_id=actor and not visible)<>4
+    if (select count(*) from public.badge_awards where user_id=actor and not visible)<>7
        or not exists(select from public.badge_awards where user_id=actor and code='streak10' and earned_on=day_one+9)
        or not exists(select from public.badge_awards where user_id=actor and code='streak100' and earned_on=day_one+99)
        or (select sum(points) from practice_private.scores where user_id=actor)<>50
        then raise exception 'Award replay or scoring mismatch'; end if;
 end;
 $$;
-select 'All four hidden milestones, streak dates and replay passed' as result;
+select 'Seven hidden awards including comeback, streak dates and replay passed' as result;
 rollback;

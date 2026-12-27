@@ -5,10 +5,20 @@ export type Profile = {
 	links: string[];
 	discoverable: boolean;
 	ranked: boolean;
+	share_stats?: boolean;
+	share_calendar?: boolean;
+	share_network?: boolean;
 	activity: boolean;
 };
 export type Person = { handle: string; name: string; following: boolean };
 export type PublicProfile = Person & {
+	mine?: boolean;
+	solved?: number;
+	streak?: number;
+	followers?: number;
+	following_count?: number;
+	activity_days?: Record<string, number>;
+	today?: string;
 	lists: { id: string; title: string }[];
 	badges: string[];
 	links: string[];
@@ -32,7 +42,14 @@ export type Activity = {
 	list_id: string | null;
 	happened: string;
 };
-export type Score = { handle: string; rank: number; points: number };
+export type Score = {
+	handle: string;
+	rank: number;
+	points: number;
+	solved: number;
+	mine?: boolean;
+	discoverable?: boolean;
+};
 export type Award = {
 	code: string;
 	earned_on: string;
@@ -68,7 +85,9 @@ export async function edit(
 export async function getProfile(owner: string) {
 	const { data, error } = await supabase
 		.from("profiles")
-		.select("handle,display_name,links,discoverable,activity,ranked")
+		.select(
+			"handle,display_name,links,discoverable,activity,ranked,share_stats,share_calendar,share_network",
+		)
 		.eq("user_id", owner)
 		.maybeSingle<Profile>();
 	if (error) throw error;

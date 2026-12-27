@@ -12,6 +12,11 @@ import {
 } from "lucide-react";
 import { type LibraryEntry, getProblemMetadata } from "../domain/library";
 import { monday } from "../domain/review";
+import { Identity, SymbolMark, useHandle } from "./Identity";
+import { ActivityMap } from "./ActivityMap";
+import { formatDay, formatInstant } from "../domain/dates";
+import { Footer } from "./Policies";
+import { ChevronLeft, ChevronRight, Copy } from "lucide-react";
 import { shiftDay } from "../domain/practiceDay";
 
 import { Logo, Modal } from "./Shell";
@@ -35,12 +40,16 @@ const initial: Profile = {
 	links: [],
 	discoverable: false,
 	ranked: false,
+	share_network: false,
+	share_stats: false,
+	share_calendar: false,
 	activity: false,
 };
 export function ProfileSettings({ owner }: { owner: string }) {
 	const { data, state, refresh } = useRemote(() => getProfile(owner), owner);
 	const [draft, setDraft] = useState<Profile>();
 	const p = draft ?? data ?? initial;
+	const validation = useHandle(p.handle, data?.handle);
 	const { msg, busy, run } = useAction();
 	if (state) return state;
 	return (
@@ -48,8 +57,13 @@ export function ProfileSettings({ owner }: { owner: string }) {
 			className="panel stack"
 			onSubmit={(e) => {
 				e.preventDefault();
+				if (!validation.ready) return;
 				void run(async () => {
-					const next = { ...p, links: p.links.filter(Boolean) };
+					const next = {
+						...p,
+						display_name: p.display_name.trim(),
+						links: p.links.map((x) => x?.trim()).filter(Boolean),
+					};
 					await saveProfile(owner, next);
 					setDraft(next);
 					refresh();
@@ -66,39 +80,13 @@ export function ProfileSettings({ owner }: { owner: string }) {
 				Sharing is optional. A public list can be shared even if your
 				profile is private.
 			</p>
-			<div className="fields">
-				<label>
-					Username
-					<input
-						required
-						minLength={3}
-						maxLength={24}
-						pattern="[a-z][a-z0-9_]{2,23}"
-						placeholder="your_handle"
-						value={p.handle}
-						onChange={(e) =>
-							setDraft({
-								...p,
-								handle: e.target.value.toLowerCase(),
-							})
-						}
-					/>
-					<small>
-						Start with a letter. Use 3–24 letters, digits or
-						underscores.
-					</small>
-				</label>
-				<label>
-					Display name
-					<input
-						maxLength={60}
-						value={p.display_name}
-						onChange={(e) =>
-							setDraft({ ...p, display_name: e.target.value })
-						}
-					/>
-				</label>
-			</div>
+			<Identity
+				name={p.display_name}
+				handle={p.handle}
+				onHandle={(handle) => setDraft({ ...p, handle })}
+				onName={(display_name) => setDraft({ ...p, display_name })}
+				validation={validation}
+			/>
 			<fieldset className="stack">
 				<legend>Profile links · up to three</legend>
 				{[0, 1, 2].map((i) => (
@@ -123,24 +111,38 @@ export function ProfileSettings({ owner }: { owner: string }) {
 						"discoverable",
 						"Publish my profile, selected badges and links",
 					],
+					[
+						"share_stats",
+						"Show solves and streak on my public profile",
+					],
+					[
+						"share_calendar",
+						"Show daily activity on my public profile",
+					],
+					[
+						"share_network",
+						"Show follower and following counts on my public profile",
+					],
 					["activity", "Share first solves with followers"],
 					[
 						"ranked",
-						"Show my username and self-reported weekly points",
+						"Show my username, solve count and weekly points on the leaderboard",
 					],
 				] as const
 			).map(([key, label]) => (
 				<label className="row" key={key}>
 					<input
 						type="checkbox"
-						checked={p[key]}
+						checked={!!p[key]}
 						onChange={() => setDraft({ ...p, [key]: !p[key] })}
 					/>
 					{label}
 				</label>
 			))}
 			{msg}
-			<button disabled={busy}>{busy ? "Saving…" : "Save profile"}</button>
+			<button disabled={busy || !validation.ready}>
+				{busy ? "Saving…" : "Save profile"}
+			</button>
 		</form>
 	);
 }
@@ -206,7 +208,8 @@ function Follow({
 	);
 }
 export function Community({ owner }: { owner: string }) {
-	const [feed, setFeed] = useState(true);
+	const searchParams = useLocation().search;
+	const [feed, setFeed] = useState(searchParams !== "?discover");
 	const [query, search] = useState("");
 	const [start, update] = useState(0);
 	const { state, data, refresh } = useRemote(
@@ -280,7 +283,7 @@ export function Community({ owner }: { owner: string }) {
 						) : (
 							<>solved {r.title}</>
 						)}
-						<p>{new Date(r.happened).toLocaleString()}</p>
+						<p>{formatInstant(r.happened)}</p>
 					</div>
 				),
 			)}
@@ -292,84 +295,141 @@ export function Community({ owner }: { owner: string }) {
 		</section>
 	);
 }
-export function Board({ comparison = false }: { comparison?: boolean }) {
+export function Board() {
 	const current = monday(new Date().toISOString().slice(0, 10));
-	const [week, setWeek] = useState(current);
+	const [selected, setWeek] = useState<string | null>(null);
+	const week = selected ?? current;
+	const [following, show] = useState(false);
 	const [start, update] = useState(0);
 	const { data, state } = useRemote(
 		() =>
 			community<Score[]>(
-				comparison ? "comparison" : "weekly",
+				following ? "comparison" : "weekly",
 				week,
 				start,
 			),
-		week + "-" + start,
+		[week, start, following].join(":"),
 	);
+	const move = (offset: number) => {
+		const day = shiftDay(week, offset);
+		setWeek(day >= current ? null : day);
+		update(0);
+	};
 	return (
-		<section className="panel stack">
+		<section className="panel stack weekly">
 			<div className="row spread">
-				<h2>{comparison ? "You & following" : "Weekly points"}</h2>
-				<div className="row">
+				<div className="segmented">
+					{["Global", "Following"].map((label, i) => (
+						<button
+							key={label}
+							aria-pressed={following === !!i}
+							onClick={() => {
+								show(!!i);
+								update(0);
+							}}
+						>
+							{label}
+						</button>
+					))}
+				</div>
+				<div className="week-controls row">
 					<button
-						className="subtle"
-						onClick={() => {
-							setWeek(shiftDay(week, -7));
-							update(0);
-						}}
+						className="icon"
+						aria-label="Previous week"
+						onClick={() => move(-7)}
 					>
-						Previous week
+						<ChevronLeft />
 					</button>
+					<strong>
+						{formatDay(week)} – {formatDay(shiftDay(week, 6))}
+					</strong>
 					<button
+						className="icon"
+						aria-label="Next week"
 						disabled={week >= current}
-						className="subtle"
-						onClick={() => {
-							setWeek(shiftDay(week, 7));
-							update(0);
-						}}
+						onClick={() => move(7)}
 					>
-						Next week
+						<ChevronRight />
 					</button>
 				</div>
 			</div>
-			<strong>
-				{week} – {shiftDay(week, 6)} · self-reported
-			</strong>
-			<p>
-				First solves only. Easy 1, Medium 2, Hard 3, unrated or numeric
-				1. Local practice dates count Monday through Sunday. The default
-				week changes Monday at 00:00 UTC.
-			</p>
 			{state}
-			{data?.length === 0 && (
-				<p className="empty">
-					No shared scores yet. Participation is optional in Settings.
-				</p>
-			)}
 			{!!data?.length && (
 				<table>
 					<thead>
 						<tr>
 							<th>Rank</th>
 							<th>Username</th>
+							<th>Solved</th>
 							<th>Points</th>
 						</tr>
 					</thead>
 					<tbody>
-						{data.map((score) => (
-							<tr key={score.handle}>
-								<td>#{score.rank}</td>
-								<td>@{score.handle}</td>
-								<td>{score.points}</td>
+						{data.map((row) => (
+							<tr
+								key={row.handle}
+								className={row.mine ? "mine" : ""}
+							>
+								<td>#{row.rank}</td>
+								<td>
+									{row.discoverable ? (
+										<Link to={"/u/" + row.handle}>
+											@{row.handle}
+										</Link>
+									) : (
+										"@" + row.handle
+									)}{" "}
+									{row.mine && <em>You</em>}
+								</td>
+								<td>{row.solved}</td>
+								<td>
+									<b>{row.points}</b>
+								</td>
 							</tr>
 						))}
 					</tbody>
 				</table>
 			)}
+			{data &&
+				!start &&
+				(!data.length ||
+					(following && !data.some((row) => !row.mine))) && (
+					<div className="empty">
+						<h3>
+							{following
+								? "No shared scores from people you follow."
+								: "No shared scores yet."}
+						</h3>
+						<Link
+							to={following ? "/community?discover" : "/settings"}
+						>
+							{following
+								? "Discover developers"
+								: "Join in Settings"}{" "}
+							→
+						</Link>
+					</div>
+				)}
 			<PageButtons
 				start={start}
 				update={update}
 				count={data?.length ?? 0}
 			/>
+			<details>
+				<summary>How scoring works</summary>
+				<p>
+					First solves only, self-reported. Easy 1 · Medium 2 · Hard 3
+					· Other 1.
+				</p>
+				<p>
+					We count local practice days from Monday to Sunday. The new
+					week opens Monday at midnight UTC.
+				</p>
+				<p>
+					Following compares you with people you follow who share
+					scores. <Link to="/settings">Manage participation</Link>
+				</p>
+			</details>
 		</section>
 	);
 }
@@ -640,10 +700,7 @@ export function PublicPage({ owner }: { owner?: string }) {
 			),
 		[kind, key, owner].join("/"),
 	);
-	const mine = useRemote(
-		async () => (owner && !isList ? getProfile(owner) : null),
-		[owner, isList].join("/"),
-	);
+	const [copy, setCopy] = useState("Copy link");
 	return (
 		<main className="public-page stack">
 			<div className="row spread">
@@ -680,13 +737,65 @@ export function PublicPage({ owner }: { owner?: string }) {
 					</section>
 				) : (
 					<section className="panel stack">
-						<h1>{data.name || data.handle}</h1>
-						<p>@{data.handle}</p>
-						<div className="row">
-							{data.badges.map((b) => (
-								<PublicBadge key={b} title={b} />
-							))}
+						<div className="row spread">
+							<div className="row">
+								<SymbolMark handle={data.handle} />
+								<h1>{data.name || data.handle}</h1>
+							</div>
+							<button
+								className="subtle"
+								onClick={async () => {
+									try {
+										await navigator.clipboard.writeText(
+											location.href,
+										);
+										setCopy("Link copied");
+									} catch {
+										setCopy("Copy the address above");
+									}
+								}}
+							>
+								<Copy />
+								{copy}
+							</button>
 						</div>
+						<p>@{data.handle}</p>
+						{[
+							data.solved,
+							data.streak,
+							data.followers,
+							data.following_count,
+						].some((n) => n !== undefined) && (
+							<div className="row profile-numbers">
+								{[
+									[data.solved, "Solved"],
+									[data.streak, "Day streak"],
+									[data.followers, "Followers"],
+									[data.following_count, "Following"],
+								].map(
+									([n, label]) =>
+										n !== undefined && (
+											<span key={label}>
+												<strong>{n}</strong> {label}
+											</span>
+										),
+								)}
+							</div>
+						)}
+						{data.activity_days && data.today && (
+							<ActivityMap
+								days={data.activity_days}
+								today={data.today}
+							/>
+						)}
+						{data.badges.length > 0 && <h2>Badges</h2>}
+						{data.badges.length > 0 && (
+							<div className="row">
+								{data.badges.map((b) => (
+									<PublicBadge key={b} title={b} />
+								))}
+							</div>
+						)}
 						{data.links.map((link, i) => (
 							<a
 								key={i}
@@ -697,16 +806,15 @@ export function PublicPage({ owner }: { owner?: string }) {
 								{link}
 							</a>
 						))}
-						{owner &&
-							!mine.state &&
-							mine.data?.handle !== data.handle && (
-								<Follow
-									owner={owner}
-									person={data}
-									refresh={refresh}
-								/>
-							)}
+						{owner && !data.mine && (
+							<Follow
+								owner={owner}
+								person={data}
+								refresh={refresh}
+							/>
+						)}
 						<h2>Published lists</h2>
+						{!data.lists.length && <p>No published lists.</p>}
 						{data.lists.map((l) => (
 							<Link key={l.id} to={"/list/" + l.id}>
 								{l.title} ↗
@@ -714,6 +822,7 @@ export function PublicPage({ owner }: { owner?: string }) {
 						))}
 					</section>
 				))}
+			<Footer />
 		</main>
 	);
 }

@@ -42,7 +42,7 @@ const solved: LibraryEntry = {
 };
 
 const app = (
-	<MemoryRouter>
+	<MemoryRouter initialEntries={["/library"]}>
 		<App userId="account-a" signUpDay="2026-05-31" today="2026-06-01" />
 	</MemoryRouter>
 );
@@ -66,14 +66,14 @@ async function setup() {
 
 	const form = within(screen.getByRole("form", { name: "Add a problem" }));
 	const library = within(screen.getByRole("region", { name: "Library" }));
-	const today = within(screen.getByRole("region", { name: "Today" }));
 
 	async function fillProblem(title: string, url: string) {
-		await user.type(form.getByLabelText("Problem URL"), url);
+		await user.click(form.getByLabelText("Problem URL"));
+		await user.paste(url);
 		await user.type(form.getByLabelText("Problem title"), title);
 	}
 
-	return { user, form, library, today, fillProblem };
+	return { user, form, library, fillProblem };
 }
 
 test("solving a bookmark schedules tomorrow without adding a row", async () => {
@@ -81,7 +81,7 @@ test("solving a bookmark schedules tomorrow without adding a row", async () => {
 		entry: bookmark,
 		result: "bookmarked",
 	}).mockResolvedValueOnce({ entry: solved, result: "solved" });
-	const { user, form, library, today, fillProblem } = await setup();
+	const { user, form, library, fillProblem } = await setup();
 
 	await user.click(form.getByRole("radio", { name: "Save for later" }));
 	await fillProblem("Two Sum", "https://leetcode.com/problems/two-sum/");
@@ -89,7 +89,6 @@ test("solving a bookmark schedules tomorrow without adding a row", async () => {
 
 	expect(library.getAllByRole("listitem")).toHaveLength(1);
 	expect(library.queryByText(/Due/)).toBeNull();
-	expect(today.queryByRole("listitem")).toBeNull();
 
 	await user.click(
 		library.getByRole("button", { name: "Mark solved today" }),
@@ -105,9 +104,10 @@ test("solving a bookmark schedules tomorrow without adding a row", async () => {
 		library.getByRole("link", { name: "Two Sum" }).getAttribute("href"),
 	).toBe("https://leetcode.com/problems/two-sum/");
 	expect(library.getByRole("listitem").textContent).toContain(
-		"Due 2026-06-02",
+		"Due 02 Jun 2026",
 	);
-	expect(today.queryByRole("listitem")).toBeNull();
+	await user.click(screen.getByRole("link", { name: "Today" }));
+	expect(screen.getByText("All caught up.")).toBeTruthy();
 });
 
 test("filters change Library while Today keeps its due review", async () => {
@@ -135,7 +135,7 @@ test("filters change Library while Today keeps its due review", async () => {
 			},
 			result: "bookmarked",
 		});
-	const { user, form, library, today, fillProblem } = await setup();
+	const { user, form, library, fillProblem } = await setup();
 
 	await user.click(form.getByRole("radio", { name: "Save for later" }));
 	await fillProblem(
@@ -175,8 +175,6 @@ test("filters change Library while Today keeps its due review", async () => {
 	await user.selectOptions(topic, "Math");
 	expect(titles()).toEqual([]);
 	expect(library.getByRole("status").textContent).toBe("No matches found.");
-	expect(today.getByRole("link", { name: "4/A" }).textContent).toBe("4/A");
-	expect(today.getByRole("listitem").textContent).toContain("Due today");
 
 	await user.click(clear);
 	await user.selectOptions(topic, "Math");
@@ -188,7 +186,11 @@ test("filters change Library while Today keeps its due review", async () => {
 
 	await user.click(clear);
 	expect(titles()).toEqual(["Two Sum", "4/A", "Practice 7"]);
-	expect(library.getByRole("list").textContent).toContain("Due 2026-06-01");
+	expect(library.getByRole("list").textContent).toContain("Due 01 Jun 2026");
+	await user.click(screen.getByRole("link", { name: /Today/ }));
+	const today = within(screen.getByRole("region", { name: "Today" }));
+	expect(today.getByRole("link", { name: "4/A" }).textContent).toBe("4/A");
+	expect(today.getByRole("listitem").textContent).toContain("Due today");
 });
 
 test("failed save retains every field, retries the same ID and reloads the server row", async () => {

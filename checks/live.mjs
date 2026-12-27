@@ -1,6 +1,6 @@
 // Read-only verification after deploying dist. Never log request credentials.
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 const site = "https://solvesideup.pages.dev";
 const api = process.env.VITE_SUPABASE_URL;
 const headers = { apikey: process.env.VITE_SUPABASE_PUBLISHABLE_KEY };
@@ -10,6 +10,19 @@ assert.ok(
 );
 const html = await readFile("dist/index.html", "utf8");
 const paths = [
+	"/privacy",
+	"/terms",
+	"/cookies",
+	"/copyright",
+	"/settings/delete",
+	"/settings",
+	"/community",
+	"/insights",
+	"/lists",
+	"/calendar",
+	"/leaderboard",
+	"/badges",
+	"/library",
 	"/",
 	"/u/check_unavailable",
 	"/list/00000000-0000-4000-8000-000000000000",
@@ -25,14 +38,15 @@ for (const path of paths) {
 	assert.equal((await res.text()).trim(), html.trim());
 	console.log(path, "matches release HTML and headers");
 }
-for (const [, path] of html.matchAll(/(?:href|src)="(\/assets\/[^"]+)"/g)) {
-	const res = await fetch(site + path);
+const assets = (await readdir("dist/assets")).map((name) => "/assets/" + name);
+for (const file of ["/share.png", "/favicon.svg", ...assets]) {
+	const res = await fetch(site + file);
 	assert.equal(res.status, 200);
 	assert.deepEqual(
 		Buffer.from(await res.arrayBuffer()),
-		await readFile("dist" + path),
+		await readFile("dist" + file),
 	);
-	console.log(path, "matches local build");
+	console.log(file, "matches local build");
 }
 for (const table of [
 	"practice_library",

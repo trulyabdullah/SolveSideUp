@@ -34,10 +34,35 @@ test("badges count archived solves, deduplicate topics, and ignore bookmarks and
 			],
 			5,
 		),
-	).toEqual({ streak: 5, solves: 2, topics: 3 });
-	expect(badgeProgress([], null)).toEqual({
+	).toMatchObject({ streak: 5, solves: 2, topics: 3 });
+	expect(badgeProgress([], null)).toMatchObject({
 		streak: null,
 		solves: 0,
 		topics: 0,
 	});
+});
+test("a comeback needs a successful review after help on the same problem", () => {
+	const help = {
+		id: "a",
+		entry_id: "one",
+		practice_day: "2026-06-01",
+		time_zone: "UTC",
+		kind: "review",
+		outcome: "need_help",
+		original_due_day: null,
+	} as const;
+	const success = {
+		...help,
+		id: "b",
+		practice_day: "2026-06-02",
+		outcome: "solved",
+	} as const;
+	expect(badgeProgress([], 0, [success, help])).toMatchObject({
+		recall: 1,
+		comeback: 1,
+	});
+	expect(badgeProgress([], 0, [help, success]).comeback).toBe(0);
+	expect(
+		badgeProgress([], 0, [{ ...success, entry_id: "two" }, help]).comeback,
+	).toBe(0);
 });

@@ -1,17 +1,9 @@
-import { useState, type ReactNode } from "react";
-import { Link, useLocation } from "react-router";
-import {
-	ArrowUpRight,
-	BookMarked,
-	CalendarCheck,
-	Check,
-	CircleCheck,
-	Clock3,
-	RotateCw,
-	Layers,
-	ChevronRight,
-	Archive,
-} from "lucide-react";
+import { ActivityMap, dailyCounts } from "./components/ActivityMap";
+import { Footer } from "./components/Policies";
+import { formatDay } from "./domain/dates";
+import { useEffect, useState, type ReactNode } from "react";
+import { Link, useLocation, useNavigate } from "react-router";
+import { ArrowUpRight, Check, Clock3, Layers, Archive } from "lucide-react";
 import LibraryFilters from "./LibraryFilters";
 import LogSolveForm from "./LogSolveForm";
 import {
@@ -23,12 +15,7 @@ import {
 } from "./domain/library";
 import { daysBetween, streaks, type ReviewAction } from "./domain/review";
 import { usePractice } from "./usePractice";
-import {
-	ReviewTools,
-	Calendar,
-	ManageButton,
-	formatDay,
-} from "./components/ReviewTools";
+import { ReviewTools, Calendar, ManageButton } from "./components/ReviewTools";
 import { Shell, Modal } from "./components/Shell";
 import Insights from "./components/Insights";
 import { Badges } from "./components/Badges";
@@ -77,6 +64,46 @@ export default function App({
 	const [archived, showArchived] = useState(false);
 	const [notice, setNotice] = useState("");
 	const pathname = useLocation().pathname.replace(/\/+$/, "") || "/";
+	const navigate = useNavigate();
+	const [focusSearch, setFocusSearch] = useState(false);
+	useEffect(() => {
+		if (!focusSearch || !entries || pathname !== "/library") return;
+		document.getElementById("library-search")?.focus();
+		setFocusSearch(false);
+	}, [focusSearch, entries, pathname]);
+	useEffect(() => {
+		function shortcut(e: KeyboardEvent) {
+			if (
+				logging ||
+				editing ||
+				e.metaKey ||
+				e.ctrlKey ||
+				e.altKey ||
+				e.defaultPrevented ||
+				document.querySelector("dialog[open]") ||
+				(e.target instanceof HTMLElement &&
+					e.target.closest("input,textarea,select,[contenteditable]"))
+			)
+				return;
+			if (e.key === "n") {
+				e.preventDefault();
+				clearFormFeedback();
+				setLogging(true);
+			}
+			if (e.key === "/") {
+				e.preventDefault();
+				setFocusSearch(true);
+				if (pathname !== "/library") navigate("/library");
+			}
+		}
+		window.addEventListener("keydown", shortcut);
+		return () => window.removeEventListener("keydown", shortcut);
+	});
+	useEffect(() => {
+		if (!notice) return;
+		const t = setTimeout(() => setNotice(""), 3000);
+		return () => clearTimeout(t);
+	}, [notice]);
 	if (loadFailed)
 		return (
 			<main className="setup">
@@ -86,7 +113,7 @@ export default function App({
 		);
 	if (!entries)
 		return (
-			<main className="setup">
+			<main className="setup skeleton">
 				<p role="status">Loading your library…</p>
 			</main>
 		);
@@ -181,118 +208,99 @@ export default function App({
 		</section>
 	);
 	const dashboard = (
-		<>
-			<section className="hero">
-				<span className="eyebrow">
-					{formatDay(today, {
-						weekday: "long",
-						month: "long",
-						day: "numeric",
-					})}
-				</span>
-				<h2>
-					{dueToday.length === 0
-						? entries.length
-							? "All caught up."
-							: "Start your streak."
-						: `${dueToday.length} review${dueToday.length === 1 ? "" : "s"} due.`}
-				</h2>
-				<p>
-					{dueToday.length === 0
-						? entries.length
-							? "Keep going with a new problem."
-							: "Log a solve to schedule your first review."
-						: "Pick up where you left off."}
-				</p>
-				<button
-					onClick={
-						dueToday.length
-							? () =>
-									listActions.edit({
-										entry: dueToday[0],
-										action: "solved",
-									})
-							: openLog
-					}
-				>
-					{dueToday.length ? "Review first problem" : "Add a problem"}
-					<ChevronRight />
-				</button>
+		<div className="stack today-stack">
+			<section className="panel queue" aria-label="Today">
+				<div className="row spread">
+					<div>
+						<small className="date-caption">
+							{formatDay(today)}
+						</small>
+						<h2>
+							{dueToday.length
+								? `${dueToday.length} review${dueToday.length === 1 ? "" : "s"} due.`
+								: "Review queue"}
+						</h2>
+					</div>
+					{dueToday.length > 0 ? (
+						<button
+							className="subtle"
+							onClick={() =>
+								listActions.edit({
+									entry: dueToday[0],
+									action: "solved",
+								})
+							}
+						>
+							Review first problem <ArrowUpRight />
+						</button>
+					) : (
+						<Link className="flat" to="/library">
+							Library <ArrowUpRight />
+						</Link>
+					)}
+				</div>
+				{dueToday.length ? (
+					<EntryList entries={dueToday} {...listActions} queue />
+				) : (
+					<div
+						className={
+							"empty " +
+							(notice === "Review recorded." ? "complete" : "")
+						}
+					>
+						<span className="stamp">
+							<Check />
+						</span>
+						<h3>
+							{entries.length
+								? "All caught up."
+								: "No reviews due."}
+						</h3>
+						<p>
+							{entries.length
+								? "Your next reviews will appear here."
+								: "Log your first solve to schedule a review for tomorrow."}
+						</p>
+					</div>
+				)}
 			</section>
 			<div className="metrics">
 				{[
-					[CalendarCheck, "Day streak", streak.current],
+					[streak.current, "Day streak"],
 					[
-						CircleCheck,
+						entries.filter((e) => e.status === "solved").length,
 						"Solved",
-						active.filter((e) => e.status === "solved").length,
 					],
 					[
-						BookMarked,
-						"To solve",
-						active.filter((e) => e.status === "to-solve").length,
-					],
-					[
-						RotateCw,
+						history.filter((e) => e.kind === "review").length,
 						"Reviews",
-						history.filter((a) => a.kind === "review").length,
 					],
-				].map(([Icon, label, n]) => (
-					<section className="metric" key={String(label)}>
-						<span>
-							{typeof Icon !== "string" &&
-								typeof Icon !== "number" && <Icon />}
-						</span>
-						<div>
-							<b>{String(n)}</b>
-							<small>{String(label)}</small>
-						</div>
-					</section>
+					[
+						active.filter((e) => e.status === "to-solve").length,
+						"To solve",
+					],
+				].map(([n, label]) => (
+					<div className="metric" key={label}>
+						<b>{n}</b>
+						<small>{label}</small>
+					</div>
 				))}
 			</div>
-			<div className="dashboard">
-				<div className="stack">
-					<section className="panel" aria-label="Today">
-						<div className="row spread">
-							<h2>
-								Review queue <em>{dueToday.length}</em>
-							</h2>
-							<Link className="flat" to="/calendar">
-								Calendar <ArrowUpRight />
-							</Link>
-						</div>
-						{dueToday.length ? (
-							<EntryList
-								entries={dueToday}
-								{...listActions}
-								queue
-							/>
-						) : (
-							<div className="empty">
-								<span className="stamp">
-									<Check />
-								</span>
-								<h3>No reviews due.</h3>
-								<p>
-									We’ll bring your problems back at the right
-									time.
-								</p>
-							</div>
-						)}
-					</section>
-					{library}
+			{!historyError && historyReady && (
+				<ActivityMap days={dailyCounts(history)} today={today} />
+			)}
+			<section className="panel upcoming">
+				<div className="row spread">
+					<h2>
+						<Clock3 /> Coming up
+					</h2>
+					<Link className="flat" to="/calendar">
+						Calendar <ArrowUpRight />
+					</Link>
 				</div>
-				<div className="stack">
-					<Calendar {...calendar} compact />
-					<section className="panel upcoming">
-						<h2>
-							<Clock3 /> Coming up
-						</h2>
-						{upcoming(active, today)}
-					</section>
-				</div>
-			</div>
-		</>
+				{upcoming(active, today)}
+			</section>
+		</div>
 	);
 	return (
 		<Shell due={dueToday.length} log={openLog} account={account}>
@@ -315,6 +323,7 @@ export default function App({
 				<Calendar {...calendar} />
 			) : pathname === "/badges" ? (
 				<Badges
+					history={history}
 					owner={userId}
 					entries={entries}
 					currentStreak={
@@ -325,12 +334,19 @@ export default function App({
 			) : pathname === "/insights" ? (
 				<div className="stack">
 					<Insights {...calendar} />
-					<Board key={historyVersion} comparison />
 				</div>
 			) : pathname === "/settings" ? (
 				<div className="stack">
 					{zone}
 					<ProfileSettings owner={userId} />
+					<section className="panel stack danger-page">
+						<h2>Danger zone</h2>
+						<p>
+							Deleting your account permanently removes your
+							journal.
+						</p>
+						<Link to="/settings/delete">Delete account →</Link>
+					</section>
 				</div>
 			) : pathname === "/lists" ? (
 				<Lists owner={userId} entries={entries} />
@@ -375,11 +391,16 @@ export default function App({
 						onChange={review}
 						close={() => {
 							edit(null);
-							setNotice("Changes saved.");
+							setNotice(
+								["solved", "need_help"].includes(editing.action)
+									? "Review recorded."
+									: "Changes saved.",
+							);
 						}}
 					/>
 				</Modal>
 			)}
+			<Footer />
 		</Shell>
 	);
 }
@@ -444,7 +465,10 @@ function EntryList({
 								<span>{platform}</span>
 								{entry.status === "solved" ? (
 									<>
-										<span>Solved {entry.practiceDay}</span>
+										<span>
+											Solved{" "}
+											{formatDay(entry.practiceDay)}
+										</span>
 										<span className={queue ? "due" : ""}>
 											{entry.paused
 												? "Paused"
@@ -452,7 +476,8 @@ function EntryList({
 													? days > 0
 														? days + "d overdue"
 														: "Due today"
-													: "Due " + entry.dueDay}
+													: "Due " +
+														formatDay(entry.dueDay)}
 										</span>
 									</>
 								) : (

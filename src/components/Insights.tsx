@@ -48,12 +48,14 @@ export default function Insights({
 	);
 	return (
 		<div className="stack">
-			<section className="hero">
+			<section className="panel summary">
 				<span className="eyebrow">Current streak</span>
 				<h2>
 					{current} {current === 1 ? "day" : "days"}
 				</h2>
-				<p>Personal best · {longest} days</p>
+				<p>
+					Personal best · {longest} {longest === 1 ? "day" : "days"}
+				</p>
 				<Link to="/badges" className="button badge-shortcut">
 					<Medal size={18} />
 					View badges

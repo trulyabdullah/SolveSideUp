@@ -132,18 +132,25 @@ for (const [url, catalog] of [
 			await expect(log).toBeFocused();
 			await page.getByRole("button", { name: "Need help" }).click();
 			await dialog.getByRole("button", { name: "Record review" }).click();
+			await page.getByLabel("Toggle menu").click();
+			await page
+				.getByRole("navigation")
+				.getByRole("link", { name: "Library" })
+				.click();
 			const library = page.getByRole("region", { name: "Library" });
-			await expect(library).toContainText("Due 2026-06-02");
+			await expect(library).toContainText("Due 02 Jun 2026");
 			await library.getByLabel("Manage My own title").click();
 			await dialog.getByLabel("Next review").fill("2026-06-04");
 			await dialog.getByRole("button", { name: "Save changes" }).click();
-			await expect(library).toContainText("Due 2026-06-04");
+			await expect(library).toContainText("Due 04 Jun 2026");
 			await page.reload();
-			await expect(library).toContainText("Due 2026-06-04");
+			await expect(library).toContainText("Due 04 Jun 2026");
+			await page.getByLabel("Toggle menu").click();
+			await page.getByRole("link", { name: "Calendar" }).click();
 			await expect(page.getByLabel("Practice calendar")).toContainText(
 				"Needed help · My own title",
 			);
-			await expect(page.getByLabel("2026-06-04 due")).toBeVisible();
+			await expect(page.getByLabel("04 Jun 2026 due")).toBeVisible();
 			await fits(page);
 		},
 	);
@@ -185,11 +192,13 @@ test("two tabs send the original version and a stale review shows a reload promp
 		).toHaveAttribute("href", sample.url);
 	}
 	await page.getByText("Record review").click();
-	await expect(page.getByText("Due 2026-06-04")).toBeVisible();
+	await expect(page.getByText("04 Jun 2026", { exact: true })).toBeVisible();
 	await second.getByText("Record review").click();
 	await expect(second.getByRole("alert")).toContainText("another tab");
 	await second.reload();
-	await expect(second.getByText("Due 2026-06-04")).toBeVisible();
+	await expect(
+		second.getByText("04 Jun 2026", { exact: true }),
+	).toBeVisible();
 	expect(versions).toEqual([1, 1]);
 });
 test("owner, follower and anonymous visitor use separate sessions for sharing and revocation", async ({
@@ -266,7 +275,14 @@ test("owner, follower and anonymous visitor use separate sessions for sharing an
 					case "weekly":
 						return send(
 							profile.ranked
-								? [{ handle: "test_a", points: 1, rank: 1 }]
+								? [
+										{
+											handle: "test_a",
+											points: 1,
+											rank: 1,
+											solved: 1,
+										},
+									]
 								: [],
 						);
 					case "feed":
@@ -329,7 +345,7 @@ test("owner, follower and anonymous visitor use separate sessions for sharing an
 		/private-tag|Private title|Confidence/,
 	);
 	await b.goto("/?as=b");
-	await expect(b.getByText("No problems saved yet.")).toBeVisible();
+	await expect(b.getByText("No reviews due.")).toBeVisible();
 	await b.getByRole("link", { name: "Community" }).click();
 	await b.getByRole("button", { name: "Discover" }).click();
 	await b.getByRole("button", { name: "Follow", exact: true }).click();
@@ -364,11 +380,14 @@ test("dashboard fits narrow, tablet and desktop screens", async ({ page }) => {
 		await page.setViewportSize({ width, height: 860 });
 		await fits(page);
 		if ([1440, 360].includes(width))
-			await page.screenshot({ path: "tmp/dashboard-" + width + ".png" });
+			await page.screenshot({
+				animations: "disabled",
+				path: "tmp/dashboard-" + width + ".png",
+			});
 	}
 });
 
-test("all four badge designs, progress, permanent awards and sharing controls", async ({
+test("all eight badge designs, progress, permanent awards and sharing controls", async ({
 	page,
 }) => {
 	let unlocked = false;
@@ -422,9 +441,9 @@ test("all four badge designs, progress, permanent awards and sharing controls", 
 	});
 	await page.goto("/?as=a");
 	await page.getByRole("link", { name: "Badges" }).click();
-	await expect(page.getByText("0 of 4 earned")).toBeVisible();
-	await expect(page.getByText("Locked", { exact: true })).toHaveCount(4);
-	await expect(page.locator("article .badge-art")).toHaveCount(4);
+	await expect(page.getByText("0 of 8 earned")).toBeVisible();
+	await expect(page.getByText("Locked", { exact: true })).toHaveCount(8);
+	await expect(page.locator("article .badge-art")).toHaveCount(8);
 	for (const [title, value] of [
 		["10-day streak", "1"],
 		["100-day streak", "1"],
@@ -442,13 +461,16 @@ test("all four badge designs, progress, permanent awards and sharing controls", 
 		await page.setViewportSize({ width, height: 900 });
 		await fits(page);
 		if ([1366, 360].includes(width))
-			await page.screenshot({ path: "tmp/badges-" + width + ".png" });
+			await page.screenshot({
+				animations: "disabled",
+				path: "tmp/badges-" + width + ".png",
+			});
 	}
 	await page.getByLabel("Toggle menu").click();
 	await page.getByRole("link", { name: "Insights" }).click();
 	unlocked = true;
 	await page.getByRole("link", { name: "View badges" }).click();
-	await expect(page.getByText("1 of 4 earned")).toBeVisible();
+	await expect(page.getByText("1 of 8 earned")).toBeVisible();
 	const checkbox = page.getByRole("checkbox", {
 		name: "Show 10-day streak on public profile",
 	});
@@ -465,4 +487,237 @@ test("all four badge designs, progress, permanent awards and sharing controls", 
 	await expect(page.getByRole("alert")).toContainText("Could not save");
 	await expect(checkbox).not.toBeChecked();
 	expect(visible).toBe(false);
+});
+test("public home, interactive review demo, policy links and missing page", async ({
+	page,
+}) => {
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await page.goto("/?as=visitor");
+	await expect(
+		page.getByRole("button", { name: "Continue with Google" }),
+	).toBeVisible();
+	await page.evaluate(() => document.fonts.ready);
+	for (const width of [1280, 768, 390, 320]) {
+		await page.setViewportSize({ width, height: 855 });
+		await fits(page);
+		if (width === 1280 || width === 390)
+			await page.screenshot({
+				path: "tmp/landing-" + width + ".png",
+				fullPage: true,
+			});
+	}
+	if (process.env.UPDATE_SOCIAL) {
+		await page.setViewportSize({ width: 1200, height: 630 });
+		const style = await page.addStyleTag({
+			content:
+				".site-head,.pitch button,.pitch small,.tour,.outro,.footer,.art-caption{display:none!important}.pitch{height:630px;padding:0!important}.pitch .kicker{font-size:20px}.kicker:before{content:'SolveSideUp  /  '}.kicker i{display:none}.pitch p{margin-bottom:0}.pitch .kicker{font-size:15px}",
+		});
+		await page.screenshot({ path: "public/share.png" });
+		await style.evaluate((el) => el.parentNode?.removeChild(el));
+	}
+	await page.getByRole("button", { name: /Revisit/ }).click();
+	await page.getByRole("button", { name: "Need help" }).click();
+	await expect(page.getByText("Try again tomorrow")).toBeVisible();
+	await page.getByRole("button", { name: "Reset demo" }).click();
+	await page.getByRole("button", { name: "Reviewed" }).click();
+	await expect(page.getByText("Review again in 3 days")).toBeVisible();
+	await page.getByRole("button", { name: /Improve/ }).click();
+	await expect(page.getByText("90%")).toBeVisible();
+	for (const name of ["Terms", "Privacy", "Cookies", "Copyright"]) {
+		await page.getByRole("contentinfo").getByRole("link", { name }).click();
+		await expect(page.getByRole("heading", { level: 1 })).toContainText(
+			name,
+		);
+		await expect(
+			page.getByRole("link", { name: "theabdullahcontact@gmail.com" }),
+		).toBeVisible();
+		await fits(page);
+	}
+	await page.goto("/missing?as=visitor");
+	await expect(
+		page.getByRole("heading", { name: "Page unavailable" }),
+	).toBeVisible();
+});
+test("username rules, availability and saving a private profile together with the practice zone", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 360, height: 900 });
+	let saved = false;
+	await page.route("**/rest/v1/**", async (route) => {
+		const req = route.request();
+		const body = req.postDataJSON();
+		const path = new URL(req.url()).pathname;
+		if (path.endsWith("handle_available"))
+			return route.fulfill({ json: body.candidate !== "taken" });
+		if (path.endsWith("finish_setup")) {
+			expect(body).toMatchObject({
+				p_owner: "new",
+				p_handle: "new_user",
+				p_name: "Demo",
+				p_zone: "UTC",
+			});
+			saved = true;
+			return route.fulfill({ status: 204 });
+		}
+		return route.fulfill({ json: [] });
+	});
+	await page.goto("/?as=new");
+	const username = page.getByLabel("Username");
+	const submit = page.getByRole("button", { name: "Continue" });
+	await username.fill("2!");
+	await expect(submit).toBeDisabled();
+	await expect(page.locator("#rules .success")).toHaveCount(0);
+	await username.fill("taken");
+	await expect(page.getByText(/Taken. Try/)).toBeVisible();
+	await expect(submit).toBeDisabled();
+	await username.fill("New_User");
+	await expect(page.locator("#rules .success")).toHaveCount(3);
+	await expect(page.getByText("Available", { exact: true })).toBeVisible();
+	await page.getByLabel("Display name").fill("Demo");
+	await page.getByLabel("Practice time zone").selectOption("UTC");
+	await fits(page);
+	await page.screenshot({ path: "tmp/signup.png", fullPage: true });
+	await submit.click();
+	await expect(page.getByText("No reviews due.")).toBeVisible();
+	expect(saved).toBe(true);
+});
+test("account deletion requires exact confirmation and handles an expired verification", async ({
+	page,
+}) => {
+	let verified = false;
+	let attempts = 0;
+	await page.route("**/rest/v1/rpc/account_removal", async (route) => {
+		const body = route.request().postDataJSON();
+		if (body.p_step === "delete") {
+			expect(body.p_confirm).toBe("DELETE");
+			attempts++;
+			return route.fulfill({ json: false });
+		}
+		expect(body.p_step).toBe("check");
+		return route.fulfill({ json: verified });
+	});
+	await page.goto("/settings/delete?as=removal");
+	await expect(
+		page.getByRole("button", { name: "Verify with Google" }),
+	).toBeVisible();
+	await expect(page.getByRole("textbox")).toHaveCount(0);
+	verified = true;
+	await page.reload();
+	const submit = page.getByRole("button", {
+		name: "Permanently delete account",
+	});
+	await page.getByRole("textbox").fill("delete");
+	await expect(submit).toBeDisabled();
+	await page.getByRole("textbox").fill("DELETE");
+	await submit.click();
+	await expect(page.getByRole("alert")).toContainText("Verification expired");
+	await expect(submit).toHaveCount(0);
+	expect(attempts).toBe(1);
+});
+test("weekly global and following results stay distinct and fit on mobile", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 360, height: 840 });
+	const me = {
+		handle: "test_account",
+		solved: 2,
+		points: 3,
+		mine: true,
+		rank: 1,
+	};
+	await page.route("**/rest/v1/rpc/community", (route) =>
+		route.fulfill({
+			json:
+				route.request().postDataJSON().p_page === "weekly"
+					? [
+							me,
+							{
+								handle: "a_very_long_username_123",
+								solved: 1,
+								points: 2,
+								rank: 2,
+							},
+						]
+					: [me],
+		}),
+	);
+	await page.goto("/leaderboard");
+	await expect(page.getByRole("row")).toHaveCount(3);
+	await expect(
+		page.getByRole("button", { name: "Next week" }),
+	).toBeDisabled();
+	await page.getByRole("button", { name: "Previous week" }).click();
+	await expect(page.getByRole("button", { name: "Next week" })).toBeEnabled();
+	await expect(page.getByRole("row")).toHaveCount(3);
+	await fits(page);
+	await page.screenshot({ path: "tmp/board.png", animations: "disabled" });
+	await page.setViewportSize({ width: 320, height: 820 });
+	await fits(page);
+	for (const header of await page.getByRole("columnheader").all())
+		expect(await header.evaluate((el) => el.clientHeight < 50)).toBe(true);
+	await page.getByRole("button", { name: "Following" }).click();
+	await expect(page.getByRole("row")).toHaveCount(2);
+	await expect(
+		page.getByText("No shared scores from people you follow."),
+	).toBeVisible();
+	await page.getByText("How scoring works").click();
+	await expect(page.getByText(/First solves only/)).toBeVisible();
+	await fits(page);
+});
+test("keyboard shortcuts, heatmap navigation and public profile layout", async ({
+	page,
+}) => {
+	await page.goto("/");
+	await expect(page.getByText("2 reviews due.")).toBeVisible();
+	await page.getByLabel("01 Jun 2026 · 0 attempts").focus();
+	await page.keyboard.press("ArrowUp");
+	await expect(page.getByLabel("31 May 2026 · 3 attempts")).toBeFocused();
+	await page.keyboard.press("/");
+	await expect(page.getByRole("searchbox")).toBeFocused();
+	await page.keyboard.press("n");
+	await expect(page.getByRole("searchbox")).toHaveValue("n");
+	await page.getByRole("heading", { level: 1 }).click();
+	await page.keyboard.press("n");
+	await expect(page.getByRole("dialog")).toBeVisible();
+	await page.keyboard.press("Escape");
+	await page.route("**/rest/v1/rpc/community", (route) =>
+		route.fulfill({
+			json: {
+				handle: "sample_journal",
+				name: "Sample Journal",
+				solved: 29,
+				streak: 6,
+				followers: 12,
+				following_count: 5,
+				links: ["https://example.com/"],
+				today: "2026-06-01",
+				activity_days: {
+					"2026-06-01": 4,
+					"2026-05-31": 2,
+					"2026-05-30": 3,
+				},
+				badges: [
+					"First Commit",
+					"Recall",
+					"10-day streak",
+					"Cross-platform",
+				],
+				lists: [{ id: "example", title: "Two pointers" }],
+			},
+		}),
+	);
+	await page.goto("/u/sample_journal");
+	await expect(
+		page.getByRole("heading", { name: "Sample Journal" }),
+	).toBeVisible();
+	for (const width of [1152, 360, 320]) {
+		await page.setViewportSize({ width, height: 820 });
+		await fits(page);
+		if (width === 360)
+			await page.screenshot({
+				path: "tmp/profile.png",
+				fullPage: true,
+				animations: "disabled",
+			});
+	}
 });

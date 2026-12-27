@@ -1,3 +1,5 @@
+import { formatDay } from "../domain/dates";
+import type { Attempt } from "../domain/review";
 import { useId } from "react";
 import { Link } from "react-router";
 import { LockKeyhole, CircleCheck } from "lucide-react";
@@ -7,139 +9,120 @@ import { awards, displayAward } from "../lib/community";
 import { useAction, useRemote } from "./remote";
 import "./badges.css";
 
-// Flat enamel pins. Each mark has a distinct silhouette and palette.
+const motifs: Record<BadgeCode, React.ReactNode> = {
+	first: (
+		<>
+			<path d="M43 46v28m0-8q0-11 14-11h10q10 0 10-10" />
+			<rect x="37" y="34" width="12" height="12" rx="3" />
+			<rect x="37" y="74" width="12" height="12" rx="3" />
+			<rect x="71" y="33" width="12" height="12" rx="3" />
+		</>
+	),
+	recall: (
+		<>
+			<path d="M34 56a26 26 0 1 1 5 20M33 40l1 17 17-4" />
+			<path d="m49 62 8 8 14-18" />
+		</>
+	),
+	comeback: (
+		<>
+			<path d="m31 65 15-17 17 21 23-28m-16 0h16v16" />
+			<path d="M32 82h55" opacity=".55" />
+		</>
+	),
+	platforms3: (
+		<>
+			<path d="m60 34 27 15-27 15-27-15zM34 61l26 15 26-15M34 73l26 15 26-15" />
+		</>
+	),
+	streak10: (
+		<>
+			<path d="M31 68h58M39 68a21 21 0 0 1 42 0M60 32v7M35 42l5 5M85 42l-5 5M43 77h34M53 85h14" />
+		</>
+	),
+	streak100: (
+		<>
+			<path d="m27 79 21-35 10 18 13-26 23 43zM50 78l12-24 7 7 7-9 12 18" />
+			<path d="M45 29v9m-5-4h10" />
+		</>
+	),
+	solves50: (
+		<>
+			<path d="M33 42h22M33 42v17h11a11 11 0 1 1-10 16" />
+			<rect x="66" y="41" width="20" height="39" rx="10" />
+		</>
+	),
+	topics20: (
+		<>
+			<circle cx="60" cy="60" r="27" />
+			<path
+				d="m77 43-12 22-22 12 12-22z"
+				fill="var(--light)"
+				strokeWidth="2"
+			/>
+		</>
+	),
+};
 function BadgeArt({ code }: { code: BadgeCode }) {
 	const id = useId();
 	return (
 		<svg
 			className={"badge-art " + code}
-			viewBox="0 0 120 128"
+			viewBox="0 0 120 120"
 			aria-hidden="true"
 		>
 			<defs>
-				<linearGradient id={id} x1="0" y1="0" x2="0.8" y2="1">
-					<stop stopColor="var(--enamel-light)" />
-					<stop offset="1" stopColor="var(--enamel)" />
+				<linearGradient id={id} x1=".2" y1="0" x2=".7" y2="1">
+					<stop stopColor="#fff" />
+					<stop offset=".21" stopColor="var(--light)" />
+					<stop offset=".43" stopColor="var(--tone)" />
+					<stop offset=".55" stopColor="var(--core)" />
+					<stop offset=".89" stopColor="var(--tone)" />
+					<stop offset="1" stopColor="var(--light)" />
 				</linearGradient>
 			</defs>
 			<path
-				fill="var(--rim)"
-				d="M60 6 105 27 110 76 89 105 60 123 31 105 10 76 15 27Z"
-			/>
-			<path
 				fill={`url(#${id})`}
-				stroke="var(--rim)"
-				strokeWidth="3"
-				strokeLinejoin="round"
-				d="M60 4 105 25 110 72 89 101 60 119 31 101 10 72 15 25Z"
+				d="M60 2 109 29 111 88 60 118 9 88 11 29Z"
 			/>
 			<path
-				fill="none"
-				stroke="#fff"
-				strokeOpacity=".72"
-				strokeWidth="1.7"
-				d="m60 11 39 18 5 41-20 27-24 15-24-15-20-27 5-41z"
+				d="M60 2v12L23 36l-12-7zM60 118v-13l38-22 13 5z"
+				fill="white"
+				opacity=".37"
 			/>
 			<path
+				d="M9 88l14-6-1-45-11-8zM109 29l-12 8 1 46 13 5z"
+				fill="#000"
+				opacity=".25"
+			/>
+			<path
+				d="M60 13 100 36v47l-40 23-40-23V36z"
+				stroke="var(--light)"
+				strokeWidth="1.4"
 				fill="var(--core)"
-				d="m60 16 34 16 5 37-18 24-21 13-21-13-18-24 5-37z"
 			/>
-			{code === "streak10" && (
-				<>
-					<circle cx="60" cy="56" r="20" fill="#ffb33d" />
-					<path
-						d="M60 25v6M36 33l5 5m-13 13 6 1m50-19-5 5m13 13-6 1"
-						stroke="#ffe3a6"
-						strokeWidth="3.5"
-						strokeLinecap="round"
-					/>
-					<path
-						d="M24 69 40 55l13 6 24-13 20 16-20 27-17 11-20-12z"
-						fill="#207268"
-					/>
-					<path
-						d="M27 72 43 63l31 7 23-6-18 26-19 14-20-13z"
-						fill="#103e40"
-					/>
-					<path
-						d="m36 73 51-1-29 7 12 3-21 12 9-10-13-4 20-5z"
-						fill="#ffdc8e"
-					/>
-				</>
-			)}
-			{code === "streak100" && (
-				<>
-					<path
-						d="m61 23 2.7 7 7.3 2.6-7.3 2.6L61 43l-2.8-7.8-7.2-2.6 7.2-2.6zM34 43h5v5h-5zm46-5h4v4h-4z"
-						fill="#fee09e"
-					/>
-					<path
-						d="m23 67 18-15 13 10 11-18 9 15 8-6 15 15-18 24-19 13-21-13z"
-						fill="#8b86d3"
-					/>
-					<path
-						d="m26 71 14-11 7 9 18-25 19 28 10-4-15 24-19 13-20-13z"
-						fill="#d5ceff"
-					/>
-					<path d="m65 44-8 26 13-5-9 18 23-11z" fill="#6962ad" />
-					<path
-						d="m31 78 15-9 12 13 20-7 11 4-9 13-20 13-20-13z"
-						fill="#423d79"
-					/>
-					<path
-						d="m37 57 4-5 6 5-5-1-2 2zm17 2 11-15 11 16-9-6-4 6-4-4z"
-						fill="white"
-					/>
-				</>
-			)}
-			{code === "solves50" && (
-				<>
-					<rect
-						x="30"
-						y="34"
-						width="60"
-						height="44"
-						rx="5"
-						fill="#0c4240"
-						stroke="#d2ffe8"
-						strokeWidth="3"
-					/>
-					<path d="M31 46h58" stroke="#d2ffe8" strokeWidth="2" />
-					<path
-						d="m48 54-9 8 9 8m24 0 9-8-9-8m-8-3-8 22"
-						stroke="#a4f6c8"
-						strokeWidth="3.5"
-						strokeLinecap="round"
-						strokeLinejoin="round"
-						fill="none"
-					/>
-					<path
-						d="m48 85 12 7 12-7"
-						stroke="#ffce71"
-						strokeLinecap="round"
-						strokeWidth="4"
-						fill="none"
-					/>
-				</>
-			)}
-			{code === "topics20" && (
-				<>
-					<path d="m60 27 27 15v30L60 88 33 72V42Z" fill="#b8eafa" />
-					<path d="m60 58 27-16v30L60 88Z" fill="#5197d6" />
-					<path d="m60 58-27-16v30l27 16z" fill="#76cbdf" />
-					<path
-						d="m33 42 27 16 27-16M60 58v30M46 34l28 16v30M74 34 46 50v30M33 57l27 16 27-16"
-						fill="none"
-						stroke="var(--core)"
-						strokeWidth="3"
-					/>
-					<path d="m60 28 11 6-11 6-11-6z" fill="#ffcc68" />
-				</>
-			)}
+			<path
+				d="M21 37 60 14l39 23-78 45z"
+				fill="var(--tone)"
+				opacity=".23"
+			/>
+			<path
+				d="m21 82 39 24 39-24-40 4z"
+				fill="var(--tone)"
+				opacity=".24"
+			/>
+			<g
+				fill="none"
+				stroke="var(--light)"
+				strokeWidth="4.5"
+				strokeLinecap="round"
+				strokeLinejoin="round"
+			>
+				{motifs[code]}
+			</g>
 		</svg>
 	);
 }
-
 export function PublicBadge({ title }: { title: string }) {
 	const goal = badgeGoals.find((g) => g.title === title);
 	return (
@@ -155,19 +138,21 @@ type BadgeProps = {
 	entries: LibraryEntry[];
 	currentStreak: number | null;
 	revision: number;
+	history: Attempt[];
 };
 export function Badges({
 	owner,
 	entries,
 	currentStreak,
 	revision,
+	history,
 }: BadgeProps) {
 	const { data, state, refresh, setData } = useRemote(
 		() => awards(owner),
 		owner + ":" + revision,
 	);
 	const { busy, msg, run } = useAction();
-	const progress = badgeProgress(entries, currentStreak);
+	const progress = badgeProgress(entries, currentStreak, history);
 	const total = badgeGoals.filter((goal) =>
 		data?.some((b) => b.code === goal.code),
 	).length;
@@ -195,7 +180,11 @@ export function Badges({
 					return (
 						<article
 							key={goal.code}
-							className={"panel badge-card " + goal.code}
+							className={
+								"panel badge-card " +
+								goal.code +
+								(award ? " unlocked" : "")
+							}
 							aria-label={goal.title}
 						>
 							<div className="badge-backdrop">
@@ -217,20 +206,12 @@ export function Badges({
 								)}
 							</div>
 							<div className="badge-details">
-								<h2>{goal.title}</h2>
+								<h2>{goal.label}</h2>
 								<p>{goal.detail}</p>
 								{award ? (
 									<div className="badge-earned">
 										<small>
-											Earned{" "}
-											{new Date(
-												award.earned_on + "T00:00Z",
-											).toLocaleDateString("en-US", {
-												month: "short",
-												day: "numeric",
-												year: "numeric",
-												timeZone: "UTC",
-											})}
+											Earned {formatDay(award.earned_on)}
 										</small>
 										<label className="row">
 											<input
@@ -279,11 +260,16 @@ export function Badges({
 									<div className="badge-progress">
 										<span className="row spread">
 											<small>
-												{goal.metric === "streak"
-													? "Current streak"
-													: goal.metric === "solves"
-														? "Distinct solves"
-														: "Catalog topics"}
+												{
+													{
+														streak: "Current streak",
+														solves: "Distinct solves",
+														topics: "Catalog topics",
+														platforms: "Platforms",
+														recall: "Reviews",
+														comeback: "Comebacks",
+													}[goal.metric]
+												}
 											</small>
 											<b>
 												{value === null

@@ -4,14 +4,14 @@ test.skip(
 	process.env.VERIFY_DEPLOYMENT !== "yes",
 	"Run explicitly with npm run test:deployed",
 );
-test.use({ baseURL: "https://solvesideup.pages.dev" });
 test("deployed Google button, keyboard access, refresh and cancelled auth", async ({
 	page,
 }) => {
 	await page.setViewportSize({ width: 360, height: 800 });
 	await page.goto("/");
-	const signIn = page.getByRole("button", { name: "Sign in with Google" });
+	const signIn = page.getByRole("button", { name: "Continue with Google" });
 	await expect(signIn).toBeVisible();
+	await page.keyboard.press("Tab");
 	await page.keyboard.press("Tab");
 	await page.keyboard.press("Tab");
 	await expect(signIn).toBeFocused();
@@ -53,6 +53,26 @@ test("direct links recheck visibility after reload and recover from a network er
 	);
 	await page.unroute(remote);
 	await page.getByRole("button", { name: "Retry" }).click();
+	await expect(
+		page.getByRole("heading", { name: "Page unavailable" }),
+	).toBeVisible();
+});
+test("published demo, legal pages and unknown routes", async ({ page }) => {
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await page.goto("/");
+	await page.getByRole("button", { name: /Revisit/ }).click();
+	await page.getByRole("button", { name: "Need help" }).click();
+	await expect(page.getByText("Try again tomorrow")).toBeVisible();
+	for (const slug of ["terms", "privacy", "cookies", "copyright"]) {
+		await page.goto("/" + slug);
+		await expect(page.getByRole("heading", { level: 1 })).toContainText(
+			new RegExp(slug, "i"),
+		);
+		await expect(
+			page.getByRole("link", { name: "theabdullahcontact@gmail.com" }),
+		).toBeVisible();
+	}
+	await page.goto("/unknown-page");
 	await expect(
 		page.getByRole("heading", { name: "Page unavailable" }),
 	).toBeVisible();

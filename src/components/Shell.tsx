@@ -18,17 +18,7 @@ import {
 export function Logo() {
 	return (
 		<Link className="brand" to="/">
-			<svg viewBox="0 0 42 40" width="40" height="40" aria-hidden="true">
-				<path
-					fill="currentColor"
-					d="M0 21 10 11l3 3-7 7 7 7-3 3zM42 21 32 11l-3 3 7 7-7 7 3 3z"
-				/>
-				<path
-					d="M11 22a10 10 0 0 1 20 0zM20 2h3v6h-3zM9 7l2-2 4 5-2 2zM34 7l-2-2-4 5 2 2z"
-					fill="#ef9b32"
-				/>
-				<path d="M13 25h16v3H13zM17 31h8v3h-8z" fill="currentColor" />
-			</svg>
+			<img src="/favicon.svg" alt="" width="37" height="37" />
 			SolveSideUp
 		</Link>
 	);
@@ -57,8 +47,16 @@ export function Shell({
 }) {
 	const [open, setOpen] = useState(false);
 	const location = useLocation();
+	useLayoutEffect(() => {
+		setOpen(false);
+	}, [location.pathname]);
 	return (
-		<div className="app-frame">
+		<div
+			className="app-frame"
+			onKeyDown={(e) => {
+				if (e.key === "Escape") setOpen(false);
+			}}
+		>
 			<aside className={open ? "side open" : "side"}>
 				<div className="row spread">
 					<Logo />
@@ -105,7 +103,7 @@ export function Shell({
 					</h1>
 					<button onClick={log}>
 						<Plus />
-						Log problem
+						Log problem<kbd aria-hidden="true">N</kbd>
 					</button>
 				</div>
 				{children}

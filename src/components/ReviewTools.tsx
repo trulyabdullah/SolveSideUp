@@ -23,14 +23,7 @@ import {
 import { shiftDay } from "../domain/practiceDay";
 import type { ReviewChange } from "../lib/reviews";
 
-export const formatDay = (
-	day: string,
-	opts: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" },
-) =>
-	new Date(day + "T00:00Z").toLocaleDateString("en-US", {
-		...opts,
-		timeZone: "UTC",
-	});
+import { formatDay } from "../domain/dates";
 type ReviewProps = {
 	today: string;
 	entries: LibraryEntry[];
@@ -301,13 +294,27 @@ export function ReviewTools({
 			{pick && (
 				<label>
 					{mode === "need_help" ? "Retry date" : "Next review"}
-					<input
-						type="date"
-						min={mode === "need_help" ? shiftDay(today, 1) : today}
-						value={date || suggested}
-						onChange={(e) => setDate(e.target.value)}
-						required
-					/>
+					<span className="date-picker">
+						<span aria-hidden="true">
+							{formatDay(date || suggested)}
+						</span>
+						<input
+							type="date"
+							aria-label={
+								mode === "need_help"
+									? "Retry date"
+									: "Next review"
+							}
+							min={
+								mode === "need_help"
+									? shiftDay(today, 1)
+									: today
+							}
+							value={date || suggested}
+							onChange={(e) => setDate(e.target.value)}
+							required
+						/>
+					</span>
 				</label>
 			)}
 			{error && <p role="alert">{error}</p>}
@@ -356,7 +363,13 @@ export function Calendar({
 			aria-label="Practice calendar"
 		>
 			<div className="row spread">
-				<h2>{formatDay(first, { month: "long", year: "numeric" })}</h2>
+				<h2>
+					{new Date(first + "T00:00Z").toLocaleDateString("en-GB", {
+						month: "long",
+						year: "numeric",
+						timeZone: "UTC",
+					})}
+				</h2>
 				<div className="row">
 					<button
 						className="icon"
@@ -392,7 +405,7 @@ export function Calendar({
 						return (
 							<button
 								aria-label={
-									key +
+									formatDay(key) +
 									(doneDays.has(key) ? " completed" : "") +
 									(dueDays.has(key) ? " due" : "")
 								}
@@ -426,13 +439,7 @@ export function Calendar({
 				</span>
 			</div>
 			<div className="day-summary">
-				<strong>
-					{formatDay(day, {
-						weekday: "short",
-						month: "short",
-						day: "numeric",
-					})}
-				</strong>
+				<strong>{formatDay(day)}</strong>
 				{attempts.map((a) => (
 					<p key={a.id}>
 						{a.kind === "first_solve"

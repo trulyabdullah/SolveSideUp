@@ -44,7 +44,7 @@ test("settings gate the library and only a saved zone changes Yesterday", async 
 	const zone = await screen.findByLabelText("Practice time zone");
 	expect(loadLibrary).not.toHaveBeenCalled();
 	await user.selectOptions(zone, "UTC");
-	await user.click(screen.getByRole("button", { name: "Save time zone" }));
+	await user.click(screen.getByRole("button", { name: "Skip for now" }));
 	expect(saveTimeZone).toHaveBeenCalledWith("b", "UTC", true);
 	await user.click(
 		await screen.findByRole("button", { name: "Log problem" }),
@@ -74,11 +74,15 @@ test("failed initial settings save leaves the selected zone and hides private en
 		timeZone: null,
 	});
 	vi.mocked(saveTimeZone).mockRejectedValueOnce(new Error("offline"));
-	render(<AccountTracker userId="b" />);
+	render(
+		<MemoryRouter>
+			<AccountTracker userId="b" />
+		</MemoryRouter>,
+	);
 	const zone =
 		await screen.findByLabelText<HTMLSelectElement>("Practice time zone");
 	await user.selectOptions(zone, "UTC");
-	await user.click(screen.getByRole("button", { name: "Save time zone" }));
+	await user.click(screen.getByRole("button", { name: "Skip for now" }));
 	expect(screen.getByRole("alert").textContent).toContain("Try again");
 	expect(zone.value).toBe("UTC");
 	expect(loadLibrary).not.toHaveBeenCalled();

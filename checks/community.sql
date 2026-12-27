@@ -98,7 +98,7 @@ do $$
 declare a uuid:=current_setting('test.a')::uuid; b uuid:=current_setting('test.b')::uuid;
 begin
  perform set_config('request.jwt.claim.sub',a::text,true);
- update public.badge_awards set visible=true where user_id=a;
+ update public.badge_awards set visible=true where user_id=a and code='streak10';
  if public.community('profile','demo_a')#>>'{badges,0}' is distinct from '10-day streak' then raise exception 'Badge hidden'; end if;
  perform public.edit_community(a,'save_list',(public.community('own_lists')->0)||'{"published":false}');
  update public.profiles set discoverable=false,ranked=false,activity=false where user_id=a;
