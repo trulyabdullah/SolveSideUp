@@ -41,19 +41,21 @@
 	color: var(--accent);
 	background: #243832;
 }
-.workspace [data-rating]:is([data-rating="Easy"], [data-rating="High"]) {
+:is(.workspace, .sample-view)
+	[data-rating]:is([data-rating="Easy"], [data-rating="High"]) {
 	--tone: #a6f0d0;
 	--shade: #163027;
 }
-.workspace [data-rating="Medium"] {
+:is(.workspace, .sample-view) [data-rating="Medium"] {
 	--tone: #ffda96;
 	--shade: #302617;
 }
-.workspace [data-rating]:is([data-rating="Hard"], [data-rating="Low"]) {
+:is(.workspace, .sample-view)
+	[data-rating]:is([data-rating="Hard"], [data-rating="Low"]) {
 	--tone: #efbaff;
 	--shade: #31203a;
 }
-.workspace
+:is(.workspace, .sample-view)
 	:is(
 		[data-rating]:not([data-rating="all"]),
 		.language-pill,
@@ -65,7 +67,7 @@
 	background-color: var(--shade, #232535);
 	color: var(--tone, #d0d4ff);
 }
-.workspace
+:is(.workspace, .sample-view)
 	[data-rating]:is(
 		[data-rating="Unrated"],
 		[data-rating="Unknown"],
@@ -75,7 +77,7 @@
 	--tone: #c6ccc9;
 	--shade: #1c201f;
 }
-.workspace span:is([data-rating], .language-pill) {
+:is(.workspace, .sample-view) span:is([data-rating], .language-pill) {
 	padding: 0.2rem 0.52rem;
 	border-radius: 5px;
 	display: inline-block;

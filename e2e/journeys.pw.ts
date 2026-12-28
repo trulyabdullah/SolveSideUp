@@ -527,9 +527,7 @@ test("public home, interactive review demo, policy links and missing page", asyn
 }) => {
 	await page.emulateMedia({ reducedMotion: "reduce" });
 	await page.goto("/?as=visitor");
-	await expect(
-		page.getByRole("button", { name: "Continue with Google" }),
-	).toBeVisible();
+	await expect(page.getByRole("button", { name: "Try Two Sum" })).toBeVisible();
 	await page.evaluate(() => document.fonts.ready);
 	for (const width of [1280, 768, 390, 320]) {
 		await page.setViewportSize({ width, height: 855 });
@@ -544,11 +542,8 @@ test("public home, interactive review demo, policy links and missing page", asyn
 		await page.setViewportSize({ width: 1200, height: 630 });
 		const style = await page.addStyleTag({
 			content:
-				".landing .site-head>*:not(.brand),.hero-actions,.pitch small,.orbit-options,.descend{display:none!important}.landing .site-head .brand{font-size:28px}.landing .pitch{min-height:630px;--center:44%;--globe:610px}.landing .pitch-copy p{font-size:20px}.landing .pitch-copy{padding-bottom:30px}",
+				".landing .site-head>*:not(.brand),.trial,.review-path>p{display:none!important}.landing .site-head .brand{font-size:27px}.landing .intro{padding:64px 0 0}.landing .review-path{margin-top:42px}",
 		});
-		await page
-			.locator(".summit-art")
-			.evaluate((img: HTMLImageElement) => img.decode());
 		await page.evaluate(
 			() =>
 				new Promise<void>((resolve) =>
@@ -558,19 +553,6 @@ test("public home, interactive review demo, policy links and missing page", asyn
 		await page.screenshot({ path: "public/share.png" });
 		await style.evaluate((el) => el.parentNode?.removeChild(el));
 	}
-	await page.getByRole("button", { name: "2", exact: true }).click();
-	await page.getByRole("button", { name: "7", exact: true }).click();
-	await expect(page.getByText(/Solved. Would you remember/)).toBeVisible();
-	await page.getByRole("button", { name: /Next/ }).click();
-	await expect(page.getByText("Make 18")).toBeVisible();
-	await page.getByRole("button", { name: /Revisit/ }).click();
-	await page.getByRole("button", { name: "Need help" }).click();
-	await expect(page.getByText("Try again tomorrow")).toBeVisible();
-	await page.getByRole("button", { name: "Reset demo" }).click();
-	await page.getByRole("button", { name: "Reviewed" }).click();
-	await expect(page.getByText("Review again in 3 days")).toBeVisible();
-	await page.getByRole("button", { name: /Improve/ }).click();
-	await expect(page.getByText("90%", { exact: true })).toBeVisible();
 	for (const name of ["Terms", "Privacy", "Cookies", "Consent", "Copyright"]) {
 		await page.getByRole("contentinfo").getByRole("link", { name }).click();
 		await expect(page.getByRole("heading", { level: 1 })).toContainText(name);
@@ -631,6 +613,12 @@ test("username rules, availability and saving a private profile together with th
 	).toBeVisible();
 	await fits(page);
 	await page.screenshot({ path: "tmp/first-day.png", animations: "disabled" });
+	await page
+		.getByRole("button", { name: "Fourth review after 14 days" })
+		.click();
+	await expect(page.locator(".review-path p")).toContainText(
+		"14 days after the previous review",
+	);
 	await page.getByRole("button", { name: "Add your first problem" }).click();
 	await expect(page.getByRole("dialog", { name: "Log problem" })).toBeVisible();
 	expect(saved).toBe(true);
@@ -887,190 +875,169 @@ test("mobile controls, profile previews, tiered gallery and single-line labels",
 	await page.keyboard.press("Escape");
 	await expect(page.getByRole("dialog")).toHaveCount(0);
 });
-test("short phones can scroll to the orbit controls before the keyboard", async ({
-	page,
-}) => {
-	await page.setViewportSize({ width: 320, height: 568 });
-	await page.emulateMedia({ reducedMotion: "no-preference" });
-	await page.goto("/?as=visitor");
-	const pause = page.getByRole("button", { name: "Pause orbit" });
-	await pause.scrollIntoViewIfNeeded();
-	await expect(pause).toBeInViewport({ ratio: 0.95 });
-	await pause.click();
-	await page.getByRole("link", { name: "Play Two Sum" }).click();
-	await expect(page.getByText("Make 9")).toBeInViewport();
-	await fits(page);
-});
-for (const width of [360, 1280]) {
+for (const width of [320, 390, 1280]) {
 	test(
-		"the globe spins on demand and the city jumps to the selected demo at " +
-			width,
+		"practice demo shares problem, date and review history at " + width,
 		async ({ page }) => {
-			const reduce = width === 360;
+			await page.setViewportSize({ width, height: 736 });
+			await page.clock.setFixedTime(new Date("2026-05-08T12:00:00Z"));
 			await page.emulateMedia({
-				reducedMotion: reduce ? "reduce" : "no-preference",
+				reducedMotion: width === 320 ? "reduce" : "no-preference",
 			});
-			await page.setViewportSize({ width, height: 800 });
 			await page.goto("/?as=visitor");
-			const globe = page.getByRole("slider", {
-				name: "Rotate the problem globe",
-			});
-			await expect(globe).toBeInViewport();
-			if (!reduce)
-				await page.getByRole("button", { name: "Pause orbit" }).click();
+			const intro = page.locator(".intro");
+			const journal = page.locator("#journal");
+			await intro.getByRole("button", { name: "Try Two Sum" }).click();
+			await expect(intro.getByRole("link", { name: "Two Sum" })).toBeVisible();
+			await intro.getByRole("button", { name: "Need help" }).click();
+			await expect(intro.getByRole("status")).toContainText(
+				"Try again tomorrow",
+			);
+			const next = await intro.getByRole("status").locator("p").textContent();
 			await expect(
-				page.getByRole("button", { name: "Play orbit" }),
+				journal.getByText("Due " + next!.split(" · ")[1]),
 			).toBeVisible();
-			await globe.press("Home");
-			await globe.press("ArrowRight");
-			await expect(globe).toHaveAttribute("aria-valuenow", "20");
-			const box = (await globe.boundingBox())!;
-			const x = box.x + box.width / 2,
-				y = box.y + box.height / 2;
-			await page.mouse.move(x, y);
-			await page.mouse.down();
-			await page.mouse.move(x + 50, y, { steps: 4 });
-			await page.mouse.up();
-			await expect(globe).not.toHaveAttribute("aria-valuenow", "20");
-			await page.getByRole("button", { name: /Weekly rankings/ }).click();
-			const demo = page.locator("#community");
+			await intro.getByRole("button", { name: "Try another outcome" }).click();
+			await intro.getByRole("button", { name: "Reviewed" }).click();
+			await expect(intro.getByRole("status")).toContainText(
+				"Next review in 3 days",
+			);
+			await expect(intro.getByRole("status").locator("p")).not.toHaveText(
+				next!,
+			);
+			await journal
+				.getByRole("button", { name: "Calendar", exact: true })
+				.click();
 			await expect(
-				demo.getByRole("button", { name: "Leaderboard" }),
-			).toHaveAttribute("aria-pressed", "true");
-			await expect(
-				demo.getByRole("switch", { name: "Join demo leaderboard" }),
-			).toBeInViewport();
+				journal.getByRole("region", { name: "Practice calendar" }),
+			).toBeVisible();
+			await journal.getByLabel("Next month").click();
+			await journal.getByLabel("Go to today").click();
 			await fits(page);
+			await journal.getByRole("button", { name: "Insights" }).click();
+			await expect(journal.getByText("Reviewed 1")).toBeVisible();
+			await journal.getByRole("button", { name: "Badges" }).click();
+			await journal.getByRole("button", { name: "Double Digits" }).click();
+			await expect(
+				journal.getByText("Solve 10 distinct problems."),
+			).toBeVisible();
+			await fits(page);
+			await intro.getByRole("button", { name: "Start over" }).click();
+			await expect(
+				page.getByRole("textbox", { name: "Problem URL" }),
+			).toBeFocused();
 		},
 	);
-}
-test("the visible demo counts down, pauses and advances", async ({ page }) => {
-	await page.goto("/?as=visitor");
-	await page.getByRole("button", { name: /Collect/ }).scrollIntoViewIfNeeded();
-	await expect(page.locator(".timed")).toHaveCSS("animation-duration", "4.5s");
-	await expect(page.locator(".timed")).toHaveCSS(
-		"animation-play-state",
-		"running",
-	);
-	await page.getByRole("button", { name: "Pause demo" }).click();
-	await expect(page.getByRole("button", { name: "Play demo" })).toBeVisible();
-	await page.getByRole("button", { name: "Play demo" }).click();
-	await expect(page.getByRole("button", { name: /Revisit/ })).toHaveAttribute(
-		"aria-pressed",
-		"true",
-		{ timeout: 7000 },
-	);
-});
-for (const width of [390, 1280]) {
 	test(
-		"the same keys and journal tiles travel in both directions at " + width,
+		"discovery, followers, privacy and opt-in rankings at " + width,
 		async ({ page }) => {
-			await page.setViewportSize({ width, height: 820 });
-			await page.emulateMedia({ reducedMotion: "no-preference" });
-			await page.goto("/?as=visitor");
-			await expect(page.locator(".flying")).toBeAttached();
-			await page.evaluate(() => document.fonts.ready);
-			const first = page.locator('[data-gap="0"] .key-face');
-			const openness = () =>
-				first.evaluate((el) =>
-					Number(getComputedStyle(el).getPropertyValue("--open")),
-				);
-			await expect.poll(openness).toBe(0);
-			const positions = await page.evaluate(() => {
-				const board = document
-					.querySelector(".playground")!
-					.getBoundingClientRect();
-				const fan = document
-					.querySelector(".method .intervals")!
-					.getBoundingClientRect();
-				const start = board.bottom - 0.86 * innerHeight;
-				const end = fan.top + fan.height / 2 - 0.59 * innerHeight;
-				return { middle: start + (end - start) * 0.55, end };
-			});
-			const go = (top: number) =>
-				page.evaluate(
-					(y) => window.scrollTo({ top: y, behavior: "instant" }),
-					top,
-				);
-			await go(positions.middle);
-			await expect.poll(openness).toBeGreaterThan(0.05);
-			expect(await openness()).toBeLessThan(0.99);
-			await go(positions.end + 15);
-			await expect.poll(openness).toBe(1);
-			await expect(
-				page.locator(".key-date").filter({ hasText: "3days" }),
-			).toBeInViewport();
-			expect(
-				await page.locator(".key-date").evaluateAll((els) =>
-					els.every((el) => {
-						const { left, right } = el.getBoundingClientRect();
-						return left >= 0 && right <= window.innerWidth;
-					}),
-				),
-			).toBe(true);
-			const tile = page.locator(".practice-tile").first();
-			await expect(page.locator(".practice-tile")).toHaveCount(42);
-			const chart = page.locator("#journal .journal-scene");
-			await expect(chart).toHaveCSS("position", "sticky");
-			await page
-				.locator("#journal")
-				.evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
-			const picker = chart.getByRole("button");
-			await picker.nth(1).click();
-			await expect(chart.getByRole("heading")).toHaveText(
-				"A month takes shape.",
+			await page.setViewportSize({ width, height: 720 });
+			await page.emulateMedia({ reducedMotion: "reduce" });
+			await page.goto("/?as=visitor#community");
+			const social = page.locator("#community");
+			const choose = (name: string) =>
+				social.getByRole("button", { name, exact: true }).click();
+			const privacy = social.getByRole("switch", { name: "Public profile" });
+			await expect(privacy).not.toBeChecked();
+			await privacy.click();
+			await expect(social.getByRole("status")).toContainText(
+				"Anyone with your link",
 			);
-			await expect(
-				chart.locator(".month-day").filter({ hasText: /^27$/ }),
-			).toHaveCSS("opacity", "1");
-			const calendarY = (await tile.boundingBox())!.y;
-			await picker.nth(2).click();
-			await expect(chart.locator(".bar-count").first()).toHaveCSS(
-				"opacity",
-				"1",
+			await choose("Connections");
+			await choose("Follow @vector");
+			await choose("Following");
+			await expect(social.getByText("@vector")).toBeVisible();
+			await choose("Followers");
+			await expect(social.getByText("@stacked")).toBeVisible();
+			await fits(page);
+			await choose("Leaderboard");
+			await choose("Following");
+			await expect(social.getByText("@vector")).toBeVisible();
+			await expect(social.getByText("@stacked")).toHaveCount(0);
+			await expect(social.getByText("@bytefold")).toHaveCount(0);
+			await social.getByRole("switch", { name: "Join leaderboard" }).click();
+			await expect(social.locator(".board-row").nth(1)).toContainText(
+				"@bytefold",
 			);
-			await expect
-				.poll(async () => (await tile.boundingBox())!.y)
-				.toBeGreaterThan(calendarY + 100);
-			await picker.first().click();
-			await expect(chart.locator(".tile-titles")).toHaveCSS("opacity", "1");
-			await go(0);
-			await expect.poll(openness).toBe(0);
+			await fits(page);
+			await choose("Profile");
+			await expect(privacy).toBeChecked();
+			await page.reload();
+			await expect(privacy).not.toBeChecked();
 			await fits(page);
 		},
 	);
 }
-test("reduced motion keeps the homepage interactive without storing the examples", async ({
+test("custom links stay local and invalid links do not enter the journal", async ({
 	page,
 }) => {
-	const requests: string[] = [];
-	page.on("request", (request) => {
-		if (request.url().includes("/rest/v1/")) requests.push(request.url());
+	const reads: string[] = [];
+	page.on("request", (req) => {
+		if (/\/rest\/v1|example\.org|accounts.google/.test(req.url()))
+			reads.push(req.url());
 	});
-	await page.emulateMedia({ reducedMotion: "reduce" });
-	await page.setViewportSize({ width: 360, height: 740 });
 	await page.goto("/?as=visitor");
-	await expect(page.locator(".method .intervals")).toHaveCSS("opacity", "1");
-	await expect(page.locator(".timed")).toHaveCount(0);
-	await page.getByRole("button", { name: "Play demo" }).click();
-	await expect(page.locator(".timed")).toHaveCSS("animation-duration", "4.5s");
-	await page.getByRole("button", { name: "Pause demo" }).click();
-	const scene = page.locator("#journal .journal-scene");
-	await expect(scene).toHaveCSS("position", "static");
-	await scene.getByRole("button", { name: "Insights" }).click();
-	await expect(scene.locator(".bar-count").first()).toHaveCSS("opacity", "1");
-	await page.getByRole("button", { name: "Preview shared list" }).click();
-	await expect(page.getByText("Shared preview")).toBeVisible();
-	await page.getByRole("button", { name: "See private view" }).click();
-	await expect(page.getByText("Private example")).toBeVisible();
-	await page.getByRole("button", { name: "Previous badge" }).click();
-	await expect(page.locator(".medal-label h3")).toHaveText("Explorer");
-	await page.keyboard.press("ArrowRight");
-	await expect(page.locator(".medal-label h3")).toHaveText("First Commit");
-	await page.getByRole("button", { name: "Advance one badge" }).click();
-	await expect(page.locator(".medal-label h3")).toHaveText("Double Digits");
-	await fits(page);
-	expect(requests).toEqual([]);
+	const field = page.getByRole("textbox", { name: "Problem URL" });
+	const before = await page.evaluate(() =>
+		JSON.stringify([localStorage, sessionStorage]),
+	);
+	for (const value of [
+		"broken",
+		"ftp://example.org/path",
+		"https://private@example.org/",
+	]) {
+		await field.fill(value);
+		await field.press("Enter");
+		await expect(page.getByRole("alert")).toBeVisible();
+	}
+	await field.fill("https://example.org/problems/two-pointers");
+	await field.press("Enter");
+	await expect(
+		page.locator("#journal").getByRole("link", { name: "Two Pointers" }),
+	).toBeVisible();
+	await page.getByRole("button", { name: "Reviewed" }).click();
+	expect(
+		await page.evaluate(() => JSON.stringify([localStorage, sessionStorage])),
+	).toBe(before);
+	await page.reload();
+	await expect(field).toHaveValue("");
+	await expect(page.getByText("Two Pointers")).toHaveCount(0);
+	expect(reads).toEqual([]);
+});
+test("keyboard and reduced motion keep the schedule and sign-in dialog usable", async ({
+	page,
+}) => {
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await page.goto("/?as=visitor");
+	const stage = page.getByRole("button", { name: "Third review after 7 days" });
+	await stage.press("Enter");
+	await expect(stage).toHaveAttribute("aria-pressed", "true");
+	await expect(page.locator(".review-path p")).toContainText(
+		"7 days after the previous review",
+	);
+	const sign = page.getByRole("button", { name: "Sign in", exact: true });
+	await sign.press("Enter");
+	await expect(
+		page.getByRole("dialog").getByText("Continue with Google"),
+	).toBeVisible();
+	await page.keyboard.press("Escape");
+	await expect(sign).toBeFocused();
+});
+test("due reviews precede metrics and the landing artwork never loads", async ({
+	page,
+}) => {
+	const art: string[] = [];
+	page.on("request", (r) => {
+		if (r.url().includes(".webp")) art.push(r.url());
+	});
+	await page.goto("/?as=visitor");
+	await expect(page.locator(".trial")).toBeVisible();
+	await page.goto("/?as=demo");
+	await expect(page.locator(".start-review")).toBeVisible();
+	expect((await page.locator(".queue").boundingBox())!.y).toBeLessThan(
+		(await page.locator(".metrics").boundingBox())!.y,
+	);
+	expect(art).toEqual([]);
 });
 test("a slow library request shows the computer loader while the journal is private", async ({
 	page,
@@ -1093,62 +1060,6 @@ test("a slow library request shows the computer loader while the journal is priv
 	await expect(page.locator(".boot")).toHaveCount(0);
 });
 
-test.describe("Mobile social tour", () => {
-	test.use({
-		viewport: { width: 390, height: 826 },
-		isMobile: true,
-		hasTouch: true,
-	});
-	test("a retracted browser toolbar never exposes paper behind community text", async ({
-		page,
-		context,
-	}) => {
-		await page.goto("/?as=visitor");
-		const tour = page.locator("#community");
-		await tour.waitFor();
-		const client = await context.newCDPSession(page);
-		await client.send("Emulation.setSmallViewportHeightDifferenceOverride", {
-			difference: 100,
-		});
-		const gap = await page.evaluate(() => {
-			const probe = document.createElement("div");
-			probe.style.cssText = "position:absolute;height:100svh";
-			document.body.append(probe);
-			const diff = innerHeight - probe.offsetHeight;
-			probe.remove();
-			return diff;
-		});
-		expect(gap).toBe(100);
-		for (const step of [-1, 0, 0.5, 0.95]) {
-			const result = await tour.evaluate((track, step) => {
-				const scene = track.querySelector<HTMLElement>(".journal-scene")!;
-				const start =
-					scrollY +
-					track.getBoundingClientRect().top -
-					parseFloat(getComputedStyle(scene).top);
-				scrollTo({
-					top:
-						step < 0
-							? start - 470
-							: start + (track.clientHeight - scene.offsetHeight) * step,
-					behavior: "instant",
-				});
-				const city = document.querySelector(".city")!.getBoundingClientRect();
-				return {
-					gap:
-						Math.min(innerHeight, track.getBoundingClientRect().bottom) -
-						city.bottom,
-					overlay: getComputedStyle(
-						scene.querySelector(".journal-info")!,
-						"::before",
-					).backgroundImage,
-				};
-			}, step);
-			expect(result.gap).toBeLessThanOrEqual(1);
-			expect(result.overlay).toContain("gradient");
-		}
-	});
-});
 for (const width of [360, 1280]) {
 	test(
 		"log morph and review restore their own trigger at " + width,
@@ -1467,7 +1378,7 @@ for (const width of [360, 1280]) {
 			});
 			await nav.getByRole("link", { name: "Insights" }).click();
 			await expect(layer).toHaveAttribute("data-saw-travel-count", "yes");
-			await expect(layer).toHaveAttribute("data-saw-travel-cover", "yes");
+			await expect(layer).not.toHaveAttribute("data-saw-travel-cover", "yes");
 			await nav.getByRole("link", { name: "Library" }).click();
 			await nav.getByRole("link", { name: "Today" }).click();
 			await expect(page.getByText("2 reviews due.")).toBeVisible();
@@ -1514,7 +1425,7 @@ test("mobile shortcuts open the same journal and chart details follow the select
 		page
 			.getByRole("navigation", { name: "Main" })
 			.getByRole("link", { name: "Insights" }),
-	).toHaveCSS("color", "rgb(16, 25, 21)");
+	).toHaveCSS("color", "rgb(244, 246, 244)");
 	await page.keyboard.press("Escape");
 	await shortcuts.getByRole("link", { name: "Today" }).click();
 	await expect(page.getByText("2 reviews due.")).toBeVisible();
@@ -1616,61 +1527,6 @@ test("swiping over the weekly chart selects a day and respects reduced motion", 
 	}
 });
 
-for (const width of [320, 1280]) {
-	test(
-		"homepage follows, privacy and ranking are linked only inside the example at " +
-			width,
-		async ({ page }) => {
-			const requests: string[] = [];
-			page.on("request", (r) => {
-				if (r.url().includes("/rest/v1/")) requests.push(r.url());
-			});
-			await page.emulateMedia({
-				reducedMotion: width === 320 ? "reduce" : "no-preference",
-			});
-			await page.setViewportSize({ width, height: width === 320 ? 650 : 810 });
-			await page.goto("/?as=visitor");
-			const demo = page.locator("#community");
-			await demo.evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
-			const control = (name: string) =>
-				demo.getByRole("button", { name, exact: true });
-			const profile = demo.getByRole("switch", {
-				name: "Public profile preview",
-			});
-			await expect(profile).not.toBeChecked();
-			await profile.click();
-			await expect(demo.locator(".pass-cover")).toHaveAttribute(
-				"aria-hidden",
-				"false",
-			);
-			await demo
-				.getByRole("switch", { name: "Show solves and streak" })
-				.click();
-			await expect(demo.locator(".pass-facts")).toHaveAttribute(
-				"aria-hidden",
-				"false",
-			);
-			await profile.click();
-			await control("Connections").click();
-			await control("Follow @vector").click();
-			await expect(demo.locator("figcaption")).toContainText("Following 2");
-			await control("Followers").click();
-			await expect(demo.locator(".social-person")).toHaveCount(2);
-			await control("Following").click();
-			await expect(demo.getByText("Solved Binary Search")).toBeVisible();
-			await control("Leaderboard").click();
-			await demo.getByRole("switch", { name: "Join demo leaderboard" }).click();
-			await control("Following").click();
-			await expect(demo.locator(".social-score")).toHaveCount(3);
-			await expect(demo.getByText("#2 @bytefold · You")).toBeVisible();
-			await control("Profile").click();
-			await expect(profile).not.toBeChecked();
-			await fits(page);
-			expect(requests).toEqual([]);
-		},
-	);
-}
-
 test("collapsed navigation and compact filters keep the library usable", async ({
 	page,
 }) => {
@@ -1721,7 +1577,7 @@ test("collapsed navigation and compact filters keep the library usable", async (
 	await expect(page.getByText("2 reviews due.")).toBeVisible();
 });
 
-test("homepage key art and consent navigation work without Google or profile requests", async ({
+test("homepage sign-in and consent navigation work without Google or profile requests", async ({
 	page,
 }) => {
 	await page.emulateMedia({ reducedMotion: "reduce" });
@@ -1730,11 +1586,6 @@ test("homepage key art and consent navigation work without Google or profile req
 		if (req.url().includes("/rest/v1/")) reads.push(req.url());
 	});
 	await page.goto("/?as=visitor");
-	const key = page.getByRole("button", { name: "Shuffle left key pattern" });
-	const mark = key.locator("path").first();
-	const before = await mark.getAttribute("d");
-	await key.click();
-	await expect(mark).not.toHaveAttribute("d", before!);
 	await page.getByRole("button", { name: "Sign in", exact: true }).click();
 	const dialog = page.getByRole("dialog");
 	await expect(

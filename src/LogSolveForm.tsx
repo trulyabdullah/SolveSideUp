@@ -1,3 +1,4 @@
+import { ProblemUrl, problemLink } from "./components/ProblemUrl";
 import { formatDay } from "./domain/dates";
 import { useEffect, useState, type SubmitEvent } from "react";
 import { suggest } from "./domain/suggestion";
@@ -106,20 +107,9 @@ export default function LogSolveForm({
 			return;
 		}
 
-		let link: URL;
-		try {
-			link = new URL(url.trim());
-		} catch {
-			setError("Enter a valid problem URL.");
-			return;
-		}
-		if (link.protocol !== "http:" && link.protocol !== "https:") {
-			setError("Use an HTTP or HTTPS problem link.");
-			return;
-		}
-
-		if (link.username || link.password || link.href.length > 2048) {
-			setError("Use a link without credentials, up to 2048 characters.");
+		const { link, error: linkError } = problemLink(url);
+		if (!link) {
+			setError(linkError);
 			return;
 		}
 		if (tags.length > 30 || tags.some((tag) => tag.length > 60)) {
@@ -208,13 +198,7 @@ export default function LogSolveForm({
 				</fieldset>
 				<p>
 					<label htmlFor="problem-url">Problem URL</label>
-					<input
-						id="problem-url"
-						type="url"
-						required
-						value={url}
-						onChange={(event) => setUrl(event.target.value)}
-					/>
+					<ProblemUrl value={url} onChange={setUrl} />
 				</p>
 				<p>
 					<label htmlFor="problem-title">Problem title</label>

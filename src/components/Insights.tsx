@@ -38,7 +38,7 @@ export function insights(entries: LibraryEntry[], history: Attempt[]) {
 		),
 	};
 }
-function PracticeWeek({
+export function PracticeWeek({
 	history,
 	today,
 }: {

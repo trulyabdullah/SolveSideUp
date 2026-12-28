@@ -2,6 +2,14 @@
 
 [Open the app](https://solvesideup.pages.dev/) · [Roadmap](ROADMAP.md) · [Day 4 save trace](DAY-04.md)
 
+## Practice-first release · 28 Dec 2026
+
+[Live site](https://solvesideup.pages.dev/) · [Deployment 4e9e1be6](https://4e9e1be6.solvesideup.pages.dev/) · [Recovery notes](REDESIGN.md)
+
+The opening screen offers one experiment. Try Two Sum, choose a review outcome and inspect the new date. Once signed in, Today puts due reviews before totals. With an empty journal, the first action is adding a problem. Library gives search the most space. Insights leads with the interactive week on phones. The page title, geometry, spacing and controls carry across both sides of sign-in.
+
+The final build passed TypeScript, 40 unit checks, 38 local browser journeys and four public browser checks each on preview and production. All 18 live routes and 21 assets matched the release. The signed-out access checks and Google authorization redirect passed. Account flows used simulated accounts and Chrome mobile emulation. A fresh Google login and physical device review were outside the automated run. No database migration was needed.
+
 ## Managing a private library
 
 **To try it**, log a problem with `JAVA, Java, c++` and `graph, Graph`. Open a second problem and type `gr`. Select the suggestion by tapping or pressing Down then Enter. Use **Search by tag** in the sidebar, then choose a language in Library to narrow the results.
@@ -18,13 +26,13 @@
 
 [Dialog motion](src/components/useDialogMotion.ts) measures the actual opener and dialog. It moves a crop around the form while keeping the letters at their natural size. A quick Escape reverses the active movement. After saving a review, the original button may already have left Today. Focus then returns to the queue. With reduced motion the native dialog opens immediately.
 
-On a phone the visible area grows when the browser toolbar retracts. The [city backdrop](src/components/chapters.css) uses the large viewport height to cover the whole screen. The scroll track still uses the small viewport height to avoid changing stages as the toolbar moves.
+On phones the Log shortcut stays above the safe area at the bottom of the screen. Once a form opens, the dialog owns focus. Closing it restores focus to the button you used whenever it still exists.
 
 ## Motion between pages
 
-Try going from Today to Insights and back, then from Today to Calendar. The streak number settles into the dial. The small diamond next to today's date expands toward the matching calendar cell. When you switch between Today and Library, the problem IDs determine which rows move together.
+Try going from Today to Insights and back, then from Today to Calendar. The streak number settles into the dial. The small dot next to today's date expands toward the matching calendar cell. When you switch between Today and Library, the problem IDs determine which rows move together.
 
-[RouteMotion](src/components/RouteMotion.tsx) measures the old positions in React's `getSnapshotBeforeUpdate` and the new ones in `componentDidUpdate`. Subtracting the coordinates gives the distance to travel. For example, if a number moves from 100px to 140px, it starts 40px left of its destination and animates to a zero offset. The browser animates the artwork separately so a change of proportions crops the scene cleanly.
+[RouteMotion](src/components/RouteMotion.tsx) measures the old positions in React's `getSnapshotBeforeUpdate` and the new ones in `componentDidUpdate`. Subtracting the coordinates gives the distance to travel. For example, if a number moves from 100px to 140px, it starts 40px left of its destination and animates to a zero offset. The temporary marks are separate from the interactive controls.
 
 **Predict what happens if you tap another link halfway through.** The new route takes over immediately. React cancels the previous animations and removes the temporary artwork. That layer ignores taps and screen readers. The transition adds no requests and does not alter stored data. Motion takes up to 285ms on phones and 370ms on larger screens. Reduced motion skips it.
 
@@ -38,14 +46,14 @@ The [form styles](src/styles.css) reserve inline labels for radio buttons and ch
 
 **One action, two layouts.** [Shell](src/components/Shell.tsx) watches the viewport with `matchMedia`. On phones up to 740 pixels wide, Log moves into the bottom navigation. The header and phone layouts both receive the same callback from App. Opening the dialog changes local UI state. Submitting a solve sends the authenticated save request. This keeps validation, retry behavior and stored data consistent across screen sizes.
 
-**Who can see what.** The [owner view](src/components/PersonalProfile.tsx) shows personal totals, badges, connections and recent activity. The [public route](src/components/Community.tsx) uses the public response and its visibility checks. Both share a landscape and a geometric strip derived from the handle. Opening a profile leaves the relationship unchanged. Follow sends a request and refreshes the relationship after it succeeds.
+**Who can see what.** The [owner view](src/components/PersonalProfile.tsx) shows personal totals, badges, connections and recent activity. The [public route](src/components/Community.tsx) uses the public response and its visibility checks. Both share a small geometric mark derived from the handle. Opening a profile leaves the relationship unchanged. Follow sends a request and refreshes the relationship after it succeeds.
 
 **Prediction.** If you log two first solves and one review with help on the same practice day, how many attempts, new solves and active days will you see? The chart counts three attempts and two new solves. The streak counts one active date. The assisted review contributes to the topic's review total and earns no independent recall credit.
 
 <details>
-<summary>Observatory illustration and generation prompt</summary>
+<summary>Earlier observatory illustration and generation prompt, retired 28 Dec</summary>
 
-The built-in imagegen tool created the original landscape for Today and setup. The app serves an optimized [WebP](src/observatory.webp). The date, title and buttons are HTML so they remain selectable and accessible.
+The earlier release used a landscape for Today and setup. This prompt is retained for context. The current build uses neither the scene nor its background animation.
 
 > Create an original ultra-wide cinematic panoramic digital matte painting, very wide 3:1 landscape image intended to be cropped to 4:1 across its center. Edge to edge environment illustration, no UI, no typography. An extremely striking empty sci-fi observatory on a high crag of black volcanic rocks overlooking a glowing sea of mint turquoise clouds in a remote desolate alien alpine mountain range. The only main subject, located 73% of the way across the image, is a single iconic massive white industrial futuristic parabolic radio telescope dish tilted upward to the left on an angular gimbal, with a slender truss antenna. Small cyan indicator lights on the machinery, a few low black angular service buildings. Beautiful silver foil panels on the back of the dish reflecting luminous mint light. Distant angular layers of lavender jagged mountain ridges with snow and teal glints in receding haze, bright ivory horizon light behind the observatory. A huge pale mint-white distant crescent planet arcs above and behind it extending off the top, against a starry deep dark petrol teal sky. The left 40 percent of the picture is a distant dark mountain slope and dark sky, calm unobtrusive shadow tones for adding text later. Composition with horizon at mid-height, entire dish visible in the middle 55 percent of height. Foreground rocky outcroppings at bottom framing the valley in black. Art direction of a high budget theatrical hand painted Japanese sci-fi animation background with graphic ink shapes, cinematic light, atmospheric depth, exquisite gouache brushwork, majestic scale. Color palette nearly black, lavender-purple, mint, teal and snowy ivory. Strictly no living things whatsoever, no human figures or human silhouettes, no eyes or faces, no creatures, birds, animals, insects, trees, plants, vegetation or grass. No vehicles, no writing or labels, no watermark, no framing or border. Only bare rocks, clouds, light, sky and machinery.
 
@@ -63,27 +71,26 @@ SolveSideUp helps you remember coding problems you solved elsewhere. React deriv
 4. **Review.** [ReviewTools](src/components/ReviewTools.tsx) previews the outcome. [usePractice](src/usePractice.ts) sends entry IDs, expected versions and the action through [changeReviews](src/lib/reviews.ts). The [database function](supabase/migrations/20261226130205_review_engine.sql) locks the rows, checks the owner, version and due date, writes the attempt and advances the schedule. The hook reloads the library and history. A stale tab must reload before trying again.
 5. **Explain the dates.** Solve June 1. Review independently June 2 and add three days. Need help June 5 keeps that stage and retries June 6. Success June 6 adds seven days, so June 13 is due. The final fourteen-day gap repeats. Moving a reminder records no attempt. Custom plans create a new version for the selected entries only.
 
-## How the homepage moves
+## How the homepage works
 
-**Try the globe first.** Open the homepage signed out, drag the globe sideways and let go. Pause it and press an arrow key with the globe focused. Each press rotates it by 20 degrees. The tiles illustrate practice activity. They use a fixed pattern so the page can draw them without fetching a journal.
+Open the [homepage](https://solvesideup.pages.dev/) signed out. Choose **Try Two Sum** or paste a problem URL. The example jumps to the first scheduled review. Choose **Reviewed**, check the date in Library, then choose **Try another outcome** and **Need help**. Inspect the selected day under Insights.
 
-[Summit](src/components/Summit.tsx) tracks pointer movement and elapsed time. [The canvas renderer](src/components/practiceOrbit.ts) rotates each tile in three dimensions, hides tiles on the far side and projects the rest onto the screen. The drawing order makes the band wrap around the globe. Draw the back of the band, paint the sphere over it, then draw the front. A frame updates the canvas directly so React doesn't have to render the rest of the page every time a tile moves.
+1. [ProblemUrl](src/components/ProblemUrl.tsx) renders the same URL input in the demo and the real logging form. It parses the address locally. Typing or trying the link doesn't fetch that website. The title comes from the URL or hostname.
+2. [PracticeDemo](src/components/PracticeDemo.tsx) holds the example problem and your answer in React state. It derives the library row, practice events, calendar and graph from them. Changing the answer recomputes those views. It does not append a second review.
+3. [EntryList](src/components/EntryList.tsx) displays the same problem rows and review buttons in both contexts. In the demo the callback updates local state. In the app the callback opens the review form. Confirming that form sends an authenticated request. [ReviewPath](src/components/ReviewPath.tsx) also appears on an empty Today screen.
+4. [The scheduling function](src/domain/review.ts) advances the stage after an independent review. If you need help it keeps your stage and offers another attempt tomorrow. The date labels are the exact gaps. The arcs show their order.
 
-**Two clocks control the rest of the page.** The timer advances the review example. Scrolling controls the landscape, cards, journal and city. Turning on reduced motion stops automatic playback and leaves each chapter available through its buttons.
-
-1. **Time drives the demo.** In [Landing](src/components/Landing.tsx), an IntersectionObserver checks that at least half of the example is in view. The blue line runs for 4.5 seconds. Its animation end event advances Collect → Revisit → Improve. Pausing freezes the line and selecting a step gives you manual control. Changing `--step-duration` in [landing.css](src/landing.css) keeps the timer and the line in sync.
-2. **Scroll drives the shapes.** [KeyArt](src/components/KeyArt.tsx) measures each key’s original position and its destination in the review schedule. The [scroll hook](src/components/scrollMotion.ts) schedules one browser frame at a time. Scrolling back reduces the same progress value, so the keys retrace their paths. The four gaps come from the same defaults used for actual reviews.
-3. **React changes the chapter.** [JournalStory](src/components/JournalStory.tsx) keeps 42 tiles mounted while [CSS](src/components/story.css) changes their positions and colors. Six rows of seven tiles turn into a calendar. The weekly chart uses seven values from that calendar. On short screens or with reduced motion, visitors can select a view directly.
-
-**Try predicting the result.** In the city, jump to Meet @vector, follow the example account and reload. Does that follow show up in your account? The city buttons select the same chapters as the demo controls. Those controls keep their selections in local React state, which disappears on reload. A real follow requires the authenticated request described in [Trace a follow](#trace-a-follow).
+**Predict the result.** You log a solve on 28 Dec and review it on 29 Dec. Which date does each button suggest? Reviewed moves you forward three days to 01 Jan. Need help keeps you at the first stage and suggests 30 Dec. Reloading the demo clears the sample choices. Signing in opens your own journal with no sample entries.
 
 ## Try the social demo
 
-Open [Community](https://solvesideup.pages.dev/#community) signed out. The [demo](src/components/SocialStory.tsx) uses four fictional profiles. Their geometric keys become connection icons, then move into ranked rows. Scrolling chooses the chapter. CSS finishes the transition so the buttons settle into place even when you stop midway.
+Open [Community](https://solvesideup.pages.dev/#community) signed out. All three views share the same [local sample state](src/components/PracticeDemo.tsx).
 
-1. Switch @bytefold from private to public. Solves and streak remain hidden until you enable that second switch. Switch the profile back to private.
-2. In Connections, follow @vector. The following count and sample activity change. Your followers stay the same.
-3. Open Leaderboard, choose Following and join. @bytefold takes second place behind @vector. A private profile can opt into rankings. The demo keeps all choices in React. The signed-in controls send requests to Supabase as described in [Trace a follow](#trace-a-follow).
+1. Toggle the example profile for @bytefold between private and public. Stats have their own sharing permissions.
+2. In Connections, follow @vector. Check Following, then return to Profile to see the count change.
+3. In Leaderboard, select Following and join. The example score appears below @vector. Leaving removes it again. This works independently of the profile setting.
+
+The interactive demo uses no account data. A real follow or change to a privacy setting requires an authenticated request.
 
 ## Why the signed-in controls move
 
@@ -93,7 +100,7 @@ Try dragging across the last seven days on Insights. Pointer capture keeps the d
 
 ## Explain the design choices
 
-- Black is the page background. Low-contrast borders group related information. Mint highlights actions. Lilac identifies the selected day in Insights and marks due dates on the calendar. Phosphor supplies the filled navigation icons. [The homepage](src/components/Landing.tsx) asks about recall before introducing the queue. The three stages share a single interactive example so you can compare outcomes without scrolling through three sections. The [playable computer](src/components/Workbench.tsx) stores the two selected numbers in React state. A correct answer demonstrates recall without writing any practice history. The computer, typefaces and icons are served locally. Reduced motion pauses automatic playback and removes decorative motion.
+- Black, thin dividers, Geist text and monospaced dates keep both layouts recognizable. Mint highlights the next action. The review queue leads Today, search leads Library and the seven-day breakdown leads Insights. The Log shortcut remains available without competing with a due review.
 - An empty Today page explains the default review intervals and offers to log your first problem. Once the journal has entries, Today shows totals and the review queue. The same entries feed Library and Calendar, so filters never change the queue. Press **N** to log a problem, **/** to search the library and **Escape** to dismiss a dialog. Use arrow keys on the activity grid. Dates go through [formatDay](src/domain/dates.ts) for display. Keeping calendar days as strings avoids accidentally shifting a day when converting midnight to another time zone. The editable date control uses your browser’s native picker.
 - [Suggestions](src/domain/suggestion.ts) recognize Codeforces contest and problemset URLs, LeetCode slugs and CodeChef codes. Catalog lookup is optional. A typed title wins even when a slower reply arrives. Meaningful query strings and fragments stay part of unfamiliar URLs.
 - [Lists](src/components/Community.tsx) store a position, an approved public title and a reference to an existing private entry. A problem on two lists has one schedule. Publishing reveals the handle, list details, approved titles and **complete URLs**. Check parameters for sensitive values. Private tags, confidence and personal headings stay out of public responses.
@@ -143,7 +150,7 @@ Open [Badges](https://solvesideup.pages.dev/badges) from the Practice menu or fo
 
 ## How the interface works
 
-1. [Landing](src/components/Landing.tsx) uses the same [review intervals](src/components/KeyArt.tsx) as a new journal. Both read the [default schedule](src/domain/review.ts). The computer and its key patterns use local React state. Playing Two Sum leaves the journal untouched.
+1. [Landing](src/components/Landing.tsx) shares the [review diagram](src/components/ReviewPath.tsx) and [default schedule](src/domain/review.ts) with a new journal. Visitors choose the pace. No timed scene changes the content while they read.
 2. [Shell](src/components/Shell.tsx) keeps the page URL, the selected link and the heading aligned. Collapsing the sidebar changes local state. Reloading restores the default layout. [Library filters](src/LibraryFilters.tsx) filter already loaded entries, so opening the controls or changing a filter needs no database call.
 3. [Insights](src/components/Insights.tsx) groups practice events by the practice day already stored for each attempt. Selecting a bar changes the date and count you see. The heatmap uses the same grouping.
 4. [Consent](https://solvesideup.pages.dev/consent) is readable while signed out. The session controls whether links to account actions appear. Opening this page saves no preferences. Each sharing setting changes only when you use its control.
@@ -185,11 +192,11 @@ Run from the repository root using Node with native TypeScript support and insta
 | Command | Coverage |
 | --- | --- |
 | `npm.cmd test` | 9 local-date checks |
-| `npm.cmd run test:library` | 30 domain, React, SDK and importer checks |
-| `npm.cmd run test:e2e` | 25 local browser journeys with simulated account and API responses, including scroll transitions, social previews, touch input, reduced motion, keyboard access, mobile filters and sharing choices. |
+| `npm.cmd run test:library` | 31 domain, React, SDK and importer checks |
+| `npm.cmd run test:e2e` | 38 local browser journeys with simulated account and API responses, including practice scheduling, route transitions, social previews, touch input, reduced motion, keyboard access, mobile filters and sharing choices. |
 | `npm.cmd run build` | Strict TypeScript check followed by Vite. Only `dist` is published. |
 | `npm.cmd run test:live` | Compare the deployed HTML, scripts, styles and headers to the current build. Check anonymous access and the Google authorization target. |
-| `npm.cmd run test:deployed` | Four read-only Chrome journeys against the public site, including keyboard focus, cancelled sign-in, unavailable links, retry after a simulated error, the puzzle, demo, legal pages, unknown URLs and signed-out Profile access. Set `RELEASE_PREVIEW=yes` only for a local rehearsal against the production build on port 4190. |
+| `npm.cmd run test:deployed` | Four read-only Chrome journeys against the public site, including keyboard focus, cancelled sign-in, unavailable links, retry after a simulated error, the practice and community demos, legal pages, unknown URLs and signed-out Profile access. Set `RELEASE_PREVIEW=yes` only for a local rehearsal against the production build on port 4190. |
 
 The SQL checks exercise the real tables and functions. In a development database with the eight timestamped migrations, execute each complete file as a separate transaction. [Practice](checks/practice.sql), [reviews](checks/reviews.sql), [community](checks/community.sql), [awards](checks/awards.sql), [setup and deletion](checks/midnight.sql), [network](checks/network.sql) and [library tools](checks/library_tools.sql) create disposable identities and roll back. The community fixture assumes its two demo handles are unused and its five-point tie leads the week. Use a clean development database once people start using the site. Browser fixtures and database checks do not complete a live Google sign-in.
 

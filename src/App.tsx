@@ -1,4 +1,5 @@
-import { ReviewIntervals } from "./components/KeyArt";
+import { EntryList, type Edit } from "./components/EntryList";
+import { ReviewPath } from "./components/ReviewPath";
 import { ComputerLoader } from "./components/ComputerLoader";
 import { PersonalProfile } from "./components/PersonalProfile";
 import { ActivityMap, dailyCounts } from "./components/ActivityMap";
@@ -34,9 +35,9 @@ import {
 	matchesLibraryFilters,
 	type LibraryEntry,
 } from "./domain/library";
-import { daysBetween, streaks, type ReviewAction } from "./domain/review";
+import { streaks } from "./domain/review";
 import { usePractice } from "./usePractice";
-import { ReviewTools, Calendar, ManageButton } from "./components/ReviewTools";
+import { ReviewTools, Calendar } from "./components/ReviewTools";
 import { Shell, Modal } from "./components/Shell";
 import Insights from "./components/Insights";
 import { Badges } from "./components/Badges";
@@ -54,7 +55,6 @@ type AppProps = {
 	zone?: ReactNode;
 	account?: ReactNode;
 };
-type Edit = { entry?: LibraryEntry; action: ReviewAction };
 
 export default function App({
 	userId,
@@ -280,7 +280,6 @@ export default function App({
 	const dashboard =
 		entries.length === 0 && history.length === 0 ? (
 			<section className="first-day panel" aria-label="Today">
-				<ReviewIntervals />
 				<div>
 					<h2>No reviews due.</h2>
 					<p>
@@ -292,6 +291,7 @@ export default function App({
 						Add your first problem <ArrowUpRight />
 					</button>
 				</div>
+				<ReviewPath />
 			</section>
 		) : (
 			<div className="stack today-stack">
@@ -306,7 +306,7 @@ export default function App({
 						</div>
 						{dueToday.length > 0 ? (
 							<button
-								className="flat"
+								className="start-review"
 								onClick={(event) =>
 									listActions.edit(
 										{
@@ -564,171 +564,5 @@ function upcoming(entries: LibraryEntry[], today: string) {
 		))
 	) : (
 		<p>No upcoming reviews.</p>
-	);
-}
-function EntryList({
-	entries,
-	onMarkSolved,
-	saving,
-	failedId,
-	today,
-	edit,
-	queue = false,
-}: {
-	entries: LibraryEntry[];
-	onMarkSolved: (id: string) => void;
-	saving: string | null;
-	failedId?: string;
-	today: string;
-	edit: (c: Edit, trigger: HTMLButtonElement) => void;
-	queue?: boolean;
-}) {
-	return (
-		<ul className="entries">
-			{entries.map((entry, index) => {
-				const days =
-					entry.status === "solved"
-						? daysBetween(entry.dueDay, today)
-						: 0;
-				const platform = getProblemMetadata(entry.url).platform;
-				return (
-					<li key={entry.id} data-entry-id={entry.id}>
-						{queue ? (
-							<span className="review-index" aria-hidden="true">
-								{String(index + 1).padStart(2, "0")}
-							</span>
-						) : (
-							<span className="entry-status" aria-hidden="true">
-								{entry.archived ? (
-									<Archive />
-								) : entry.status === "solved" ? (
-									<CircleCheck />
-								) : (
-									<Bookmark />
-								)}
-							</span>
-						)}
-						<div className="entry-main">
-							<div className="row entry-title">
-								<a
-									href={entry.url}
-									target="_blank"
-									rel="noopener noreferrer"
-								>
-									{entry.title}
-								</a>
-								<ArrowUpRight />
-							</div>
-							{entry.heading && <p>{entry.heading}</p>}
-							<div className="meta">
-								<span>{platform}</span>
-								{entry.status === "solved" ? (
-									<>
-										<span>
-											Solved{" "}
-											{formatDay(entry.practiceDay)}
-										</span>
-										<span className={queue ? "due" : ""}>
-											{entry.paused
-												? "Paused"
-												: queue
-													? days > 0
-														? days + "d overdue"
-														: "Due today"
-													: "Due " +
-														formatDay(entry.dueDay)}
-										</span>
-									</>
-								) : (
-									<span>To solve</span>
-								)}
-							</div>
-							{!queue && (
-								<div className="meta">
-									<span
-										data-rating={entry.personalDifficulty}
-									>
-										{entry.personalDifficulty}
-									</span>
-									<span data-rating={entry.confidence}>
-										Confidence {entry.confidence}
-									</span>
-									{entry.languages?.map((language) => (
-										<span
-											key={language}
-											className="language-pill"
-										>
-											{language}
-										</span>
-									))}
-									{entry.tags.map((tag) => (
-										<em key={tag}>{tag}</em>
-									))}
-								</div>
-							)}
-						</div>
-						<div className="row actions">
-							{entry.status === "to-solve" && !entry.archived && (
-								<button
-									className="subtle"
-									disabled={saving !== null}
-									onClick={() => onMarkSolved(entry.id)}
-								>
-									{saving === entry.id
-										? "Saving…"
-										: failedId === entry.id
-											? "Retry solve"
-											: "Mark solved today"}
-								</button>
-							)}
-							{queue && (
-								<>
-									<button
-										className="subtle"
-										onClick={(event) =>
-											edit(
-												{ entry, action: "need_help" },
-												event.currentTarget,
-											)
-										}
-									>
-										Need help
-									</button>
-									<button
-										className="done-action"
-										onClick={(event) =>
-											edit(
-												{ entry, action: "solved" },
-												event.currentTarget,
-											)
-										}
-									>
-										Reviewed
-									</button>
-								</>
-							)}
-							<ManageButton
-								title={entry.title}
-								onClick={(event) =>
-									edit(
-										{
-											entry,
-											action: entry.archived
-												? "restore"
-												: entry.status === "to-solve"
-													? "archive"
-													: entry.paused
-														? "resume"
-														: "move",
-										},
-										event.currentTarget,
-									)
-								}
-							/>
-						</div>
-					</li>
-				);
-			})}
-		</ul>
 	);
 }

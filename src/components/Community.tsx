@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import { useAction, useRemote } from "./remote";
-import { ProfileStrip } from "./KeyArt";
 import { SelectionMarker } from "./SelectionMarker";
 import { PublicBadge } from "./Badges";
 import { Link, useLocation, useSearchParams } from "react-router";
@@ -988,7 +987,7 @@ export function PublicPage({ owner }: { owner?: string }) {
 		<main className="public-page stack">
 			<div className="row spread">
 				<Logo />
-				<Link className="subtle button" to="/">
+				<Link className="subtle button" to={owner ? "/" : "/#sign-in"}>
 					{owner ? "Back to Today" : "Sign in"}
 				</Link>
 			</div>
@@ -1012,9 +1011,6 @@ export function PublicPage({ owner }: { owner?: string }) {
 				) : (
 					<section className="panel stack">
 						<div className="profile-hero">
-							<div className="profile-landscape">
-								<ProfileStrip handle={data.handle} />
-							</div>
 							<div className="row spread">
 								<div className="row id-line">
 									<SymbolMark handle={data.handle} />

@@ -1,4 +1,3 @@
-import { ProfileStrip } from "./KeyArt";
 import { Link } from "react-router";
 import { Connections } from "./Community";
 import { SymbolMark } from "./Identity";
@@ -37,7 +36,6 @@ export function PersonalProfile({
 		return (
 			<div className="stack personal">
 				<section className="panel profile-hero stack">
-					<div className="profile-landscape" aria-hidden="true" />
 					<div className="row">{state}</div>
 				</section>
 			</div>
@@ -58,9 +56,6 @@ export function PersonalProfile({
 	return (
 		<div className="stack personal">
 			<section className="panel profile-hero stack">
-				<div className="profile-landscape">
-					<ProfileStrip handle={profile.handle} />
-				</div>
 				<div className="row spread">
 					<div className="row id-line">
 						<SymbolMark handle={profile.handle} />

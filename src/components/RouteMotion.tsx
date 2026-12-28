@@ -2,10 +2,8 @@ import { Component, createRef } from "react";
 import "./route-motion.css";
 
 type Route = { path: string };
-type Frame = { box: DOMRect; background: string };
 type Layout = {
 	stop: DOMRect;
-	scene?: Frame;
 	streak?: DOMRect;
 	day?: DOMRect;
 	entries: Map<string, DOMRect>;
@@ -28,20 +26,6 @@ function visibleEntries(main: HTMLElement) {
 		}
 	}
 	return entries;
-}
-
-function landscape(main: HTMLElement): Frame | undefined {
-	const panel =
-		main.querySelector(
-			".profile-landscape, .gallery-intro, .insights-layout .summary",
-		) ?? main.querySelector(".page-title");
-	if (!panel) return;
-	const pseudo = panel.matches(".profile-landscape, .page-title")
-		? "::before"
-		: null;
-	const style = getComputedStyle(panel, pseudo);
-	if (style.backgroundImage === "none") return;
-	return { box: panel.getBoundingClientRect(), background: style.background };
 }
 
 const streakSelector =
@@ -80,7 +64,6 @@ export class RouteMotion extends Component<Route, {}, Layout | null> {
 				this.layer.current?.querySelector(".travel-stop") ?? stop
 			).getBoundingClientRect(),
 			day: main.querySelector(daySelector)?.getBoundingClientRect(),
-			scene: landscape(main),
 			streak: main.querySelector(streakSelector)?.getBoundingClientRect(),
 			entries,
 		};
@@ -105,7 +88,7 @@ export class RouteMotion extends Component<Route, {}, Layout | null> {
 		const base = layer.getBoundingClientRect();
 		const stop = main.querySelector<HTMLElement>(".title-stop")!;
 		const next = stop.getBoundingClientRect();
-		const scene = landscape(main);
+
 		const streak = main.querySelector<HTMLElement>(streakSelector);
 		const digit = streak?.getBoundingClientRect();
 		const day = main.querySelector(daySelector)?.getBoundingClientRect();
@@ -140,32 +123,6 @@ export class RouteMotion extends Component<Route, {}, Layout | null> {
 			layer.append(el);
 			return el;
 		};
-
-		// Crop the old scene down to the incoming frame. The underlying
-		// illustration can expand without changing layout or stretching.
-		if (before.scene && scene) {
-			const { box, background } = before.scene;
-			const plane = standIn("travel-cover", box);
-			plane.style.background = background;
-			const width = Math.min(box.width, scene.box.width);
-			const height = Math.min(box.height, scene.box.height);
-			play(
-				plane,
-				[
-					{
-						opacity: 1,
-						transform: "translate(0,0)",
-						clipPath: crop(box.width, box.height),
-					},
-					{
-						opacity: 0,
-						transform: delta(scene.box, box),
-						clipPath: crop(width, height),
-					},
-				],
-				duration * 0.9,
-			);
-		}
 
 		// Split the period into the two slanted plates in the brand mark.
 		const mark = standIn("travel-stop", next);
@@ -270,7 +227,4 @@ export class RouteMotion extends Component<Route, {}, Layout | null> {
 
 function delta(from: DOMRect, to: DOMRect) {
 	return `translate(${from.left - to.left}px, ${from.top - to.top}px)`;
-}
-function crop(width: number, height: number) {
-	return `polygon(0 0,${width - 26}px 0,${width}px 26px,${width}px ${height}px,26px ${height}px,0 ${height - 26}px)`;
 }

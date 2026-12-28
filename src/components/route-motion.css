@@ -16,10 +16,6 @@
 	display: block;
 	transform-origin: top left;
 }
-.travel-cover {
-	clip-path: var(--cover);
-	contain: strict;
-}
 .travel-day,
 .travel-stop {
 	font-size: clamp(7px, 0.7vw, 11px);
