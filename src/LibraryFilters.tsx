@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ListFilter } from "lucide-react";
+import { ListFilter, Search } from "lucide-react";
 import SelectField from "./SelectField";
 import {
 	confidenceOptions,
@@ -17,6 +17,8 @@ const confidenceFilterOptions = ["all", ...confidenceOptions] as const;
 const filterLabels = { all: "All" };
 
 type LibraryFiltersProps = {
+	tagOptions: string[];
+	languageOptions: string[];
 	topics?: string[];
 	filters: LibraryFilterState;
 	platformOptions: readonly string[];
@@ -24,6 +26,8 @@ type LibraryFiltersProps = {
 };
 
 export default function LibraryFilters({
+	tagOptions,
+	languageOptions,
 	topics = [],
 	filters,
 	platformOptions,
@@ -33,7 +37,7 @@ export default function LibraryFilters({
 		"all",
 		...new Set([...topicOptions, ...topics].sort()),
 	];
-	const [expanded, setExpanded] = useState(false);
+	const [expanded, setExpanded] = useState(!!filters.tag);
 	const count = Object.entries(filters).filter(
 		([key, value]) =>
 			key !== "searchQuery" &&
@@ -46,10 +50,12 @@ export default function LibraryFilters({
 			<div className="search-controls">
 				<label htmlFor="library-search">
 					<span className="visually-hidden">Search library</span>
+					<Search aria-hidden="true" />
+					<kbd aria-hidden="true">/</kbd>
 					<input
 						id="library-search"
 						type="search"
-						placeholder="Search by title, heading or tag"
+						placeholder="Search library"
 						value={filters.searchQuery}
 						onChange={(event) =>
 							onFiltersChange({
@@ -62,7 +68,9 @@ export default function LibraryFilters({
 				<button
 					type="button"
 					className="toggle-filters"
-					aria-label={count ? "Filters, " + count + " active" : "Filters"}
+					aria-label={
+						count ? "Filters, " + count + " active" : "Filters"
+					}
 					aria-controls="filter-selects"
 					aria-expanded={expanded}
 					onClick={() => setExpanded(!expanded)}
@@ -88,7 +96,9 @@ export default function LibraryFilters({
 					options={statusOptions}
 					optionLabels={statusLabels}
 					value={filters.status}
-					onChange={(status) => onFiltersChange({ ...filters, status })}
+					onChange={(status) =>
+						onFiltersChange({ ...filters, status })
+					}
 				/>
 				<SelectField
 					id="library-platform"
@@ -96,7 +106,9 @@ export default function LibraryFilters({
 					options={platformOptions}
 					optionLabels={{ "": "All" }}
 					value={filters.platform}
-					onChange={(platform) => onFiltersChange({ ...filters, platform })}
+					onChange={(platform) =>
+						onFiltersChange({ ...filters, platform })
+					}
 				/>
 				<SelectField
 					id="library-topic"
@@ -105,6 +117,24 @@ export default function LibraryFilters({
 					optionLabels={filterLabels}
 					value={filters.topic}
 					onChange={(topic) => onFiltersChange({ ...filters, topic })}
+				/>
+				<SelectField
+					id="library-tag"
+					label="Tag"
+					options={["", ...tagOptions]}
+					optionLabels={{ "": "All" }}
+					value={filters.tag}
+					onChange={(tag) => onFiltersChange({ ...filters, tag })}
+				/>
+				<SelectField
+					id="library-language"
+					label="Language"
+					options={["", ...languageOptions]}
+					optionLabels={{ "": "All" }}
+					value={filters.language}
+					onChange={(language) =>
+						onFiltersChange({ ...filters, language })
+					}
 				/>
 				<SelectField
 					id="library-difficulty"
@@ -122,7 +152,9 @@ export default function LibraryFilters({
 					options={confidenceFilterOptions}
 					optionLabels={filterLabels}
 					value={filters.confidence}
-					onChange={(confidence) => onFiltersChange({ ...filters, confidence })}
+					onChange={(confidence) =>
+						onFiltersChange({ ...filters, confidence })
+					}
 				/>
 			</div>
 		</div>

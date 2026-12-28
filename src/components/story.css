@@ -1,0 +1,846 @@
+/* Keycaps travel from the two banks into the spaced repetition fan. */
+.landing {
+	overflow-x: clip;
+	--spring: cubic-bezier(0.2, 0.85, 0.2, 1);
+}
+.key-journey {
+	isolation: isolate;
+}
+.key-journey .method {
+	padding-block: clamp(8rem, 16vw, 16rem) clamp(7rem, 12vw, 12rem);
+}
+.key-journey .intervals {
+	animation: none;
+}
+.flying .key-bank {
+	z-index: 1;
+}
+.flying [data-gap] {
+	z-index: 1;
+}
+.flying [data-gap="1"],
+.flying [data-gap="3"] {
+	z-index: 2;
+}
+.flying .bench-caption {
+	opacity: calc(1 - var(--depart));
+}
+.flying .intervals {
+	opacity: 0;
+	pointer-events: none;
+}
+.flying .method-intro {
+	opacity: var(--arrive);
+	translate: 0 calc(32px * (1 - var(--arrive)));
+}
+.flying [data-gap] .key-face {
+	transition: none;
+	pointer-events: none;
+	--paper: #def4e8;
+	background:
+		linear-gradient(
+			115deg,
+			rgb(255 255 255 / calc(0.22 * (1 - var(--open)))),
+			transparent 25% 80%,
+			rgb(0 0 0 / calc(0.2 * (1 - var(--open))))
+		),
+		color-mix(in srgb, var(--paper) calc(100% * var(--open)), var(--plastic));
+	color: color-mix(in srgb, #161817 calc(100% * var(--open)), var(--print));
+	box-shadow:
+		inset 0 calc(-6px * (1 - var(--open))) 2px #0003,
+		inset 0 1px 2px #fff5,
+		0 4px 6px #0005;
+}
+.flying .cap[data-gap="1"] .key-face {
+	--paper: #cdbfff;
+}
+.flying .cap[data-gap="2"] .key-face {
+	--paper: #e9ecea;
+}
+.flying .cap[data-gap="3"] .key-face {
+	--paper: var(--accent);
+}
+.flying [data-gap] .key-face:before {
+	opacity: calc(1 - var(--open));
+}
+.flying .key-bank [data-gap] svg {
+	position: absolute;
+	left: calc(24.5% - var(--open) * 13.5%);
+	top: calc(19.91% - var(--open) * 11.91%);
+	width: calc(51% - var(--open) * 22%);
+	transform: rotate(calc(360deg * var(--open)));
+}
+.key-date {
+	position: absolute;
+	left: 11%;
+	bottom: 8%;
+	font-size: clamp(0.75rem, 1.2vw, 1rem);
+	font-weight: 500;
+	text-align: left;
+	opacity: clamp(0, var(--open) * 2 - 1, 1);
+	scale: calc(0.45 + var(--open) * 0.55);
+	transform-origin: bottom left;
+}
+.key-date b {
+	display: block;
+	font-size: clamp(2.35rem, 5vw, 5rem);
+	font-weight: 530;
+	line-height: 1.1;
+	letter-spacing: -0.07em;
+}
+@media (max-width: 800px) {
+	.key-journey .intervals {
+		grid-row: 1;
+		width: 100%;
+	}
+	.key-journey .method {
+		padding-block: 6rem;
+		gap: 3.5rem;
+	}
+	.key-journey .method-intro {
+		max-width: 480px;
+		margin: auto;
+	}
+}
+@media (max-width: 900px) {
+	.headlinks .journal-link {
+		display: none;
+	}
+}
+/* Small responses to taps and focus. The timer itself is independent. */
+.headlinks a {
+	position: relative;
+}
+.headlinks a:after {
+	content: "";
+	position: absolute;
+	bottom: -4px;
+	left: 0;
+	right: 0;
+	height: 1px;
+	background: var(--accent);
+	scale: 0 1;
+	transform-origin: left;
+	transition: scale 0.35s var(--spring);
+}
+.headlinks a:is(:hover, :focus-visible):after {
+	scale: 1;
+}
+.landing .site-head button svg,
+.demo button svg,
+.outro .button svg {
+	transition: translate 0.32s var(--spring);
+}
+.landing :is(.site-head, .demo) button:hover svg {
+	translate: 3px;
+}
+.outro .button svg {
+	rotate: -90deg;
+}
+.outro .button:hover svg {
+	translate: 0 -4px;
+}
+.landing .control-strip button:active {
+	translate: 0 2px;
+}
+.keyboard[data-solved="true"] .return-key {
+	background: var(--accent);
+	box-shadow: 0 0 12px var(--accent);
+}
+.phosphor[data-solved="true"] {
+	box-shadow: inset 0 0 1.5em #60ffb138;
+}
+.phosphor,
+.keyboard i {
+	transition: box-shadow 0.55s;
+}
+.demo-copy,
+.demo > :not(:first-child),
+.chapter-copy,
+.print-label span,
+.medal-label,
+.answers details[open] p {
+	animation: paper-in 0.52s var(--spring) both;
+}
+.demo-stages span:before {
+	transition:
+		rotate 0.4s,
+		background 0.4s;
+}
+.demo-stages span.lit:before {
+	rotate: 90deg;
+}
+.demo-bars i {
+	animation-delay: calc(sibling-index() * 14ms);
+	animation-fill-mode: backwards;
+}
+.landing .number-pad button,
+.sum-target {
+	animation: punch 0.48s var(--spring) backwards;
+}
+.landing .number-pad button:nth-child(2) {
+	animation-delay: 50ms;
+}
+.landing .number-pad button:nth-child(3) {
+	animation-delay: 100ms;
+}
+.landing .number-pad button:nth-child(4) {
+	animation-delay: 150ms;
+}
+@keyframes punch {
+	from {
+		opacity: 0;
+		transform: perspective(240px) rotateX(72deg) translateY(12px);
+	}
+}
+@keyframes paper-in {
+	from {
+		opacity: 0;
+		translate: 0 12px;
+		filter: blur(4px);
+	}
+}
+@supports (interpolate-size: allow-keywords) {
+	.answers details::details-content {
+		interpolate-size: allow-keywords;
+		block-size: 0;
+		overflow: clip;
+		transition:
+			block-size 0.35s var(--spring),
+			content-visibility 0.35s allow-discrete;
+	}
+	.answers details[open]::details-content {
+		block-size: auto;
+	}
+}
+/* The same 42 cells form the paper slips, calendar and chart. */
+.journal-scroll {
+	position: relative;
+	overflow: clip;
+	border-top: 1px solid var(--line);
+	--page: var(--manual);
+	--grid: clamp(0, (var(--page) - 0.16) * 1.5, 1);
+	--chart: clamp(0, (var(--page) - 1.16) * 1.5, 1);
+}
+.journal-scene,
+.share-story {
+	display: grid;
+	grid-template-columns: 0.91fr 1fr;
+	align-items: center;
+	gap: 8%;
+	padding-block: clamp(5rem, 10vw, 10rem);
+}
+.journal-info,
+.share-copy {
+	min-width: 0;
+}
+.chapter-picker {
+	display: flex;
+	gap: clamp(0.75rem, 2vw, 2rem);
+	margin: 2.1rem 0;
+}
+.chapter-picker button {
+	background: none;
+	border: 0;
+	border-radius: 0;
+	padding: 0.55rem 0;
+	color: var(--muted);
+	position: relative;
+	font-size: clamp(0.95rem, 1.3vw, 1.17rem);
+}
+.chapter-picker button[aria-pressed="true"],
+.chapter-picker button:hover {
+	color: white;
+	background: none;
+}
+.chapter-picker button:after {
+	content: "";
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	height: 2px;
+	scale: 0 1;
+	background: var(--accent);
+	transition: scale 0.42s var(--spring);
+	transform-origin: left;
+}
+.chapter-picker button[aria-pressed="true"]:after {
+	scale: 1;
+}
+.chapter-copy {
+	min-height: 17.5rem;
+}
+.landing :is(.journal-info, .share-copy, .milestones) h2 {
+	font-size: clamp(2.45rem, 4.65vw, 4.65rem);
+	font-weight: 530;
+	line-height: 1.015;
+	letter-spacing: -0.06em;
+	text-wrap: balance;
+}
+.landing :is(.journal-info, .share-copy, .milestones) p {
+	font-size: clamp(1rem, 1.35vw, 1.23rem);
+	line-height: 1.55;
+	margin-top: 1.4rem;
+	max-width: 440px;
+	text-wrap: pretty;
+}
+.journal-scene figure {
+	width: min(100%, 63svh, 610px);
+	justify-self: center;
+	container-type: inline-size;
+}
+.journal-scene figcaption,
+.print-label,
+.file-label {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	font: 500 0.8rem var(--mono);
+}
+.journal-scene figcaption {
+	color: var(--muted);
+	margin-top: 1rem;
+}
+.practice-print {
+	color: #121613;
+	background: #f1f3ec;
+	padding: 7cqi;
+	border-radius: 5cqi;
+	box-shadow: inset 0 1px 1px white;
+}
+.print-label {
+	font-size: 4.7cqi;
+	line-height: 1;
+	letter-spacing: -0.045em;
+	font-family: inherit;
+	font-weight: 570;
+}
+.print-label svg {
+	width: 6.5cqi;
+	rotate: calc(var(--page) * 180deg);
+}
+.tile-field {
+	position: relative;
+	display: grid;
+	grid-template-columns: repeat(7, 1fr);
+	grid-template-rows: repeat(6, 1fr);
+	height: 67cqi;
+	margin-top: 9cqi;
+}
+.tile-axis,
+.tile-titles {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	pointer-events: none;
+}
+.tile-axis {
+	grid-template-columns: repeat(7, 1fr);
+	bottom: 100%;
+	top: -5cqi;
+	text-align: center;
+	color: #58605b;
+	font: 500 2.65cqi var(--mono);
+	opacity: var(--grid);
+}
+.tile-titles {
+	grid-template-rows: repeat(6, 1fr);
+	align-items: center;
+	padding-left: 14cqi;
+	font-size: 3.55cqi;
+	font-weight: 540;
+	letter-spacing: -0.035em;
+	opacity: calc(1 - 4 * var(--grid));
+	translate: calc(var(--grid) * 10%) 0;
+}
+.practice-tile {
+	position: relative;
+	--split: clamp(0, (var(--grid) - var(--delay)) * 1.25, 1);
+	--flip: clamp(0, (var(--chart) - var(--delay)) * 1.25, 1);
+	--curve: sin(calc(pi * var(--split)));
+	--spin: sin(calc(pi * var(--flip)));
+	translate: calc(var(--curve) * (var(--col) - 3) * 9%)
+		calc(
+			var(--flip) * (5 - var(--row) * 2) * 100% + var(--curve) *
+				(var(--col) - 3) * (var(--row) - 2.5) * 7%
+		);
+	rotate: calc(var(--curve) * (var(--col) - 3) * 9deg + var(--spin) * 85deg);
+}
+.tile-block {
+	position: absolute;
+	display: grid;
+	place-items: center;
+	inset: calc(7% - 4% * var(--flip))
+		calc(-1% + var(--split) * 8% + var(--flip) * 1%);
+	scale: calc(1 - (var(--curve) + var(--spin)) * 0.36);
+	border-radius: calc(2cqi * var(--split) - 1cqi * var(--flip));
+	background: color-mix(
+		in srgb,
+		var(--bar) calc(100% * var(--flip)),
+		color-mix(in srgb, var(--activity) calc(100% * var(--split)), #dde3de)
+	);
+	font: 500 3.25cqi var(--mono);
+}
+.practice-tile:nth-child(7n + 2) .tile-block {
+	border-top-left-radius: 2cqi;
+	border-bottom-left-radius: 2cqi;
+}
+.practice-tile:nth-child(7n + 1) .tile-block {
+	border-top-right-radius: 2cqi;
+	border-bottom-right-radius: 2cqi;
+}
+.tile-block > * {
+	grid-area: 1/1;
+}
+.tile-block svg {
+	width: 4.5cqi;
+	height: 4.5cqi;
+	opacity: calc(1 - 3 * var(--split));
+}
+.month-day {
+	opacity: calc(3 * var(--split) - 2 - 3 * var(--flip));
+}
+.bar-count {
+	opacity: calc(3 * var(--flip) - 2);
+}
+@media (max-width: 800px) {
+	.journal-scene,
+	.share-story {
+		grid-template-columns: 1fr;
+		gap: 1.5rem;
+		padding-block: 4.5rem;
+		justify-items: center;
+	}
+	.journal-info,
+	.share-copy {
+		width: min(100%, 480px);
+	}
+	.chapter-picker {
+		margin: 0.6rem 0 1rem;
+		gap: 1.5rem;
+	}
+	.landing :is(.journal-info, .share-copy, .milestones) h2 {
+		font-size: clamp(2rem, 7.7vw, 2.7rem);
+	}
+	.landing :is(.journal-info, .share-copy, .milestones) p {
+		margin-top: 0.8rem;
+	}
+	.chapter-copy {
+		min-height: 10.5rem;
+	}
+	.journal-scene figure {
+		width: min(100%, 45svh, 450px);
+	}
+}
+@media (max-width: 800px) and (max-height: 719px) {
+	.journal-scene {
+		gap: 1rem;
+	}
+	.journal-scene figure {
+		width: min(100%, 41svh);
+	}
+	.journal-scene figcaption {
+		margin-top: 0.5rem;
+	}
+	.chapter-picker {
+		margin: 0 0 0.75rem;
+	}
+	.chapter-copy {
+		min-height: 8.6rem;
+	}
+	.landing .journal-info h2 {
+		font-size: 1.8rem;
+	}
+	.landing .journal-info p {
+		line-height: 1.4;
+		margin-top: 0.5rem;
+	}
+}
+@media (prefers-reduced-motion: no-preference) and (min-width: 801px) and (min-height: 585px),
+	(prefers-reduced-motion: no-preference) and (max-width: 800px) and (min-height: 620px) and (min-width: 320px) {
+	.journal-scroll {
+		height: 285svh;
+	}
+	.journal-scene {
+		position: sticky;
+		top: 5rem;
+		height: calc(100svh - 5rem);
+		padding: 0;
+		align-content: center;
+	}
+}
+
+/* The published list lifts off the private stack. */
+.share-story {
+	border-top: 1px solid var(--line);
+	overflow: clip;
+}
+.share-copy {
+	grid-column: 2;
+	grid-row: 1;
+}
+.share-copy h2,
+.milestones h2 {
+	margin-top: 1.6rem;
+}
+.share-copy button {
+	border-radius: 3rem;
+	margin-top: 2rem;
+	padding: 0.8rem 1.25rem;
+}
+.file-stage {
+	position: relative;
+	width: 100%;
+	aspect-ratio: 1;
+	container-type: inline-size;
+	border-radius: 6%;
+	background:
+		radial-gradient(#272a29 1px, transparent 1.5px) center/21px 21px,
+		#0c0e0d;
+}
+.paper {
+	position: absolute;
+	inset: 18% 15%;
+	padding: 5cqi;
+	color: #171b19;
+	border-radius: 3.8cqi;
+	box-shadow: 0 7px 20px #0003;
+	transition:
+		transform 0.85s var(--spring),
+		background 0.55s;
+}
+.file-back {
+	background: #b6a3ee;
+	transform: translate(-5%, -4%) rotate(-13deg);
+}
+.file-middle {
+	background: var(--accent);
+	transform: translate(6%, -5%) rotate(12deg);
+}
+.paper > svg {
+	width: 15%;
+}
+.file-front {
+	background: #f0f0eb;
+	transform: translateY(7%) rotate(-3deg);
+}
+.file-front h3 {
+	font-size: 5.6cqi;
+	font-weight: 550;
+	margin: 4cqi 0 3cqi;
+}
+.file-label {
+	font-size: 2.65cqi;
+}
+.file-label svg {
+	width: 7cqi;
+}
+.file-line {
+	display: flex;
+	align-items: center;
+	border-top: 1px solid #1d201d24;
+	gap: 2cqi;
+	font-weight: 490;
+	font-size: 3.5cqi;
+	letter-spacing: -0.025em;
+	padding: 2cqi 0;
+}
+.file-line span {
+	color: #5e605d;
+	font: 400 2.6cqi var(--mono);
+}
+.file-line svg {
+	width: 4cqi;
+	margin-left: auto;
+	rotate: -45deg;
+	transition:
+		rotate 0.4s,
+		translate 0.5s var(--spring);
+}
+.file-tab {
+	display: flex;
+	align-items: center;
+	gap: 1.7cqi;
+	position: absolute;
+	right: 5%;
+	bottom: 10%;
+	border: 1px solid #49474b;
+	border-radius: 99px;
+	background: #251e33;
+	color: #eadfff;
+	font-size: 3cqi;
+	padding: 2cqi 3cqi;
+	rotate: 6deg;
+	transition:
+		translate 0.6s var(--spring),
+		opacity 0.35s;
+}
+.file-tab svg {
+	width: 3.6cqi;
+	height: auto;
+}
+.share-story[data-public="true"] .file-back {
+	transform: rotate(0) scale(0.85) translateY(16%);
+}
+.share-story[data-public="true"] .file-middle {
+	transform: rotate(0) scale(0.93) translateY(5%);
+}
+.share-story[data-public="true"] .file-front {
+	transform: translateY(-7%);
+	background: #d6f5e6;
+}
+.share-story[data-public="true"] .file-tab {
+	translate: 0 110%;
+	opacity: 0;
+}
+.share-story[data-public="true"] .file-line svg {
+	rotate: 0deg;
+	translate: 2cqi;
+}
+.share-story[data-public="true"] .file-line:last-child svg {
+	transition-delay: 0.1s;
+}
+@media (max-width: 800px) {
+	.share-copy {
+		grid-column: 1;
+	}
+	.file-stage {
+		width: min(100%, 450px);
+		margin-top: 1rem;
+	}
+}
+/* A mechanical dial. The badge SVGs are shared with the signed-in gallery. */
+.milestones {
+	text-align: center;
+	padding-block: clamp(5rem, 9vw, 10rem) clamp(4rem, 7vw, 8rem);
+	border-top: 1px solid var(--line);
+}
+.landing .milestones p {
+	margin-inline: auto;
+	max-width: 520px;
+}
+.medal-dial {
+	position: relative;
+	overflow: clip;
+	touch-action: pan-y pinch-zoom;
+	height: clamp(224px, 29vw, 450px);
+	margin-top: 2rem;
+	mask-image: linear-gradient(90deg, transparent, black 9% 91%, transparent);
+	--radius: clamp(495px, 75vw, 1180px);
+	--size: clamp(130px, 16vw, 245px);
+}
+.dial-ticks {
+	position: absolute;
+	left: 50%;
+	translate: -50%;
+	width: calc(2 * var(--radius));
+	aspect-ratio: 1;
+	top: 12%;
+	border-radius: 100%;
+	background: repeating-conic-gradient(
+		#8a908f 0 0.09deg,
+		transparent 0 1.25deg
+	);
+	mask-image: radial-gradient(
+		closest-side,
+		transparent calc(100% - 11px),
+		black calc(100% - 10px)
+	);
+}
+.medal-holder {
+	position: absolute;
+	left: 50%;
+	top: calc(16% + 28px);
+	width: var(--size);
+	translate: -50%;
+	transform-origin: 50% var(--radius);
+	rotate: calc(var(--offset) * 14deg);
+	transition:
+		rotate 0.64s var(--spring),
+		opacity 0.6s;
+	opacity: calc(1 - var(--depth) * 0.28);
+}
+.medal {
+	scale: calc(1 - var(--depth) * 0.13);
+	transition: scale 0.6s var(--spring);
+}
+.medal-holder[data-side="true"] {
+	cursor: pointer;
+}
+.medal-holder[data-side="true"]:hover .medal {
+	scale: 1;
+}
+.medal .badge-art {
+	width: 100%;
+	height: auto;
+	display: block;
+	filter: drop-shadow(
+		0 8px 34px color-mix(in srgb, var(--gem) 13%, transparent)
+	);
+}
+.dial-picker {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	gap: 1.25rem;
+}
+.dial-picker span {
+	font: 500 0.95rem var(--mono);
+	color: #d1d3d2;
+}
+.dial-picker button {
+	width: 46px;
+	height: 46px;
+	color: white;
+	background: #161716;
+	border: 1px solid #353836;
+	border-radius: 50%;
+}
+.dial-picker button:hover {
+	background: #323532;
+}
+.medal-label {
+	padding-top: 1.65rem;
+	min-height: 9rem;
+}
+.medal-label h3 {
+	font-size: clamp(1.65rem, 2.5vw, 2.75rem);
+	font-weight: 540;
+}
+.landing .medal-label p {
+	margin-top: 0.6rem;
+	font-size: 1rem;
+}
+@media (max-width: 800px) {
+	.medal-holder {
+		rotate: calc(var(--offset) * 17deg);
+	}
+	.milestones .medal-dial {
+		height: 240px;
+	}
+}
+@media (prefers-reduced-motion: no-preference) {
+	@supports (animation-timeline: view()) {
+		.file-stage,
+		.medal-dial,
+		.outro,
+		.tour,
+		.answers {
+			view-timeline-name: --entrance;
+		}
+		.file-stage .paper,
+		.medal,
+		.outro h2,
+		.tour .showcase,
+		.answers details {
+			animation: unstack linear both;
+			animation-timeline: --entrance;
+			animation-range: entry 0% cover 30%;
+		}
+		.file-stage .file-middle,
+		.answers details:nth-child(3) {
+			animation-range-start: entry 7%;
+		}
+		.file-stage .file-front,
+		.answers details:nth-child(4) {
+			animation-range-start: entry 14%;
+		}
+		.medal {
+			animation-name: wind-up;
+			animation-range: entry 0% cover 36%;
+		}
+		@keyframes unstack {
+			from {
+				opacity: 0;
+				translate: 0 5rem;
+				scale: 0.94;
+			}
+			60% {
+				opacity: 1;
+			}
+		}
+		@keyframes wind-up {
+			from {
+				rotate: -80deg;
+				translate: calc(-100% * var(--offset)) 45%;
+				opacity: 0;
+			}
+		}
+	}
+}
+.landing .outro {
+	padding-block: clamp(5rem, 10vw, 10rem);
+}
+/* The two rows of five keys fold down to the two plates of the logo. */
+.imprint {
+	width: clamp(76px, 7vw, 110px);
+	aspect-ratio: 1;
+	position: relative;
+	margin-bottom: 0.5rem;
+}
+.imprint span {
+	position: absolute;
+	top: 7.5%;
+	left: 0;
+	width: 97.5%;
+	height: 42.5%;
+	background: var(--accent);
+	color: #141617;
+	clip-path: polygon(33.33% 0, 100% 0, 66.67% 100%, 0 100%);
+	display: grid;
+	place-items: center;
+}
+.imprint span:nth-child(n + 6) {
+	top: 55%;
+	height: 37.5%;
+	left: 2.5%;
+	background: #cdbfff;
+}
+.imprint svg {
+	width: 55%;
+	opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+	@supports (animation-timeline: view()) {
+		.imprint span,
+		.imprint svg {
+			animation: fold-keys linear both;
+			animation-timeline: --entrance;
+			animation-range: entry 15% entry 95%;
+		}
+		.imprint svg {
+			animation-name: erase-print;
+		}
+		@keyframes fold-keys {
+			from,
+			15% {
+				width: 37.5%;
+				height: 37.5%;
+				left: 31.25%;
+				border-radius: 16%;
+				clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+				translate: calc(var(--place) * clamp(135%, 10vw, 330%)) 0;
+				rotate: calc(var(--place) * 12deg);
+			}
+			55% {
+				width: 37.5%;
+				height: 37.5%;
+				left: 31.25%;
+				border-radius: 16%;
+				clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+				translate: calc(var(--place) * 112%) 0;
+			}
+		}
+		@keyframes erase-print {
+			0%,
+			50% {
+				opacity: 1;
+			}
+			80%,
+			100% {
+				opacity: 0;
+			}
+		}
+	}
+}

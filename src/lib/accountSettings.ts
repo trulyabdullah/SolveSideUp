@@ -7,22 +7,22 @@ export type AccountSettings = {
 };
 
 export async function loadSettings(userId: string): Promise<AccountSettings> {
-	const { data: auth, error: authError } = await supabase.auth.getUser();
+	const [{ data: auth, error: authError }, settings, profile] =
+		await Promise.all([
+			supabase.auth.getUser(),
+			supabase
+				.from("account_settings")
+				.select("time_zone")
+				.eq("user_id", userId)
+				.maybeSingle(),
+			supabase
+				.from("profiles")
+				.select("handle")
+				.eq("user_id", userId)
+				.maybeSingle(),
+		]);
 	if (authError) throw authError;
 	if (auth.user?.id !== userId) throw new Error("Account changed.");
-
-	const [settings, profile] = await Promise.all([
-		supabase
-			.from("account_settings")
-			.select("time_zone")
-			.eq("user_id", userId)
-			.maybeSingle(),
-		supabase
-			.from("profiles")
-			.select("handle")
-			.eq("user_id", userId)
-			.maybeSingle(),
-	]);
 	if (settings.error || profile.error) throw settings.error ?? profile.error;
 	return {
 		createdAt: auth.user.created_at,

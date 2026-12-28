@@ -158,7 +158,7 @@ export default function AccountTracker({
 	if (dates)
 		return <App userId={userId} {...dates} zone={zoneForm} account={account} />;
 	return (
-		<main className="setup stack">
+		<main className="setup stack onboarding">
 			<Logo />
 			<div>
 				<h1>Set up your profile</h1>

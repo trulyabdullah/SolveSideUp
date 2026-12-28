@@ -11,7 +11,9 @@ export type ReviewAction =
 	| "archive"
 	| "restore"
 	| "plan"
-	| "ratings";
+	| "ratings"
+	| "labels"
+	| "delete";
 export type Schedule = {
 	stage: number;
 	version: number;
@@ -20,7 +22,7 @@ export type Schedule = {
 };
 export type Attempt = {
 	id: string;
-	entry_id: string;
+	entry_id: string | null;
 	practice_day: string;
 	time_zone: string;
 	kind: "first_solve" | "review";

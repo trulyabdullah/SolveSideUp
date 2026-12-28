@@ -71,7 +71,7 @@ export const documents = {
 			],
 			[
 				"Your journal and the catalog",
-				"We store problem links, titles, private headings, tags, language, personal difficulty and confidence. Practice events, review outcomes, schedules, saved lists, badge awards and scores support reminders, history and progress. Save receipts prevent a retried request from creating a second event. Private tags and personal ratings stay out of public profiles and activity feeds.",
+				"We store problem links, titles, private headings, tags, programming languages, personal difficulty and confidence. Practice events, review outcomes, schedules, saved lists, badge awards and scores support reminders, history and progress. Save receipts prevent a retried request from creating a second event. Tag and language suggestions come from your own library. Private tags, languages and personal ratings stay out of public profiles and activity feeds.",
 			],
 			[
 				"Links can contain private information",
@@ -90,7 +90,11 @@ export const documents = {
 				"Your active account and journal remain until deletion. Archiving keeps a problem and its history. Account-scoped database rules limit access to private records. Like any online service, we cannot guarantee absolute security. Report suspicious access to us and secure your Google account. We use the contact details and relevant evidence in a support request to handle it and follow up.",
 			],
 			[
-				"What deletion removes",
+				"Deleting a problem or list",
+				"Deleting a problem removes its library entry, private labels, reminders and links from your lists. A published list becomes private if it loses its last problem. Past attempts, dates, outcomes, scores, earned badges and save receipts remain with your account. The calendar labels these attempts as Deleted problem. Deleting a list removes the list and its public link. It leaves your library and practice history intact.",
+			],
+			[
+				"What account deletion removes",
 				"Under Settings, open Delete account, verify with the same Google account and confirm the deletion. This removes the active SolveSideUp account, profile, settings, follows, private practice records, published lists, scores and awards. Your Google account remains. Catalog facts, independent copies, correspondence, provider logs and backups may persist under provider practices or legal requirements.",
 			],
 			[

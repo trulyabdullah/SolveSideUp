@@ -24,5 +24,5 @@ const symbols = {
 
 export function NavigationIcon({ path }: { path: keyof typeof symbols }) {
 	const Symbol = symbols[path];
-	return <Symbol size={19} weight="fill" aria-hidden="true" />;
+	return <Symbol size={20} weight="regular" aria-hidden="true" />;
 }

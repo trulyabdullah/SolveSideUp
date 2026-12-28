@@ -5,6 +5,7 @@ import type {
 	PersonalDifficulty,
 } from "../domain/library";
 import { supabase } from "./supabase";
+import { parseTags } from "../domain/library";
 
 export type PracticeInput =
 	| { action: "bookmark"; draft: BookmarkDraft }
@@ -17,7 +18,7 @@ export type SaveRequest = {
 	input: PracticeInput;
 };
 
-type LibraryRow = {
+export type LibraryRow = {
 	archived: boolean;
 	version: number;
 	stage: number | null;
@@ -34,18 +35,20 @@ type LibraryRow = {
 	personal_difficulty: PersonalDifficulty;
 	confidence: Confidence;
 	language: string | null;
+	languages?: string[];
 	practice_day: string | null;
 	logged_at: string | null;
 	due_day: string | null;
 };
 
 type SaveResponse = {
+	unlocked?: string[];
 	requestId: string;
 	result: "bookmarked" | "solved" | "existing" | "replayed";
 	entry: LibraryRow;
 };
 
-function toEntry(row: LibraryRow, accountId: string): LibraryEntry {
+export function toEntry(row: LibraryRow, accountId: string): LibraryEntry {
 	if (row.user_id !== accountId) throw new Error("Account changed.");
 	const entry = {
 		id: row.id,
@@ -56,10 +59,10 @@ function toEntry(row: LibraryRow, accountId: string): LibraryEntry {
 		url: row.url,
 		title: row.title,
 		heading: row.heading ?? undefined,
-		tags: row.tags,
+		tags: parseTags(row.tags.join(",")),
 		personalDifficulty: row.personal_difficulty,
 		confidence: row.confidence,
-		language: row.language ?? undefined,
+		languages: parseTags(row.languages?.join(",") ?? row.language ?? ""),
 	};
 	if (!row.practice_day) return { ...entry, status: "to-solve" };
 	if (!row.logged_at || !row.due_day) throw new Error("Incomplete solve.");
@@ -108,5 +111,9 @@ export async function savePractice({
 	if (error) throw error;
 	if (!data || data.requestId !== requestId)
 		throw new Error("Missing receipt.");
-	return { entry: toEntry(data.entry, accountId), result: data.result };
+	return {
+		entry: toEntry(data.entry, accountId),
+		result: data.result,
+		unlocked: data.unlocked ?? [],
+	};
 }

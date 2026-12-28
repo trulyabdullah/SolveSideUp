@@ -5,7 +5,7 @@ import { SymbolMark } from "./Identity";
 import { useRemote } from "./remote";
 import { awards, getProfile } from "../lib/community";
 import { badgeGoals } from "../domain/badges";
-import { BadgeArt } from "./Badges";
+import { BadgeArt } from "./BadgeArt";
 import { streaks, type Attempt } from "../domain/review";
 import { formatDay } from "../domain/dates";
 import type { LibraryEntry } from "../domain/library";
@@ -22,12 +22,26 @@ export function PersonalProfile({
 	revision: number;
 	today: string;
 }) {
-	const { data, state } = useRemote(
-		() => Promise.all([getProfile(owner), awards(owner)]),
-		owner + ":" + revision,
+	const { data: profile, state: loadingProfile } = useRemote(
+		() => getProfile(owner),
+		"profile:" + owner,
 	);
-	if (state || !data) return state;
-	const [profile, earned] = data;
+	const { data: earned, state: loadingAwards } = useRemote(
+		() => awards(owner),
+		"awards:" + owner + ":" + revision,
+	);
+	const state = loadingProfile ?? loadingAwards;
+	// Reserve the cover while the private profile loads so navigation can
+	// settle without waiting for either request.
+	if (state || !earned)
+		return (
+			<div className="stack personal">
+				<section className="panel profile-hero stack">
+					<div className="profile-landscape" aria-hidden="true" />
+					<div className="row">{state}</div>
+				</section>
+			</div>
+		);
 	if (!profile)
 		return (
 			<p>
@@ -44,7 +58,9 @@ export function PersonalProfile({
 	return (
 		<div className="stack personal">
 			<section className="panel profile-hero stack">
-				<ProfileStrip handle={profile.handle} />
+				<div className="profile-landscape">
+					<ProfileStrip handle={profile.handle} />
+				</div>
 				<div className="row spread">
 					<div className="row id-line">
 						<SymbolMark handle={profile.handle} />
@@ -69,7 +85,7 @@ export function PersonalProfile({
 					<div className="row profile-numbers">
 						<span>
 							<strong>
-								{entries.filter((e) => e.status === "solved").length}
+								{history.filter((a) => a.kind === "first_solve").length}
 							</strong>{" "}
 							Solved
 						</span>
@@ -115,7 +131,8 @@ export function PersonalProfile({
 					{history.slice(0, 5).map((a) => (
 						<div className="activity-line" key={a.id}>
 							<strong>
-								{entries.find((e) => e.id === a.entry_id)?.title ?? "Problem"}
+								{entries.find((e) => e.id === a.entry_id)?.title ??
+									"Deleted problem"}
 							</strong>
 							<small>
 								{a.kind === "first_solve"

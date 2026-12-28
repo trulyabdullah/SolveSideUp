@@ -79,8 +79,9 @@ async function setup() {
 test("solving a bookmark schedules tomorrow without adding a row", async () => {
 	save.mockResolvedValueOnce({
 		entry: bookmark,
+		unlocked: [],
 		result: "bookmarked",
-	}).mockResolvedValueOnce({ entry: solved, result: "solved" });
+	}).mockResolvedValueOnce({ entry: solved, unlocked: [], result: "solved" });
 	const { user, form, library, fillProblem } = await setup();
 
 	await user.click(form.getByRole("radio", { name: "Save for later" }));
@@ -113,6 +114,7 @@ test("solving a bookmark schedules tomorrow without adding a row", async () => {
 test("filters change Library while Today keeps its due review", async () => {
 	save.mockResolvedValueOnce({
 		entry: { ...bookmark, tags: ["math"] },
+		unlocked: [],
 		result: "bookmarked",
 	})
 		.mockResolvedValueOnce({
@@ -124,6 +126,7 @@ test("filters change Library while Today keeps its due review", async () => {
 				practiceDay: "2026-05-31",
 				dueDay: "2026-06-01",
 			},
+			unlocked: [],
 			result: "solved",
 		})
 		.mockResolvedValueOnce({
@@ -133,6 +136,7 @@ test("filters change Library while Today keeps its due review", async () => {
 				title: "Practice 7",
 				url: "https://practice.example.org/tasks/7",
 			},
+			unlocked: [],
 			result: "bookmarked",
 		});
 	const { user, form, library, fillProblem } = await setup();
@@ -196,7 +200,11 @@ test("filters change Library while Today keeps its due review", async () => {
 test("failed save retains every field, retries the same ID and reloads the server row", async () => {
 	save.mockRejectedValueOnce(
 		new Error("response lost"),
-	).mockResolvedValueOnce({ entry: solved, result: "replayed" });
+	).mockResolvedValueOnce({
+		entry: solved,
+		unlocked: [],
+		result: "replayed",
+	});
 	const { user, form, fillProblem, library } = await setup();
 	await fillProblem(bookmark.title, bookmark.url);
 	await user.type(form.getByLabelText(/Private tags/), "arrays");
@@ -225,7 +233,7 @@ test("an edited draft receives a new request ID", async () => {
 	save.mockRejectedValueOnce({
 		code: "22023",
 		message: "Check title",
-	}).mockResolvedValueOnce({ entry: solved, result: "solved" });
+	}).mockResolvedValueOnce({ entry: solved, unlocked: [], result: "solved" });
 	const { user, form, fillProblem } = await setup();
 	await fillProblem("Two", bookmark.url);
 	await user.click(form.getByRole("button"));
@@ -255,7 +263,7 @@ test("blocks a second submission until the first returns", async () => {
 		form.getByRole<HTMLButtonElement>("button", { name: "Saving…" })
 			.disabled,
 	).toBe(true);
-	finish({ entry: solved, result: "solved" });
+	finish({ entry: solved, unlocked: [], result: "solved" });
 	await library.findByRole("link");
 	expect(library.getAllByRole("listitem")).toHaveLength(1);
 });
@@ -264,6 +272,7 @@ test("load failure can retry and a failed conversion preserves the bookmark", as
 	load.mockRejectedValueOnce(new Error()).mockResolvedValueOnce([bookmark]);
 	save.mockRejectedValueOnce(new Error()).mockResolvedValueOnce({
 		entry: solved,
+		unlocked: [],
 		result: "solved",
 	});
 	const user = userEvent.setup();

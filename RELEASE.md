@@ -2,6 +2,55 @@
 
 [Open the app](https://solvesideup.pages.dev/) · [Roadmap](ROADMAP.md) · [Day 4 save trace](DAY-04.md)
 
+## Managing a private library
+
+**To try it**, log a problem with `JAVA, Java, c++` and `graph, Graph`. Open a second problem and type `gr`. Select the suggestion by tapping or pressing Down then Enter. Use **Search by tag** in the sidebar, then choose a language in Library to narrow the results.
+
+1. [LabelInput](src/components/LabelInput.tsx) suggests matches for the last name after a comma. [App](src/App.tsx) builds both menus from the current account’s entries, including archived ones. Each name gets trimmed, lowercased and deduplicated. No request goes out while typing a label. A new name becomes a suggestion when the entry saves.
+2. [The migration](supabase/migrations/20261228074500_library_tools.sql) copies existing language values into arrays, normalizes both arrays on write and keeps the previous single-field response for open tabs. One problem can count toward several languages in Insights. Its solve still counts once on the calendar.
+3. **Library → Manage → Action** lets you change ratings, edit tags and languages, archive or delete. Archive is reversible. Delete drops the problem, reminders and list memberships. It unpublishes a list if the last problem disappears. The calendar keeps past dates and outcomes under *Deleted problem*. A receipt prevents a late retry from reviving the problem. Freshly logging the same link starts a new schedule. The unique score per account and problem prevents duplicate points.
+4. **My lists** opens private lists directly from the title. Owners can edit and reorder them, change public titles or delete a whole list without deleting problems. [The signed-in cache](src/components/remote.tsx) reuses recent reads for 30 seconds, shares requests in progress and expires with the account session. Public links fetch fresh data. A save updates or invalidates cached results.
+5. [Reviews](src/lib/reviews.ts) return the affected entries. [The practice hook](src/usePractice.ts) merges them by ID. Only recording an attempt needs a history refresh. The database returns the badges earned in that transaction, so [the celebration](src/components/BadgeBurst.tsx) runs once. Reduced motion keeps the announcement and skips flying particles.
+
+**Prediction** · What happens to the tag menu if you delete the last problem tagged `graph`? The menu is derived from the remaining entries, so the tag disappears even though its old attempts are still on the calendar. Deleting the account also removes detached history.
+
+## Opening and closing a practice form
+
+[Dialog motion](src/components/useDialogMotion.ts) measures the actual opener and dialog. It moves a crop around the form while keeping the letters at their natural size. A quick Escape reverses the active movement. After saving a review, the original button may already have left Today. Focus then returns to the queue. With reduced motion the native dialog opens immediately.
+
+On a phone the visible area grows when the browser toolbar retracts. The [city backdrop](src/components/chapters.css) uses the large viewport height to cover the whole screen. The scroll track still uses the small viewport height to avoid changing stages as the toolbar moves.
+
+## Motion between pages
+
+Try going from Today to Insights and back, then from Today to Calendar. The streak number settles into the dial. The small diamond next to today's date expands toward the matching calendar cell. When you switch between Today and Library, the problem IDs determine which rows move together.
+
+[RouteMotion](src/components/RouteMotion.tsx) measures the old positions in React's `getSnapshotBeforeUpdate` and the new ones in `componentDidUpdate`. Subtracting the coordinates gives the distance to travel. For example, if a number moves from 100px to 140px, it starts 40px left of its destination and animates to a zero offset. The browser animates the artwork separately so a change of proportions crops the scene cleanly.
+
+**Predict what happens if you tap another link halfway through.** The new route takes over immediately. React cancels the previous animations and removes the temporary artwork. That layer ignores taps and screen readers. The transition adds no requests and does not alter stored data. Motion takes up to 285ms on phones and 370ms on larger screens. Reduced motion skips it.
+
+The [form styles](src/styles.css) reserve inline labels for radio buttons and checkboxes. Difficulty and Confidence sit above the native selects and stack on narrow phones. Desktop browsers with customizable select support get taller option rows. Touch users keep their system picker.
+
+## Inside the signed-in journal
+
+**Try it.** Open Today, then Insights. Select a day with activity by tapping a bar, dragging across the chart or focusing a bar and pressing the arrow keys. Compare the breakdown with that date in Calendar.
+
+**Where the numbers come from.** The signed-in account loads its entries and practice history through [usePractice](src/usePractice.ts). [Today](src/App.tsx) checks the entries for reviews that are due. [Insights](src/components/Insights.tsx) counts attempts by practice date. Its ring compares your current streak with your longest one. A zero best leaves the ring empty. Selecting a bar changes a React state value and filters the loaded rows. You can confirm that in the Network panel by switching between two dates.
+
+**One action, two layouts.** [Shell](src/components/Shell.tsx) watches the viewport with `matchMedia`. On phones up to 740 pixels wide, Log moves into the bottom navigation. The header and phone layouts both receive the same callback from App. Opening the dialog changes local UI state. Submitting a solve sends the authenticated save request. This keeps validation, retry behavior and stored data consistent across screen sizes.
+
+**Who can see what.** The [owner view](src/components/PersonalProfile.tsx) shows personal totals, badges, connections and recent activity. The [public route](src/components/Community.tsx) uses the public response and its visibility checks. Both share a landscape and a geometric strip derived from the handle. Opening a profile leaves the relationship unchanged. Follow sends a request and refreshes the relationship after it succeeds.
+
+**Prediction.** If you log two first solves and one review with help on the same practice day, how many attempts, new solves and active days will you see? The chart counts three attempts and two new solves. The streak counts one active date. The assisted review contributes to the topic's review total and earns no independent recall credit.
+
+<details>
+<summary>Observatory illustration and generation prompt</summary>
+
+The built-in imagegen tool created the original landscape for Today and setup. The app serves an optimized [WebP](src/observatory.webp). The date, title and buttons are HTML so they remain selectable and accessible.
+
+> Create an original ultra-wide cinematic panoramic digital matte painting, very wide 3:1 landscape image intended to be cropped to 4:1 across its center. Edge to edge environment illustration, no UI, no typography. An extremely striking empty sci-fi observatory on a high crag of black volcanic rocks overlooking a glowing sea of mint turquoise clouds in a remote desolate alien alpine mountain range. The only main subject, located 73% of the way across the image, is a single iconic massive white industrial futuristic parabolic radio telescope dish tilted upward to the left on an angular gimbal, with a slender truss antenna. Small cyan indicator lights on the machinery, a few low black angular service buildings. Beautiful silver foil panels on the back of the dish reflecting luminous mint light. Distant angular layers of lavender jagged mountain ridges with snow and teal glints in receding haze, bright ivory horizon light behind the observatory. A huge pale mint-white distant crescent planet arcs above and behind it extending off the top, against a starry deep dark petrol teal sky. The left 40 percent of the picture is a distant dark mountain slope and dark sky, calm unobtrusive shadow tones for adding text later. Composition with horizon at mid-height, entire dish visible in the middle 55 percent of height. Foreground rocky outcroppings at bottom framing the valley in black. Art direction of a high budget theatrical hand painted Japanese sci-fi animation background with graphic ink shapes, cinematic light, atmospheric depth, exquisite gouache brushwork, majestic scale. Color palette nearly black, lavender-purple, mint, teal and snowy ivory. Strictly no living things whatsoever, no human figures or human silhouettes, no eyes or faces, no creatures, birds, animals, insects, trees, plants, vegetation or grass. No vehicles, no writing or labels, no watermark, no framing or border. Only bare rocks, clouds, light, sky and machinery.
+
+</details>
+
 ## Give the short explanation
 
 SolveSideUp helps you remember coding problems you solved elsewhere. React derives Today, Library and Calendar from the same private records. Supabase handles Google identity. Postgres checks ownership, saves history and advances the schedule together. Cloudflare Pages serves the built HTML, CSS, fonts and JavaScript. Sharing is optional and the server selects exactly what each visitor receives.
@@ -14,9 +63,37 @@ SolveSideUp helps you remember coding problems you solved elsewhere. React deriv
 4. **Review.** [ReviewTools](src/components/ReviewTools.tsx) previews the outcome. [usePractice](src/usePractice.ts) sends entry IDs, expected versions and the action through [changeReviews](src/lib/reviews.ts). The [database function](supabase/migrations/20261226130205_review_engine.sql) locks the rows, checks the owner, version and due date, writes the attempt and advances the schedule. The hook reloads the library and history. A stale tab must reload before trying again.
 5. **Explain the dates.** Solve June 1. Review independently June 2 and add three days. Need help June 5 keeps that stage and retries June 6. Success June 6 adds seven days, so June 13 is due. The final fourteen-day gap repeats. Moving a reminder records no attempt. Custom plans create a new version for the selected entries only.
 
+## How the homepage moves
+
+**Try the globe first.** Open the homepage signed out, drag the globe sideways and let go. Pause it and press an arrow key with the globe focused. Each press rotates it by 20 degrees. The tiles illustrate practice activity. They use a fixed pattern so the page can draw them without fetching a journal.
+
+[Summit](src/components/Summit.tsx) tracks pointer movement and elapsed time. [The canvas renderer](src/components/practiceOrbit.ts) rotates each tile in three dimensions, hides tiles on the far side and projects the rest onto the screen. The drawing order makes the band wrap around the globe. Draw the back of the band, paint the sphere over it, then draw the front. A frame updates the canvas directly so React doesn't have to render the rest of the page every time a tile moves.
+
+**Two clocks control the rest of the page.** The timer advances the review example. Scrolling controls the landscape, cards, journal and city. Turning on reduced motion stops automatic playback and leaves each chapter available through its buttons.
+
+1. **Time drives the demo.** In [Landing](src/components/Landing.tsx), an IntersectionObserver checks that at least half of the example is in view. The blue line runs for 4.5 seconds. Its animation end event advances Collect → Revisit → Improve. Pausing freezes the line and selecting a step gives you manual control. Changing `--step-duration` in [landing.css](src/landing.css) keeps the timer and the line in sync.
+2. **Scroll drives the shapes.** [KeyArt](src/components/KeyArt.tsx) measures each key’s original position and its destination in the review schedule. The [scroll hook](src/components/scrollMotion.ts) schedules one browser frame at a time. Scrolling back reduces the same progress value, so the keys retrace their paths. The four gaps come from the same defaults used for actual reviews.
+3. **React changes the chapter.** [JournalStory](src/components/JournalStory.tsx) keeps 42 tiles mounted while [CSS](src/components/story.css) changes their positions and colors. Six rows of seven tiles turn into a calendar. The weekly chart uses seven values from that calendar. On short screens or with reduced motion, visitors can select a view directly.
+
+**Try predicting the result.** In the city, jump to Meet @vector, follow the example account and reload. Does that follow show up in your account? The city buttons select the same chapters as the demo controls. Those controls keep their selections in local React state, which disappears on reload. A real follow requires the authenticated request described in [Trace a follow](#trace-a-follow).
+
+## Try the social demo
+
+Open [Community](https://solvesideup.pages.dev/#community) signed out. The [demo](src/components/SocialStory.tsx) uses four fictional profiles. Their geometric keys become connection icons, then move into ranked rows. Scrolling chooses the chapter. CSS finishes the transition so the buttons settle into place even when you stop midway.
+
+1. Switch @bytefold from private to public. Solves and streak remain hidden until you enable that second switch. Switch the profile back to private.
+2. In Connections, follow @vector. The following count and sample activity change. Your followers stay the same.
+3. Open Leaderboard, choose Following and join. @bytefold takes second place behind @vector. A private profile can opt into rankings. The demo keeps all choices in React. The signed-in controls send requests to Supabase as described in [Trace a follow](#trace-a-follow).
+
+## Why the signed-in controls move
+
+The sidebar, calendar, tabs and weekly chart share a [selection marker](src/components/SelectionMarker.tsx). The route or local React state determines the active control. The marker reads its position and size before paint. A ResizeObserver measures again when the layout changes, including when follower counts arrive. [CSS](src/workspace.css) moves only the highlight. The selected date, focus and database writes never wait for the animation.
+
+Try dragging across the last seven days on Insights. Pointer capture keeps the drag on the chart, and the browser still handles vertical scrolling. In the mobile menu, the workspace is temporarily inert. Escape closes the menu and restores focus to its toggle. Reduced motion keeps these interactions available with immediate state changes.
+
 ## Explain the design choices
 
-- Black is the page background. Low-contrast borders group related information. Mint highlights actions. Lilac identifies the selected day in Insights and marks due dates on the calendar. Phosphor supplies the filled navigation icons. The blue line under the active demo step shows how much of its nine seconds has elapsed. [The homepage](src/components/Landing.tsx) asks about recall before introducing the queue. The three stages share a single interactive example so you can compare outcomes without scrolling through three sections. The [playable computer](src/components/Workbench.tsx) stores the two selected numbers in React state. A correct answer demonstrates recall without writing any practice history. The computer, typefaces and icons are served locally. Reduced motion pauses automatic playback and removes decorative motion.
+- Black is the page background. Low-contrast borders group related information. Mint highlights actions. Lilac identifies the selected day in Insights and marks due dates on the calendar. Phosphor supplies the filled navigation icons. [The homepage](src/components/Landing.tsx) asks about recall before introducing the queue. The three stages share a single interactive example so you can compare outcomes without scrolling through three sections. The [playable computer](src/components/Workbench.tsx) stores the two selected numbers in React state. A correct answer demonstrates recall without writing any practice history. The computer, typefaces and icons are served locally. Reduced motion pauses automatic playback and removes decorative motion.
 - An empty Today page explains the default review intervals and offers to log your first problem. Once the journal has entries, Today shows totals and the review queue. The same entries feed Library and Calendar, so filters never change the queue. Press **N** to log a problem, **/** to search the library and **Escape** to dismiss a dialog. Use arrow keys on the activity grid. Dates go through [formatDay](src/domain/dates.ts) for display. Keeping calendar days as strings avoids accidentally shifting a day when converting midnight to another time zone. The editable date control uses your browser’s native picker.
 - [Suggestions](src/domain/suggestion.ts) recognize Codeforces contest and problemset URLs, LeetCode slugs and CodeChef codes. Catalog lookup is optional. A typed title wins even when a slower reply arrives. Meaningful query strings and fragments stay part of unfamiliar URLs.
 - [Lists](src/components/Community.tsx) store a position, an approved public title and a reference to an existing private entry. A problem on two lists has one schedule. Publishing reveals the handle, list details, approved titles and **complete URLs**. Check parameters for sensitive values. Private tags, confidence and personal headings stay out of public responses.
@@ -109,12 +186,12 @@ Run from the repository root using Node with native TypeScript support and insta
 | --- | --- |
 | `npm.cmd test` | 9 local-date checks |
 | `npm.cmd run test:library` | 30 domain, React, SDK and importer checks |
-| `npm.cmd run test:e2e` | 18 local browser journeys with simulated account and API responses, including keyboard access, compact navigation, mobile filters and sharing choices. |
+| `npm.cmd run test:e2e` | 25 local browser journeys with simulated account and API responses, including scroll transitions, social previews, touch input, reduced motion, keyboard access, mobile filters and sharing choices. |
 | `npm.cmd run build` | Strict TypeScript check followed by Vite. Only `dist` is published. |
 | `npm.cmd run test:live` | Compare the deployed HTML, scripts, styles and headers to the current build. Check anonymous access and the Google authorization target. |
 | `npm.cmd run test:deployed` | Four read-only Chrome journeys against the public site, including keyboard focus, cancelled sign-in, unavailable links, retry after a simulated error, the puzzle, demo, legal pages, unknown URLs and signed-out Profile access. Set `RELEASE_PREVIEW=yes` only for a local rehearsal against the production build on port 4190. |
 
-The SQL checks exercise the real tables and functions. In a development database with the seven timestamped migrations, execute each complete file as a separate transaction. [Practice](checks/practice.sql), [reviews](checks/reviews.sql), [community](checks/community.sql), [awards](checks/awards.sql), [setup and deletion](checks/midnight.sql) and [network](checks/network.sql) create disposable identities and roll back. The community fixture assumes its two demo handles are unused and its five-point tie leads the week. Use a clean development database once people start using the site. Browser fixtures and database checks do not complete a live Google sign-in.
+The SQL checks exercise the real tables and functions. In a development database with the eight timestamped migrations, execute each complete file as a separate transaction. [Practice](checks/practice.sql), [reviews](checks/reviews.sql), [community](checks/community.sql), [awards](checks/awards.sql), [setup and deletion](checks/midnight.sql), [network](checks/network.sql) and [library tools](checks/library_tools.sql) create disposable identities and roll back. The community fixture assumes its two demo handles are unused and its five-point tie leads the week. Use a clean development database once people start using the site. Browser fixtures and database checks do not complete a live Google sign-in.
 
 ## Operate the release
 

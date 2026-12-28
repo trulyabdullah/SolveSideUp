@@ -1,6 +1,41 @@
 # SolveSideUp · December 31 release
 
-**Current checkpoint** · 27 Dec 2026 · [SolveSideUp](https://solvesideup.pages.dev/) is live on Cloudflare Pages (`886967ef`). Try the Two Sum computer signed out. After sign-in, collapse the sidebar, explore the seven-day chart and review [Consent & sharing](https://solvesideup.pages.dev/consent). The [walkthrough](RELEASE.md#how-the-interface-works) covers which actions stay in React and which change stored data.
+**Current checkpoint** · 28 Dec 2026 · [SolveSideUp](https://solvesideup.pages.dev/) is live on Cloudflare Pages (`c2715a75`). Try **Search by tag** and the Language filter together. Use **Manage → Action** on a library row to edit labels or delete the problem. [The library walkthrough](RELEASE.md#managing-a-private-library) explains history, ownership, badge celebrations and the 30-second cache. The next visual redesign is on hold until requested.
+
+## Signed-in page transitions and ratings · 28 Dec 2026
+
+- [x] Connect the title marker, landscape covers, day count, calendar and shared problem rows. Check quick taps and reduced motion.
+- [x] Keep Personal difficulty and Confidence on one line above their selects. Verify desktop option spacing, keyboard selection and narrow phone layouts.
+- [x] Run the regression suite and compare the deployed routes and assets with the production build.
+
+## Signed-in workspace · 28 Dec 2026
+
+- [x] Give Today a numbered review queue and bring the homepage landscapes to the workspace. Verify desktop, tablet and phone layouts.
+- [x] Move Log and common destinations into phone navigation. Check keyboard focus, menu contrast, collapse and mobile retry.
+- [x] Add a streak dial and a daily breakdown in Insights. Check tap, swipe, arrow keys and reduced motion.
+- [x] Update Calendar, Library, lists, badges, settings, setup and social screens. Check the owner and public profiles with sample accounts.
+- [x] Publish on Cloudflare Pages. Compare the live files and verify private data restrictions and Google redirect.
+
+## Interactive homepage · 28 Dec 2026
+
+- [x] Draw the problem globe and orbiting titles. Verify dragging, pausing, keyboard control and vertical touch scrolling.
+- [x] Connect the mountain, keyboard, review schedule, journal and city. Check short screens and reduced motion.
+- [x] Keep Follow in place while the demo tiles move. Test profiles, follows and weekly rankings across phone and desktop layouts.
+- [x] Refresh the link preview, publish and compare the live site to the build.
+
+## Signed-in motion and social preview · 28 Dec 2026
+
+- [x] Animate navigation, calendar and tab selection, dashboard updates, dialogs, profile symbols and badge changes. Test mobile menu focus and reduced motion.
+- [x] Enable touch selection across the seven-day Insights chart. Check keyboard and touch input with local accounts and sample histories.
+- [x] Connect the homepage profile, graph, streak, follow controls and weekly rankings in one interactive example. Check that these actions make no database requests.
+- [x] Verify the production build and publish. Test the live community anchor after refresh, file integrity, private access restrictions and Google redirect.
+
+## Homepage motion · 27 Dec 2026
+
+- [x] Turn four keys into the review schedule and six problem rows into a calendar and weekly chart. Check forward and reverse scrolling at phone and desktop widths.
+- [x] Add a private and shared list preview, an interactive dial with all twelve badges and a closing transition into the logo.
+- [x] Set Collect, Revisit and Improve to 4.5 seconds each. Verify pause, replay, manual selection and reduced motion.
+- [x] Publish the verified build and run the live browser, route, asset and signed-out access checks.
 
 ## Interface and policy refresh · 27 Dec 2026
 
@@ -225,3 +260,9 @@ Follow the [Day 4 walkthrough](DAY-04.md) and [database checks](checks/practice.
 | 27 Dec | Separate practice, public sharing and account deletion. Use database checks for ownership and permanent awards. | [Redesign](RELEASE.md), [migration](supabase/migrations/20261226183000_midnight.sql), [tests](checks/midnight.sql) | Deployment ac03bee0. Strict types, 9 date checks, 29 Vitest cases, 12 local browser journeys, 5 SQL suites and 3 public browser journeys passed. Checked 16 routes and all 22 deployed files. A disposable account completed setup, re-login and self-deletion. Zero test accounts remained. | Review the homepage signed out and explain the signup race, one review and privacy switches. |
 | 27 Dec | Separate follows from shared activity and require a username during setup. | [Profile](src/components/PersonalProfile.tsx), [network migration](supabase/migrations/20261227021500_network_and_collections.sql), [walkthrough](RELEASE.md) | Deployment 6ebb0b8e. 9 date tests, 30 Vitest checks, 15 local browser journeys including mobile badge swipes, 6 SQL suites and 4 live browser tests passed. Confirmed a follow persisted across sessions with an empty feed and removed both disposable accounts. Checked 17 routes and 22 files. | Explain why Following can show someone whose activity feed is empty. |
 | 27 Dec | Distinguish local interactions from saved sharing preferences. | [Key art](src/components/KeyArt.tsx), [shell](src/components/Shell.tsx), [policies](src/components/Policies.tsx), [walkthrough](RELEASE.md#how-the-interface-works) | Deployment 886967ef. Strict types, 9 date checks, 30 Vitest cases, 18 local journeys and 4 live Chrome journeys passed. Verified 18 routes, 22 files and anonymous access restrictions. | Predict which older first solves appear when you switch on sharing. |
+| 27 Dec | Compare time-driven playback with scroll-driven shapes. | [Homepage](src/components/Landing.tsx), [journal](src/components/JournalStory.tsx), [walkthrough](RELEASE.md#how-the-homepage-moves) | Deployment 5e507ca8. Strict types, 9 date checks, 30 Vitest cases, 21 local journeys and 4 browser journeys on both the production preview and the live site passed. Verified 18 routes, 22 files and signed-out access restrictions. | Predict which homepage examples survive a refresh and explain why. |
+| 28 Dec | Keep visual feedback in sync with the selected control and distinguish profile visibility from leaderboard participation. | [Selection marker](src/components/SelectionMarker.tsx), [community demo](src/components/SocialStory.tsx), [walkthrough](RELEASE.md#try-the-social-demo) | Deployment 38b2f873. Strict types, 9 date checks, 30 Vitest cases, 25 local Chrome journeys and 4 browser journeys each on preview and live passed. Verified 18 routes, 22 files and signed-out access restrictions. Signed-in tests used local fixtures. | Predict what a private profile shares after joining the leaderboard and why following someone changes the comparison. |
+| 28 Dec | Keep the globe and example profiles local. Let the decorative tiles move independently of the controls. | [Globe](src/components/practiceOrbit.ts), [city](src/components/SocialStory.tsx), [walkthrough](RELEASE.md#how-the-homepage-moves) | Deployment 38c77403. Strict types, 39 unit tests, 28 local browser journeys and 4 browser checks each on preview and live passed. Verified 18 routes, 23 assets, signed-out access restrictions and the Google redirect. Tested mobile layouts with Chrome emulation. | Explain why a demo follow disappears on reload and how a signed-in follow persists. |
+| 28 Dec | Keep phone and desktop actions connected to the same React state. Derive daily results from existing history. | [Shell](src/components/Shell.tsx), [Insights](src/components/Insights.tsx), [walkthrough](RELEASE.md#inside-the-signed-in-journal) | Deployment 17baad44. Strict types, 39 unit tests, 29 local browser journeys and 4 checks each on preview and live passed. Verified 18 routes, 24 assets, anonymous access restrictions and Google redirect. Used local sample accounts and Chrome mobile emulation for signed-in checks. | Explain why three attempts on one day count once toward the streak. |
+| 28 Dec | Keep route motion separate from navigation and preserve the system picker on touch screens. | [Page motion](src/components/RouteMotion.tsx), [form styles](src/styles.css), [walkthrough](RELEASE.md#motion-between-pages) | Deployment 67eaebea. Strict types, 39 unit tests, 32 local browser journeys and 4 checks each on preview and live passed. Verified 18 routes, 24 assets, private resource restrictions and Google redirect. Used local sample accounts and Chrome phone emulation. | Explain how the same day count can move into a new position without another request. |
+| 28 Dec | Preserve past attempts when deleting a problem. Reuse private labels and avoid repeated list reads. | [Migration](supabase/migrations/20261228074500_library_tools.sql), [library checks](checks/library_tools.sql), [walkthrough](RELEASE.md#managing-a-private-library), [dialog motion](RELEASE.md#opening-and-closing-a-practice-form) | Deployment c2715a75. Strict types, 40 unit tests, 7 SQL rollback suites, 39 browser journeys and 4 checks each on preview and live passed. Verified 18 routes, 24 assets, signed-out restrictions and Google redirect. Used sample accounts and Chrome mobile emulation including a 100 px toolbar change. | Explain why deleting the last use of a tag removes it from search while the solve stays on the calendar. |

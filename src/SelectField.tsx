@@ -16,14 +16,17 @@ export default function SelectField<Value extends string>({
 	optionLabels,
 }: SelectFieldProps<Value>) {
 	function getOptionLabel(option: Value) {
-		if (!optionLabels || !Object.hasOwn(optionLabels, option)) return option;
+		if (!optionLabels || !Object.hasOwn(optionLabels, option))
+			return option;
 		return optionLabels[option] ?? option;
 	}
 
+	const rated = /difficulty|confidence/.test(id);
 	return (
 		<label htmlFor={id}>
 			{label}
 			<select
+				data-rating={rated ? value : undefined}
 				id={id}
 				value={value}
 				onChange={(event) => {
@@ -36,7 +39,11 @@ export default function SelectField<Value extends string>({
 				}}
 			>
 				{options.map((option) => (
-					<option key={option} value={option}>
+					<option
+						key={option}
+						value={option}
+						data-rating={rated ? option : undefined}
+					>
 						{getOptionLabel(option)}
 					</option>
 				))}

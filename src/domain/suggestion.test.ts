@@ -25,7 +25,7 @@ test("recognize alternate contest links, slugs and manual fallback", () => {
 test("rank recall after five attempts, keep language ties and ignore private tags", () => {
 	const entries: LibraryEntry[] = ["Python", "Go"].map((language, i) => ({
 		id: String(i),
-		language,
+		languages: [language.toLowerCase(), "java"],
 		status: "solved",
 		url: "https://example.org/" + i,
 		title: language,
@@ -38,23 +38,21 @@ test("rank recall after five attempts, keep language ties and ignore private tag
 		loggedAt: "2026-06-01T10:00:00Z",
 	}));
 	const attempts = entries.flatMap((entry, i) =>
-		Array.from(
-			{ length: 5 + i },
-			(_, n): Attempt => ({
-				id: entry.id + n,
-				entry_id: entry.id,
-				kind: n ? "review" : "first_solve",
-				practice_day: "2026-06-01",
-				time_zone: "UTC",
-				outcome: i && n === 1 ? "need_help" : "solved",
-				original_due_day: null,
-			}),
-		),
+		Array.from({ length: 5 + i }, (_, n): Attempt => ({
+			id: entry.id + n,
+			entry_id: entry.id,
+			kind: n ? "review" : "first_solve",
+			practice_day: "2026-06-01",
+			time_zone: "UTC",
+			outcome: i && n === 1 ? "need_help" : "solved",
+			original_due_day: null,
+		})),
 	);
 	expect(insights(entries, attempts)).toEqual({
 		languages: [
-			["Go", 1],
-			["Python", 1],
+			["java", 2],
+			["go", 1],
+			["python", 1],
 		],
 		recall: [
 			["Graphs", { won: 4, total: 5 }],

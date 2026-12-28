@@ -2,81 +2,6 @@ html {
 	scroll-behavior: smooth;
 	scroll-padding-top: 6rem;
 }
-.landing {
-	max-width: 1560px;
-	margin: auto;
-	padding: 1.25rem clamp(1.25rem, 5vw, 6rem) 0;
-}
-.landing .site-head {
-	position: sticky;
-	top: 1rem;
-	z-index: 3;
-	margin: auto;
-	background: #111212e8;
-	backdrop-filter: blur(22px);
-	border: 1px solid #ffffff25;
-	border-radius: 99px;
-	padding: 7px 8px 7px 1.35rem;
-	transition: max-width 0.45s ease;
-	max-width: 100%;
-}
-.landing .site-head.compact {
-	max-width: 790px;
-}
-.landing .site-head .brand {
-	font-size: 1.22rem;
-}
-.landing .headlinks {
-	gap: 2.4rem;
-}
-.landing .headlinks a {
-	color: #cecece;
-	font-size: 0.9rem;
-	letter-spacing: -0.02em;
-	font-weight: 480;
-}
-.landing .headlinks a:hover {
-	color: white;
-	text-decoration: none;
-}
-.landing .site-head button.subtle {
-	border-radius: 40px;
-	min-height: 39px;
-	padding-inline: 1.3rem;
-	background: var(--ink);
-	color: #101311;
-}
-.landing .site-head button:hover {
-	background: var(--accent);
-}
-.pitch {
-	display: grid;
-	grid-template-columns: 1.7fr 1fr;
-	align-items: center;
-	gap: 4vw;
-	padding: clamp(3.6rem, 6vw, 6rem) 0 clamp(2.8rem, 4.5vw, 4.5rem);
-}
-.pitch h1 {
-	font-size: clamp(3rem, 6.65vw, 6.55rem);
-	font-weight: 540;
-	line-height: 1.015;
-	letter-spacing: -0.063em;
-}
-.pitch h1 span {
-	color: var(--accent);
-}
-.pitch-copy {
-	max-width: 425px;
-	justify-self: end;
-}
-.pitch p {
-	font-size: clamp(1.08rem, 1.45vw, 1.44rem);
-	line-height: 1.41;
-	letter-spacing: -0.032em;
-	margin-bottom: 1.45rem;
-	color: #d6d9d7;
-	text-wrap: pretty;
-}
 .landing button.google {
 	background: var(--ink);
 	color: #141614;
@@ -103,11 +28,6 @@ html {
 }
 .sign-prompt small {
 	text-align: center;
-}
-.pitch small {
-	display: block;
-	margin-top: 0.9rem;
-	font-size: 0.78rem;
 }
 .pitch small a {
 	color: #d1d4d3;
@@ -161,10 +81,19 @@ html {
 	--plastic: #404343;
 	--print: #ededed;
 	aspect-ratio: 1;
+	position: relative;
+}
+.key-face {
+	--open: 0;
 	display: grid;
 	place-items: center;
-	position: relative;
-	border-radius: 17%;
+	border-radius: calc(17% - 9% * var(--open));
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	width: 100%;
+	height: 100%;
+	transform: translate(-50%, -50%);
 	background:
 		linear-gradient(115deg, #ffffff38, transparent 25% 80%, #0003),
 		var(--plastic);
@@ -177,7 +106,7 @@ html {
 		transform 0.32s cubic-bezier(0.16, 1, 0.3, 1),
 		background-color 0.4s;
 }
-.cap:before {
+.key-face:before {
 	content: "";
 	position: absolute;
 	inset: 5% 7% 14%;
@@ -251,15 +180,23 @@ html {
 .key-bank.left .cap:nth-child(9) {
 	visibility: hidden;
 }
+.key-bank .cap {
+	transition:
+		translate 0.3s,
+		rotate 0.3s,
+		scale 0.3s;
+}
 .key-bank .cap:hover {
-	transform: translateY(-9%) rotate(-6deg);
+	translate: 0 -9%;
+	rotate: -6deg;
 }
 .key-bank .cap:has(+ :hover),
 .key-bank .cap:hover + .cap {
-	transform: translateY(-4%);
+	translate: 0 -4%;
 }
 .key-bank:active .cap:hover {
-	transform: translateY(4%) scale(0.94);
+	translate: 0 4%;
+	scale: 0.94;
 }
 .workbench {
 	position: relative;
@@ -585,6 +522,9 @@ html {
 	border-top: 1px solid var(--line);
 	padding: clamp(4rem, 7vw, 7rem) 0;
 }
+.tour {
+	--step-duration: 4.5s;
+}
 .tour-title {
 	display: flex;
 	align-items: center;
@@ -642,7 +582,7 @@ html {
 	transform-origin: left;
 }
 .step-row i.timed {
-	animation: timebar 9s linear both;
+	animation: timebar var(--step-duration) linear both;
 }
 .step-row button[aria-pressed="true"] {
 	color: var(--ink);
@@ -673,7 +613,7 @@ html {
 	align-items: center;
 	gap: 7%;
 	margin-top: 2.7rem;
-	animation: appear 0.4s ease;
+	transition: background-color 0.55s;
 }
 .showcase h3 {
 	font-size: clamp(1.65rem, 2.7vw, 2.45rem);
@@ -790,10 +730,11 @@ html {
 }
 .answers summary:after {
 	content: "+";
+	transition: transform 0.32s;
 	color: var(--accent);
 }
 .answers details[open] summary:after {
-	content: "−";
+	transform: rotate(45deg);
 }
 .answers details p {
 	font-size: 1rem;
@@ -845,7 +786,8 @@ html {
 	padding: clamp(1.5rem, 4.2vw, 4rem);
 	border-radius: 24px;
 	color: #161917;
-	background: linear-gradient(90deg, #eef0ed 50%, var(--sheet) 50%);
+	background:
+		linear-gradient(90deg, #eef0ed 50%, transparent 50%), var(--sheet);
 }
 .showcase[data-stage="1"] {
 	--sheet: var(--accent);
@@ -869,12 +811,6 @@ html {
 	padding: 0.9rem 1.55rem;
 }
 @media (max-width: 1040px) {
-	.pitch {
-		grid-template-columns: 1.36fr 1fr;
-	}
-	.pitch h1 {
-		font-size: 6.05vw;
-	}
 	.playground {
 		grid-template-columns: 1fr 1.6fr 1fr;
 	}
@@ -903,21 +839,6 @@ html {
 	}
 }
 @media (max-width: 800px) {
-	.landing .headlinks {
-		gap: 1.2rem;
-	}
-	.pitch {
-		grid-template-columns: 1fr;
-		padding: 3rem 0 2rem;
-		gap: 1.3rem;
-	}
-	.pitch-copy {
-		justify-self: start;
-		max-width: 505px;
-	}
-	.pitch h1 {
-		font-size: min(10.85vw, 4.8rem);
-	}
 	.method,
 	.showcase {
 		grid-template-columns: 1fr;
@@ -938,7 +859,8 @@ html {
 	.showcase {
 		padding: 1.35rem;
 		margin-top: 1.5rem;
-		background: linear-gradient(#eef0ed calc(100% - 286px), var(--sheet) 0);
+		background:
+			linear-gradient(#eef0ed calc(100% - 286px), transparent 0), var(--sheet);
 	}
 	.showcase p {
 		font-size: 1rem;
@@ -990,34 +912,11 @@ html {
 	}
 }
 @media (max-width: 670px) {
-	.landing .headlinks {
-		display: none;
-	}
-	.landing .site-head {
-		top: 0.6rem;
-		padding: 5px 5px 5px 0.88rem;
-	}
-	.landing .site-head .brand {
-		font-size: 1.05rem;
-	}
-	.landing .site-head button.subtle {
-		padding: 0.4rem 0.92rem;
-		min-height: 36px;
-	}
-	.landing {
-		padding: 0.7rem 1.15rem 0;
-	}
-	.pitch p {
-		font-size: 1.06rem;
-	}
-	.pitch small {
-		font-size: 0.75rem;
-	}
 	.playground {
 		grid-template-columns: 1fr min(75vw, 365px) 1fr;
 		margin-inline: -1.15rem;
 		padding: 1.5rem 0 1.25rem;
-		overflow: clip;
+		overflow: visible;
 	}
 	.workbench {
 		font-size: min(5.5vw, 26px);

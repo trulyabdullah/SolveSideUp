@@ -67,7 +67,7 @@ type EntryBase = {
 	tags: string[];
 	personalDifficulty: PersonalDifficulty;
 	confidence: Confidence;
-	language?: string;
+	languages?: string[];
 };
 
 type BookmarkEntry = EntryBase & {
@@ -95,6 +95,8 @@ export type LibraryFilterState = {
 	confidence: "all" | Confidence;
 	platform: string;
 	topic: "all" | Topic;
+	tag: string;
+	language: string;
 };
 
 export const defaultLibraryFilters: LibraryFilterState = {
@@ -104,6 +106,8 @@ export const defaultLibraryFilters: LibraryFilterState = {
 	confidence: "all",
 	platform: "",
 	topic: "all",
+	tag: "",
+	language: "",
 };
 
 export type BookmarkDraft = Pick<
@@ -114,7 +118,7 @@ export type BookmarkDraft = Pick<
 	| "tags"
 	| "personalDifficulty"
 	| "confidence"
-	| "language"
+	| "languages"
 >;
 
 export type SolveDraft = BookmarkDraft & Pick<SolvedEntry, "practiceDay">;
@@ -186,6 +190,8 @@ export function matchesLibraryFilters(
 		matchesStatus &&
 		matchesDifficulty &&
 		matchesConfidence &&
+		(!filters.tag || entry.tags.includes(filters.tag)) &&
+		(!filters.language || !!entry.languages?.includes(filters.language)) &&
 		matchesSearch(entry, filters.searchQuery)
 	);
 }

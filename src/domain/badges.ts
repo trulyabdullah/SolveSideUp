@@ -133,9 +133,9 @@ export function badgeProgress(
 	for (const row of history) {
 		if (row.kind !== "review") continue;
 		if (row.outcome === "solved") {
-			reviewed.add(row.entry_id);
+			if (row.entry_id) reviewed.add(row.entry_id);
 			recalls++;
-		} else if (reviewed.has(row.entry_id)) comeback = 1;
+		} else if (row.entry_id && reviewed.has(row.entry_id)) comeback = 1;
 	}
 	return {
 		solves: new Set(solved.map((e) => e.id)).size,

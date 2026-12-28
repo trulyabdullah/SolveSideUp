@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAction, useRemote } from "./remote";
 import { ProfileStrip } from "./KeyArt";
+import { SelectionMarker } from "./SelectionMarker";
 import { PublicBadge } from "./Badges";
 import { Link, useLocation, useSearchParams } from "react-router";
 import {
@@ -25,6 +26,7 @@ import {
 	community,
 	getProfile,
 	saveProfile,
+	deleteList,
 	edit,
 	type Profile,
 	type Collection,
@@ -49,7 +51,10 @@ const initial: Profile = {
 	activity: false,
 };
 export function ProfileSettings({ owner }: { owner: string }) {
-	const { data, state, refresh } = useRemote(() => getProfile(owner), owner);
+	const { data, state, refresh } = useRemote(
+		() => getProfile(owner),
+		"profile:" + owner,
+	);
 	const [draft, setDraft] = useState<Profile>();
 	const p = draft ?? data ?? initial;
 	const validation = useHandle(p.handle, data?.handle);
@@ -306,6 +311,7 @@ export function Connections({
 		<section aria-label="Connections" className="stack connections">
 			{personal && (
 				<div className="segmented">
+					<SelectionMarker selection={tab} />
 					{(["following", "followers"] as const).map((t) => (
 						<button
 							key={t}
@@ -382,6 +388,7 @@ export function Community({ owner }: { owner: string }) {
 	return (
 		<section className="panel stack">
 			<div className="segmented community-tabs">
+				<SelectionMarker selection={tab} />
 				{["Following", "Activity", "Discover"].map((label) => (
 					<button
 						key={label}
@@ -402,16 +409,26 @@ export function Community({ owner }: { owner: string }) {
 }
 function CommunityResults({ owner, feed }: { owner: string; feed: boolean }) {
 	const [query, search] = useState("");
+	const [term, setTerm] = useState("");
+	useEffect(() => {
+		const next = query.trim().replace(/^@/, "");
+		if (next === term) return;
+		const timer = window.setTimeout(() => {
+			setTerm(next);
+			update(0);
+		}, 220);
+		return () => clearTimeout(timer);
+	}, [query, term]);
 	const [start, update] = useState(0);
 	const [notice, setNotice] = useState("");
 	const { state, data, refresh } = useRemote(
 		() =>
 			community<(Person | Activity)[]>(
 				feed ? "feed" : "discover",
-				feed ? "" : query.trim().replace(/^@/, ""),
+				feed ? "" : term,
 				start,
 			),
-		[owner, start, query, feed].join("/"),
+		[owner, start, term, feed].join("/"),
 	);
 	return (
 		<div className="stack">
@@ -430,7 +447,6 @@ function CommunityResults({ owner, feed }: { owner: string; feed: boolean }) {
 						placeholder="Search usernames"
 						onChange={(e) => {
 							search(e.target.value);
-							update(0);
 							setNotice("");
 						}}
 					/>
@@ -500,6 +516,7 @@ export function Board() {
 		<section className="panel stack weekly">
 			<div className="row spread">
 				<div className="segmented">
+					<SelectionMarker selection={following} />
 					{["Global", "Following"].map((label, i) => (
 						<button
 							key={label}
@@ -547,7 +564,11 @@ export function Board() {
 					</thead>
 					<tbody>
 						{data.map((row) => (
-							<tr key={row.handle} className={row.mine ? "mine" : ""}>
+							<tr
+								key={row.handle}
+								data-rank={row.rank}
+								className={row.mine ? "mine" : ""}
+							>
 								<td>#{row.rank}</td>
 								<td>
 									{row.discoverable ? (
@@ -606,15 +627,21 @@ export function Lists({
 	owner: string;
 	entries: LibraryEntry[];
 }) {
-	const { state, data, refresh } = useRemote(
+	const { state, data, setData, refresh } = useRemote(
 		() => community<Collection[]>("own_lists"),
-		owner,
+		"lists:" + owner,
 	);
 	const [draft, setDraft] = useState<Collection | null>(null);
+	const [opened, setOpened] = useState<Collection | null>(null);
+	const [deleting, setDeleting] = useState(false);
 	const [selected, select] = useState("");
 	const { busy, msg, run } = useAction();
-	const remaining = entries.filter(
-		(e) => !e.archived && !draft?.items.some((item) => item.id === e.id),
+	const included = new Set(draft?.items.map((item) => item.id));
+	const remaining = draft
+		? entries.filter((e) => !e.archived && !included.has(e.id))
+		: [];
+	const byId = new Map(
+		(draft || opened ? entries : []).map((entry) => [entry.id, entry]),
 	);
 	function move(i: number, j: number) {
 		if (!draft) return;
@@ -623,11 +650,12 @@ export function Lists({
 		setDraft({ ...draft, items });
 	}
 	function open(list: Collection) {
+		setOpened(null);
 		select("");
 		setDraft(list);
 	}
 	return (
-		<section className="panel stack">
+		<section className="panel stack problem-lists">
 			<div className="row spread">
 				<h2>Problem lists</h2>
 				<button
@@ -650,9 +678,25 @@ export function Lists({
 			</p>
 			{state}
 			{data?.map((l) => (
-				<div className="row spread stat" key={l.id}>
+				<div className="row spread stat list-row" key={l.id}>
+					<span
+						className={l.published ? "list-folder published" : "list-folder"}
+						aria-hidden="true"
+					/>
 					<div>
-						<h3>{l.title}</h3>
+						<h3>
+							<button
+								className="list-title"
+								aria-label={"Open " + l.title}
+								onClick={() => {
+									setOpened(l);
+									setDeleting(false);
+								}}
+							>
+								{l.title}
+								<ChevronRight />
+							</button>
+						</h3>
 						<p>
 							{l.items.length} {l.items.length === 1 ? "problem" : "problems"} ·{" "}
 							{l.published ? "Published" : "Private"}
@@ -665,9 +709,93 @@ export function Lists({
 						<button className="subtle" onClick={() => open(l)}>
 							Edit
 						</button>
+						<button
+							className="flat"
+							onClick={() => {
+								setOpened(l);
+								setDeleting(true);
+							}}
+						>
+							Delete
+						</button>
 					</div>
 				</div>
 			))}
+			{opened && (
+				<Modal
+					label={deleting ? "Delete list" : "My list"}
+					busy={busy}
+					close={() => setOpened(null)}
+				>
+					<div className="stack">
+						<h2>{opened.title}</h2>
+						{deleting ? (
+							<>
+								<p>
+									Delete this list permanently? Its links will stop working.
+									Your library and solve history stay intact.
+								</p>
+								<div className="row">
+									<button
+										disabled={busy}
+										className="subtle"
+										onClick={() => setOpened(null)}
+									>
+										Cancel
+									</button>
+									<button
+										disabled={busy}
+										onClick={() =>
+											void run(async () => {
+												await deleteList(owner, opened.id!);
+												setData((data ?? []).filter((l) => l.id !== opened.id));
+												setOpened(null);
+											})
+										}
+									>
+										Delete list
+									</button>
+								</div>
+							</>
+						) : (
+							<>
+								<small>
+									{opened.published ? "Published" : "Private"} ·{" "}
+									{opened.items.length} problems
+								</small>
+								{opened.description && <p>{opened.description}</p>}
+								{opened.items.map((item, index) => {
+									const entry = byId.get(item.id);
+									return (
+										<div className="row spread stat" key={item.id}>
+											<a
+												href={entry?.url}
+												target="_blank"
+												rel="noopener noreferrer"
+											>
+												{index + 1}. {item.title} ↗
+											</a>
+											<small>
+												{entry?.status === "solved" ? "Solved" : "To solve"}
+											</small>
+										</div>
+									);
+								})}
+								{!opened.items.length && (
+									<p>Edit this list to add problems from your library.</p>
+								)}
+								<div className="row">
+									<button onClick={() => open(opened)}>Edit list</button>
+									<button className="subtle" onClick={() => setDeleting(true)}>
+										Delete
+									</button>
+								</div>
+							</>
+						)}
+						{msg}
+					</div>
+				</Modal>
+			)}
 			{draft && (
 				<Modal
 					label="List editor"
@@ -680,9 +808,14 @@ export function Lists({
 						onSubmit={(e) => {
 							e.preventDefault();
 							void run(async () => {
-								await edit(owner, "save_list", draft);
+								const id = await edit(owner, "save_list", draft);
 								setDraft(null);
-								refresh();
+								if (id)
+									setData([
+										{ ...draft, title: draft.title.trim(), id },
+										...(data ?? []).filter((l) => l.id !== id),
+									]);
+								else refresh();
 							});
 						}}
 					>
@@ -799,7 +932,7 @@ export function Lists({
 										}
 									/>
 								</label>
-								<small>{entries.find((e) => e.id === item.id)?.url}</small>
+								<small>{byId.get(item.id)?.url}</small>
 							</div>
 						))}
 						<label className="row">
@@ -878,28 +1011,58 @@ export function PublicPage({ owner }: { owner?: string }) {
 					</section>
 				) : (
 					<section className="panel stack">
-						<ProfileStrip handle={data.handle} />
-						<div className="row spread">
-							<div className="row">
-								<SymbolMark handle={data.handle} />
-								<h1>{data.name || data.handle}</h1>
+						<div className="profile-hero">
+							<div className="profile-landscape">
+								<ProfileStrip handle={data.handle} />
 							</div>
-							<button
-								className="subtle"
-								onClick={async () => {
-									try {
-										await navigator.clipboard.writeText(location.href);
-										setCopy("Link copied");
-									} catch {
-										setCopy("Copy the address above");
-									}
-								}}
-							>
-								<Copy />
-								{copy}
-							</button>
+							<div className="row spread">
+								<div className="row id-line">
+									<SymbolMark handle={data.handle} />
+									<div>
+										<h1>{data.name || data.handle}</h1>
+										<p>@{data.handle}</p>
+									</div>
+								</div>
+								<div className="row">
+									<button
+										className="subtle"
+										onClick={async () => {
+											try {
+												await navigator.clipboard.writeText(location.href);
+												setCopy("Link copied");
+											} catch {
+												setCopy("Copy the address above");
+											}
+										}}
+									>
+										<Copy />
+										{copy}
+									</button>
+									{owner && !data.mine && (
+										<Follow
+											owner={owner}
+											key={String(data.following)}
+											person={data}
+											refresh={(msg) => {
+												setNotice(msg);
+												refresh();
+											}}
+										/>
+									)}
+								</div>
+							</div>
 						</div>
-						<p>@{data.handle}</p>
+						{owner && !data.mine && (
+							<>
+								<small>People you follow can see your username.</small>
+								{notice && (
+									<small role="status" className="success">
+										{notice}
+									</small>
+								)}
+							</>
+						)}
+
 						{[
 							data.solved,
 							data.streak,
@@ -938,25 +1101,6 @@ export function PublicPage({ owner }: { owner?: string }) {
 								{link}
 							</a>
 						))}
-						{owner && !data.mine && (
-							<>
-								<small>People you follow can see your username.</small>
-								{notice && (
-									<small role="status" className="success">
-										{notice}
-									</small>
-								)}
-								<Follow
-									owner={owner}
-									key={String(data.following)}
-									person={data}
-									refresh={(msg) => {
-										setNotice(msg);
-										refresh();
-									}}
-								/>
-							</>
-						)}
 						<h2>Published lists</h2>
 						{!data.lists.length && <p>No published lists.</p>}
 						{data.lists.map((l) => (

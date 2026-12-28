@@ -1,0 +1,38 @@
+/* Decorative paint stays inside this workspace, below navigation and dialogs. */
+.app-frame .workspace {
+	position: relative;
+}
+.route-effects {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	overflow: clip;
+	contain: layout paint;
+	z-index: 1;
+	user-select: none;
+}
+.route-effects span {
+	position: absolute;
+	display: block;
+	transform-origin: top left;
+}
+.travel-cover {
+	clip-path: var(--cover);
+	contain: strict;
+}
+.travel-day,
+.travel-stop {
+	font-size: clamp(7px, 0.7vw, 11px);
+	background: var(--accent);
+}
+.travel-count {
+	white-space: nowrap;
+}
+.gallery-placeholder {
+	height: calc(clamp(1.5rem, 2.25vw, 2.65rem) * 1.5 + 1.85rem + 12px);
+}
+@media (prefers-reduced-motion: reduce) {
+	.route-effects {
+		display: none;
+	}
+}

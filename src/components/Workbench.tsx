@@ -30,18 +30,18 @@ export function Workbench() {
 					<span>●</span>
 				</div>
 				<div className="bezel">
-					<div className="phosphor">
+					<div className="phosphor" data-solved={solved}>
 						<div className="readout">
 							<span>Two Sum</span>
 							<span>0{round + 1} / 04</span>
 						</div>
-						<div className="sum-target">
+						<div key={round} className="sum-target">
 							Make <b>{target}</b>
 						</div>
 						<div className="number-pad">
 							{numbers.map((n) => (
 								<button
-									key={n}
+									key={round + "-" + n}
 									aria-pressed={chosen.includes(n)}
 									onClick={() => select(n)}
 								>
@@ -78,7 +78,7 @@ export function Workbench() {
 				</div>
 			</div>
 			<div className="base-pc" />
-			<div className="keyboard" aria-hidden="true">
+			<div data-solved={solved} className="keyboard" aria-hidden="true">
 				{[12, 12, 11, 8].map((count, row) => (
 					<div key={row}>
 						{Array.from({ length: count }, (_, i) => (

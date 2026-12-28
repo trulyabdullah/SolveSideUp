@@ -1,0 +1,582 @@
+/* The active link, tab, date and bar supply their own dimensions.
+   Keep the decoration out of hit testing and the focus order. */
+.app-frame,
+.public-page {
+	--settle: cubic-bezier(0.22, 0.8, 0.26, 1);
+	--move: 240ms var(--settle);
+}
+.side nav,
+.workspace :is(.month, .bars, .segmented) {
+	position: relative;
+	isolation: isolate;
+}
+.selection-marker {
+	pointer-events: none;
+	position: absolute;
+	z-index: -1;
+	inset: 0 auto auto 0;
+	width: var(--w);
+	height: var(--h);
+	transform: translate(var(--x), var(--y));
+	transition:
+		transform var(--move),
+		width var(--move);
+}
+.side .selection-marker {
+	width: 100%;
+	border-radius: 9px;
+	background: #1a1e1c;
+	box-shadow: inset 0 0 0 1px #ffffff08;
+}
+.side .selection-marker:before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: 30%;
+	height: 40%;
+	width: 2px;
+	border-radius: 0 10px 10px 0;
+	background: var(--accent);
+}
+.side .nav-link.active,
+.side .nav-link.active:hover {
+	background: transparent;
+}
+.side .nav-link svg,
+.side .brand img {
+	transition:
+		color 0.18s,
+		scale var(--move),
+		rotate var(--move);
+}
+.side .nav-link.active svg {
+	scale: 1.09;
+}
+.side .nav-link:active svg {
+	scale: 0.92;
+}
+.side-content {
+	display: flex;
+	flex: 1 0 auto;
+	min-width: 0;
+	flex-direction: column;
+}
+.side .mast {
+	flex: none;
+}
+@media (min-width: 941px) {
+	.app-frame {
+		transition: grid-template-columns 260ms var(--settle);
+	}
+	.app-frame .side {
+		overflow-x: hidden;
+	}
+	.app-frame .mast {
+		z-index: 1;
+		height: 34px;
+		position: relative;
+	}
+	.side .mast .fold {
+		position: absolute;
+		right: 0;
+		background: #080909;
+		transition:
+			translate var(--move),
+			background 0.16s;
+	}
+	.app-frame.collapsed .fold {
+		translate: -5px 36px;
+	}
+	.side .nav-link {
+		white-space: nowrap;
+		overflow: hidden;
+	}
+	.side .nav-link span {
+		transition:
+			opacity 0.16s,
+			translate var(--move);
+	}
+	.collapsed .side .nav-link span {
+		opacity: 0;
+		translate: -8px;
+		visibility: hidden;
+	}
+	.side nav {
+		padding-top: 2rem;
+		transition: padding-top var(--move);
+	}
+	.collapsed .side nav {
+		padding-top: 3.25rem;
+	}
+	.side .brand span {
+		animation: ink-in 0.2s ease-out;
+	}
+}
+@media (max-width: 940px) {
+	.app-frame .side {
+		--header-height: 64px;
+		height: var(--header-height);
+		justify-content: center;
+		overflow: visible;
+	}
+	.side .mast button.mobile {
+		width: 44px;
+		height: 44px;
+		margin-right: -0.35rem;
+	}
+	.side .menu-symbol,
+	.side .menu-symbol:after,
+	.side .menu-symbol:before {
+		display: block;
+		position: relative;
+		width: 19px;
+		height: 1.5px;
+		border-radius: 2px;
+		background: #d3d9d5;
+		transition:
+			background 0.15s,
+			transform var(--move);
+	}
+	.side .menu-symbol:before,
+	.side .menu-symbol:after {
+		content: "";
+		position: absolute;
+		transform: translateY(-6px);
+	}
+	.side .menu-symbol:after {
+		transform: translateY(6px);
+	}
+	.side.open .menu-symbol {
+		background: transparent;
+	}
+	.side.open .menu-symbol:before {
+		transform: rotate(45deg);
+	}
+	.side.open .menu-symbol:after {
+		transform: rotate(-45deg);
+	}
+	.side .side-content {
+		position: fixed;
+		inset: var(--header-height) 0 0;
+		padding: 0 1rem max(1rem, env(safe-area-inset-bottom));
+		background: #080909;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		visibility: hidden;
+		pointer-events: none;
+		opacity: 0;
+		translate: 0 -7px;
+		transition:
+			opacity 0.15s,
+			translate 0.18s var(--settle),
+			visibility 0s 0.18s;
+	}
+	.side.open .side-content {
+		pointer-events: auto;
+		visibility: visible;
+		opacity: 1;
+		translate: 0;
+		transition-delay: 0s;
+	}
+	.side.open .nav-link {
+		animation: panel-in 0.24s var(--settle) backwards;
+	}
+	.side.open .nav-start ~ div .nav-link,
+	.side.open .nav-start .nav-link {
+		animation-delay: 35ms;
+	}
+	.side.open .nav-start ~ .nav-start .nav-link,
+	.side.open .nav-start ~ .nav-start ~ div .nav-link {
+		animation-delay: 70ms;
+	}
+}
+.workspace .segmented .selection-marker {
+	z-index: 0;
+	background: var(--accent);
+	border-radius: 2px;
+	height: 2px;
+	top: calc(var(--h) - 2px);
+}
+.workspace .segmented button[aria-pressed="true"] {
+	border-color: transparent;
+}
+.workspace .month .selection-marker {
+	z-index: 1;
+	outline: 1px solid #baf2d690;
+	outline-offset: -1px;
+	border-radius: 6px;
+	transition: transform 0.18s var(--settle);
+}
+.workspace .month button {
+	transition:
+		background-color 0.18s,
+		color 0.18s,
+		scale var(--move);
+}
+.workspace .month button:active {
+	scale: 0.94;
+}
+.workspace .month button[aria-pressed="true"] i {
+	animation: dot-in 0.24s var(--settle);
+}
+.workspace .bars {
+	touch-action: pan-y pinch-zoom;
+}
+.workspace .bars .selection-marker {
+	z-index: 1;
+	outline: 1px solid #cdbfff;
+	outline-offset: 2px;
+	height: 92px;
+	border-radius: 6px;
+	transition: transform 0.14s var(--settle);
+}
+.workspace .bars button[aria-pressed="true"] span {
+	outline: none;
+}
+.workspace .bars button i {
+	transform-origin: bottom;
+	transition:
+		height var(--move),
+		background-color 0.17s;
+	animation: gather 0.42s var(--settle) backwards;
+	animation-delay: var(--lag, 0s);
+}
+.workspace .bars button:nth-of-type(2) {
+	--lag: 25ms;
+}
+.workspace .bars button:nth-of-type(3) {
+	--lag: 50ms;
+}
+.workspace .bars button:nth-of-type(4) {
+	--lag: 75ms;
+}
+.workspace .bars button:nth-of-type(5) {
+	--lag: 100ms;
+}
+.workspace .bars button:nth-of-type(6) {
+	--lag: 125ms;
+}
+.workspace .bars button:nth-of-type(7) {
+	--lag: 150ms;
+}
+.heat .heat-grid button[data-selected="true"] {
+	outline: 1px solid #efeaff;
+	outline-offset: 1px;
+}
+.heat-grid button {
+	transition:
+		scale 0.14s,
+		background-color 0.18s;
+}
+.heat-grid button:active {
+	scale: 0.87;
+}
+.heat-grid:has(:focus-visible) button:focus-visible {
+	outline: 2px solid #cdbfff;
+}
+.heat .heat-scroll {
+	scrollbar-width: thin;
+	scrollbar-color: #333935 #080909;
+}
+.workspace .metric b,
+.side .nav-link b {
+	animation: digit-in 0.32s var(--settle) backwards;
+}
+.workspace .metric:first-child b {
+	animation: ink-in 0.22s var(--settle) backwards;
+}
+.workspace .metric:nth-child(2) b {
+	animation-delay: 32ms;
+}
+.workspace .metric:nth-child(3) b {
+	animation-delay: 64ms;
+}
+.workspace .metric:nth-child(4) b {
+	animation-delay: 96ms;
+}
+@keyframes gather {
+	from {
+		transform: scaleY(0);
+	}
+}
+@keyframes dot-in {
+	from {
+		scale: 0.3;
+	}
+}
+@keyframes digit-in {
+	from {
+		opacity: 0;
+		translate: 0 0.2em;
+	}
+}
+@keyframes ink-in {
+	from {
+		opacity: 0.2;
+	}
+}
+@keyframes panel-in {
+	from {
+		opacity: 0.24;
+		translate: 0 7px;
+	}
+}
+
+/* Pages, disclosure controls and native dialogs stay interactive throughout. */
+.app-frame .page-heading,
+.workspace > :is(.panel, .stack) {
+	/* Keep landing positions stable for the shared art and typography. */
+	animation: ink-in 0.24s var(--settle) backwards;
+}
+.workspace :is(.notice, .day-summary, .network-empty),
+.workspace .connections > div:not(.segmented) {
+	animation: panel-in 0.24s var(--settle) backwards;
+}
+.app-frame .page-heading {
+	animation-duration: 0.19s;
+}
+.workspace .profile-columns,
+.workspace .dashboard {
+	animation: panel-in 0.28s 45ms var(--settle) backwards;
+}
+.workspace .entries li:nth-child(-n + 6),
+.workspace :is(.activity-line, .person-row),
+.workspace .weekly tbody tr:nth-child(-n + 6) {
+	animation: ink-in 0.21s ease-out;
+}
+.workspace .weekly .week-controls strong {
+	font-variant-numeric: tabular-nums;
+}
+.workspace
+	:is(
+		.dialog-body button,
+		.actions button,
+		.page-title button,
+		.button,
+		.icon,
+		.badge-choice,
+		.segmented button,
+		.switch-row input
+	) {
+	transition:
+		background-color 0.18s,
+		border-color 0.18s,
+		color 0.18s,
+		scale 0.16s,
+		transform 0.16s,
+		box-shadow 0.18s;
+	touch-action: manipulation;
+}
+.app-frame button:active:not(:disabled) {
+	scale: 0.98;
+}
+.workspace button:active:is(.icon, .flat) {
+	scale: 0.94;
+}
+.workspace
+	:is(
+		.entry-title svg,
+		.flat svg,
+		.badge-shortcut svg,
+		.page-title button svg,
+		.close svg,
+		.toggle-filters svg
+	) {
+	transition:
+		rotate var(--move),
+		translate var(--move),
+		color 0.16s;
+}
+.workspace .switch-row input:checked {
+	box-shadow: 0 0 0 3px #baf2d609;
+}
+.workspace .switch-row:active input:enabled:before {
+	scale: 0.84;
+}
+.workspace .switch-row input:before {
+	transition:
+		transform 0.21s var(--settle),
+		scale 0.2s;
+}
+.workspace .search-controls input,
+.workspace select,
+.workspace input:not([type="checkbox"]) {
+	transition:
+		background-color 0.18s,
+		border-color 0.18s,
+		box-shadow 0.18s;
+}
+.workspace .search-controls input:focus,
+.workspace .filter-selects select:focus {
+	box-shadow: 0 0 0 4px #baf2d60d;
+}
+.workspace .toggle-filters[aria-expanded="true"] svg {
+	rotate: 180deg;
+}
+@media (max-width: 740px) {
+	.workspace .filter-selects.expanded {
+		animation: panel-in 0.21s var(--settle);
+	}
+	.workspace .actions button,
+	.workspace .search-controls button,
+	.workspace .page-title > button,
+	.workspace .segmented button {
+		min-height: 44px;
+	}
+	.workspace .person-row button {
+		min-height: 42px;
+	}
+}
+.workspace dialog[open]:not(.practice-dialog),
+.setup dialog[open] {
+	animation: open-panel 0.23s cubic-bezier(0.18, 0.84, 0.28, 1);
+}
+.workspace dialog::backdrop,
+.setup dialog::backdrop {
+	animation: ink-in 0.18s ease-out;
+}
+@keyframes open-panel {
+	from {
+		opacity: 0;
+		translate: 0 10px;
+		scale: 0.985;
+	}
+}
+@supports (interpolate-size: allow-keywords) {
+	.workspace details::details-content {
+		interpolate-size: allow-keywords;
+		block-size: 0;
+		overflow: clip;
+		transition:
+			block-size 0.22s var(--settle),
+			content-visibility 0.22s allow-discrete;
+	}
+	.workspace details[open]::details-content {
+		block-size: auto;
+		overflow: visible;
+	}
+}
+
+/* A short wave of print marks, then the profile stays still. */
+.print-strip svg {
+	animation: print-settle 0.36s var(--settle) backwards;
+	animation-delay: calc(10ms * sibling-index());
+	transition:
+		color 0.22s,
+		translate var(--move),
+		scale var(--move);
+}
+@keyframes print-settle {
+	from {
+		opacity: 0;
+		translate: 0 14%;
+		rotate: -14deg;
+		scale: 0.84;
+	}
+}
+.personal .mini-awards a {
+	transition:
+		scale var(--move),
+		rotate var(--move),
+		translate var(--move);
+}
+.personal .mini-awards a:active {
+	scale: 0.92;
+}
+.workspace .collection .medallion {
+	animation: panel-in 0.32s var(--settle) backwards;
+}
+.workspace .collection article:nth-child(2) .medallion {
+	animation-delay: 0.04s;
+}
+.workspace .collection article:nth-child(3) .medallion {
+	animation-delay: 0.08s;
+}
+.workspace .badge-focus h2 {
+	animation: ink-in 0.23s;
+}
+.workspace .badge-focus[data-direction="1"] {
+	--turn: 1;
+}
+.workspace .badge-focus[data-direction="-1"] {
+	--turn: -1;
+}
+.workspace .badge-focus:not([data-direction="0"]) .badge-stage .badge-art {
+	animation: turn-medal 0.3s var(--settle);
+}
+@keyframes turn-medal {
+	from {
+		opacity: 0.25;
+		translate: calc(var(--turn) * 10%) 0;
+		rotate: calc(var(--turn) * 7deg);
+		scale: 0.96;
+	}
+}
+@media (hover: hover) and (pointer: fine) {
+	.side .brand:hover img {
+		rotate: -6deg;
+		scale: 1.07;
+	}
+	.side .nav-link:not(.active):hover svg {
+		scale: 1.1;
+	}
+	.side .nav-link[href="/settings"]:hover svg {
+		rotate: 30deg;
+	}
+	.workspace .page-title button:hover svg {
+		rotate: 90deg;
+	}
+	.workspace .close:hover svg {
+		rotate: 8deg;
+	}
+	.workspace .entry-title:has(a:is(:hover, :focus-visible)) svg,
+	.workspace .queue .flat:hover svg,
+	.workspace .upcoming a:hover svg {
+		translate: 2px -2px;
+		color: var(--accent);
+	}
+	.workspace .badge-shortcut:hover svg:last-child {
+		translate: 3px;
+	}
+	.workspace .entries li,
+	.workspace :is(.person-row, .activity-line, .stat),
+	.workspace .weekly tr {
+		transition: background-color 0.18s;
+	}
+	.workspace .entries li:has(a:hover, button:hover),
+	.workspace .person-row:has(a:hover, button:hover),
+	.workspace .weekly tbody tr:not(.mine):hover {
+		background-color: #ffffff06;
+	}
+	.heat-grid button:hover {
+		scale: 1.1;
+	}
+	.print-strip svg:hover {
+		translate: 0 -7%;
+		color: #ecfff5;
+		scale: 1.06;
+	}
+	.print-strip svg:has(+ svg:hover),
+	.print-strip svg:hover + svg {
+		translate: 0 -3%;
+	}
+	.personal .mini-awards a:is(:hover, :focus-visible) {
+		scale: 1.09;
+		translate: 0 -3px;
+		rotate: -4deg;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.app-frame .selection-marker {
+		transition: none;
+	}
+	.app-frame .side .side-content {
+		translate: none;
+	}
+	.print-strip svg:hover,
+	.print-strip svg:has(+ svg:hover),
+	.print-strip svg:hover + svg {
+		translate: none;
+		scale: none;
+	}
+}

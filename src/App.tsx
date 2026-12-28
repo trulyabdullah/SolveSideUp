@@ -4,9 +4,27 @@ import { PersonalProfile } from "./components/PersonalProfile";
 import { ActivityMap, dailyCounts } from "./components/ActivityMap";
 import { Footer } from "./components/Policies";
 import { formatDay } from "./domain/dates";
-import { useEffect, useState, type ReactNode } from "react";
+import {
+	useEffect,
+	useMemo,
+	useState,
+	type MouseEventHandler,
+	type ReactNode,
+} from "react";
+import { JournalCache } from "./components/remote";
+import { BadgeBurst } from "./components/BadgeBurst";
 import { Link, useLocation, useNavigate } from "react-router";
-import { ArrowUpRight, Check, Clock3, Layers, Archive } from "lucide-react";
+import {
+	ArrowUpRight,
+	Check,
+	Clock3,
+	Layers,
+	Archive,
+	Zap,
+	CircleCheck,
+	RotateCcw,
+	Bookmark,
+} from "lucide-react";
 import LibraryFilters from "./LibraryFilters";
 import LogSolveForm from "./LogSolveForm";
 import {
@@ -46,6 +64,8 @@ export default function App({
 	account,
 }: AppProps) {
 	const {
+		unlocked,
+		clearUnlock,
 		entries,
 		loadFailed,
 		retryLoad,
@@ -62,8 +82,56 @@ export default function App({
 		clearReviewError,
 	} = usePractice(userId);
 	const [filters, setFilters] = useState(defaultLibraryFilters);
-	const [logging, setLogging] = useState(false);
-	const [editing, edit] = useState<Edit | null>(null);
+	const cache = useMemo(() => new Map(), [userId, entries]);
+	const platformOptions = useMemo(
+		() => [
+			"",
+			...new Set(
+				entries
+					?.map((entry) => getProblemMetadata(entry.url).platform)
+					.sort(),
+			),
+		],
+		[entries],
+	);
+	const streak = useMemo(
+		() =>
+			streaks(
+				history.map((row) => row.practice_day),
+				today,
+			),
+		[history, today],
+	);
+	const choices = useMemo(
+		() => ({
+			tagOptions: [...new Set(entries?.flatMap((e) => e.tags))].sort(),
+			languageOptions: [
+				...new Set(entries?.flatMap((e) => e.languages ?? [])),
+			].sort(),
+		}),
+		[entries],
+	);
+	useEffect(() => {
+		if (
+			(filters.tag && !choices.tagOptions.includes(filters.tag)) ||
+			(filters.language &&
+				!choices.languageOptions.includes(filters.language))
+		) {
+			setFilters((previous) => ({
+				...previous,
+				tag: choices.tagOptions.includes(previous.tag)
+					? previous.tag
+					: "",
+				language: choices.languageOptions.includes(previous.language)
+					? previous.language
+					: "",
+			}));
+		}
+	}, [choices, filters.tag, filters.language]);
+	const [logging, setLogging] = useState<HTMLButtonElement | null>(null);
+	const [editing, edit] = useState<
+		(Edit & { trigger: HTMLButtonElement }) | null
+	>(null);
 	const [archived, showArchived] = useState(false);
 	const [notice, setNotice] = useState("");
 	const pathname = useLocation().pathname.replace(/\/+$/, "") || "/";
@@ -90,8 +158,9 @@ export default function App({
 				return;
 			if (e.key === "n") {
 				e.preventDefault();
-				clearFormFeedback();
-				setLogging(true);
+				document
+					.querySelector<HTMLButtonElement>("[data-log-problem]")
+					?.click();
 			}
 			if (e.key === "/") {
 				e.preventDefault();
@@ -116,10 +185,6 @@ export default function App({
 		);
 	if (!entries) return <ComputerLoader label="Loading your library…" />;
 	const active = entries.filter((e) => !e.archived);
-	const platforms = entries.map(
-		(entry) => getProblemMetadata(entry.url).platform,
-	);
-	const platformOptions = ["", ...new Set(platforms.sort())];
 	const dueToday = entries
 		.filter((entry) => isDue(entry, today))
 		.sort((a, b) =>
@@ -127,36 +192,38 @@ export default function App({
 				? a.dueDay.localeCompare(b.dueDay)
 				: 0,
 		);
-	const visibleEntries = entries.filter(
-		(e) => !!e.archived === archived && matchesLibraryFilters(e, filters),
-	);
+	const visibleEntries =
+		pathname === "/library"
+			? entries.filter(
+					(e) =>
+						!!e.archived === archived &&
+						matchesLibraryFilters(e, filters),
+				)
+			: [];
 	const formFeedback = feedback?.target === "form" ? feedback : null;
-	const streak = streaks(
-		history.map((row) => row.practice_day),
-		today,
-	);
 	const listActions = {
 		today,
 		saving,
 		failedId: feedback?.error ? feedback.target : undefined,
-		edit: (change: Edit) => {
+		edit: (change: Edit, trigger: HTMLButtonElement) => {
 			clearReviewError();
-			edit(change);
+			edit({ ...change, trigger });
 		},
 		onMarkSolved: (entryId: string) =>
 			void submit({ action: "convert", entryId, practiceDay: today }),
 	};
 	const calendar = { today, entries, history };
-	const openLog = () => {
-		setLogging(true);
+	const openLog: MouseEventHandler<HTMLButtonElement> = (event) => {
+		setLogging(event.currentTarget);
 		setNotice("");
 		clearFormFeedback();
 	};
 	const library = (
 		<section className="panel library" aria-label="Library">
 			<div className="row spread">
-				<h2>
-					{archived ? "Archive" : "Problems"} <em>{visibleEntries.length}</em>
+				<h2 tabIndex={-1}>
+					{archived ? "Archive" : "Problems"}{" "}
+					<em>{visibleEntries.length}</em>
 				</h2>
 				<div className="row">
 					<button
@@ -172,7 +239,12 @@ export default function App({
 					{active.some((e) => e.status === "solved") && (
 						<button
 							className="flat"
-							onClick={() => listActions.edit({ action: "plan" })}
+							onClick={(event) =>
+								listActions.edit(
+									{ action: "plan" },
+									event.currentTarget,
+								)
+							}
 						>
 							<Layers />
 							Plans
@@ -186,6 +258,7 @@ export default function App({
 				</p>
 			)}
 			<LibraryFilters
+				{...choices}
 				filters={filters}
 				platformOptions={platformOptions}
 				topics={entries.flatMap((e) => e.topics ?? [])}
@@ -205,14 +278,15 @@ export default function App({
 		</section>
 	);
 	const dashboard =
-		entries.length === 0 ? (
+		entries.length === 0 && history.length === 0 ? (
 			<section className="first-day panel" aria-label="Today">
 				<ReviewIntervals />
 				<div>
 					<h2>No reviews due.</h2>
 					<p>
-						Log a problem you solved today. Tomorrow, try it again from memory.
-						Each independent review spaces the next one further out.
+						Log a problem you solved today. Tomorrow, try it again
+						from memory. Each independent review spaces the next one
+						further out.
 					</p>
 					<button onClick={openLog}>
 						Add your first problem <ArrowUpRight />
@@ -224,7 +298,7 @@ export default function App({
 				<section className="panel queue" aria-label="Today">
 					<div className="row spread">
 						<div>
-							<h2>
+							<h2 tabIndex={-1}>
 								{dueToday.length
 									? `${dueToday.length} review${dueToday.length === 1 ? "" : "s"} due.`
 									: "Review queue"}
@@ -233,11 +307,14 @@ export default function App({
 						{dueToday.length > 0 ? (
 							<button
 								className="flat"
-								onClick={() =>
-									listActions.edit({
-										entry: dueToday[0],
-										action: "solved",
-									})
+								onClick={(event) =>
+									listActions.edit(
+										{
+											entry: dueToday[0],
+											action: "solved",
+										},
+										event.currentTarget,
+									)
 								}
 							>
 								Review first problem <ArrowUpRight />
@@ -257,7 +334,10 @@ export default function App({
 					) : (
 						<div
 							className={
-								"empty " + (notice === "Review recorded." ? "complete" : "")
+								"empty " +
+								(notice === "Review recorded."
+									? "complete"
+									: "")
 							}
 						>
 							<span className="stamp">
@@ -269,15 +349,40 @@ export default function App({
 					)}
 				</section>
 				<div className="metrics">
-					{[
-						[streak.current, "Day streak"],
-						[entries.filter((e) => e.status === "solved").length, "Solved"],
-						[history.filter((e) => e.kind === "review").length, "Reviews"],
-						[active.filter((e) => e.status === "to-solve").length, "To solve"],
-					].map(([n, label]) => (
+					{(
+						[
+							[streak.current, "Day streak", Zap],
+							[
+								historyReady && !historyError
+									? history.filter(
+											(a) => a.kind === "first_solve",
+										).length
+									: entries.filter(
+											(e) => e.status === "solved",
+										).length,
+								"Solved",
+								CircleCheck,
+							],
+							[
+								history.filter((e) => e.kind === "review")
+									.length,
+								"Reviews",
+								RotateCcw,
+							],
+							[
+								active.filter((e) => e.status === "to-solve")
+									.length,
+								"To solve",
+								Bookmark,
+							],
+						] as const
+					).map(([n, label, Icon]) => (
 						<div className="metric" key={label}>
-							<b>{n}</b>
-							<small>{label}</small>
+							<b key={n}>{n}</b>
+							<small>
+								<Icon aria-hidden="true" />
+								{label}
+							</small>
 						</div>
 					))}
 				</div>
@@ -289,7 +394,11 @@ export default function App({
 						<h2>
 							<Clock3 /> Coming up
 						</h2>
-						<Link className="flat" to="/calendar" aria-label="Open schedule">
+						<Link
+							className="flat"
+							to="/calendar"
+							aria-label="Open schedule"
+						>
 							Calendar <ArrowUpRight />
 						</Link>
 					</div>
@@ -298,113 +407,145 @@ export default function App({
 			</div>
 		);
 	return (
-		<Shell
-			due={dueToday.length}
-			date={formatDay(today)}
-			log={openLog}
-			account={account}
-		>
-			{notice && (
-				<p className="notice" role="status">
-					{notice}
-				</p>
-			)}
-			{historyError && (
-				<p role="alert">
-					Could not load activity.{" "}
-					<button className="flat" onClick={retryLoad}>
-						Retry loading
-					</button>
-				</p>
-			)}
-			{pathname === "/profile" ? (
-				<PersonalProfile
-					owner={userId}
-					entries={entries}
-					history={history}
-					revision={historyVersion}
-					today={today}
-				/>
-			) : pathname === "/library" ? (
-				library
-			) : pathname === "/calendar" ? (
-				<Calendar {...calendar} />
-			) : pathname === "/badges" ? (
-				<Badges
-					history={history}
-					owner={userId}
-					entries={entries}
-					currentStreak={historyReady && !historyError ? streak.current : null}
-					revision={historyVersion}
-				/>
-			) : pathname === "/insights" ? (
-				<div className="stack">
-					<Insights {...calendar} />
-				</div>
-			) : pathname === "/settings" ? (
-				<div className="stack preferences">
-					{zone}
-					<ProfileSettings owner={userId} />
-					<section className="panel stack danger-page">
-						<h2>Account deletion</h2>
-						<p>Deleting your account permanently removes your journal.</p>
-						<Link to="/settings/delete">Delete account →</Link>
-					</section>
-				</div>
-			) : pathname === "/lists" ? (
-				<Lists owner={userId} entries={entries} />
-			) : pathname === "/community" ? (
-				<Community owner={userId} />
-			) : pathname === "/leaderboard" ? (
-				<Board key={historyVersion} />
-			) : (
-				dashboard
-			)}
-			{logging && (
-				<Modal
-					label="Log problem"
-					close={() => {
-						if (!saving) setLogging(false);
-					}}
-				>
-					<LogSolveForm
-						signUpDay={signUpDay}
-						today={today}
-						onSave={submit}
-						saving={saving}
-						saveError={formFeedback?.error}
-						message={formFeedback?.message}
-						clearFeedback={clearFormFeedback}
-					/>
-				</Modal>
-			)}
-			{editing && (
-				<Modal
-					label="Manage reviews"
-					close={() => {
-						if (!saving) edit(null);
-					}}
-				>
-					<ReviewTools
-						{...editing}
+		<JournalCache.Provider value={cache}>
+			<Shell
+				tags={choices.tagOptions}
+				onTag={(tag) => {
+					showArchived(
+						!active.some((entry) => entry.tags.includes(tag)),
+					);
+					setFilters({ ...defaultLibraryFilters, tag });
+					navigate("/library");
+				}}
+				due={dueToday.length}
+				date={formatDay(today)}
+				log={openLog}
+				account={account}
+			>
+				{unlocked.length > 0 && !editing && (
+					<BadgeBurst codes={unlocked} done={clearUnlock} />
+				)}
+				{notice && (
+					<p className="notice" role="status">
+						{notice}
+					</p>
+				)}
+				{historyError && (
+					<p role="alert">
+						Could not load activity.{" "}
+						<button className="flat" onClick={retryLoad}>
+							Retry loading
+						</button>
+					</p>
+				)}
+				{pathname === "/profile" ? (
+					<PersonalProfile
+						owner={userId}
 						entries={entries}
+						history={history}
+						revision={historyVersion}
 						today={today}
-						error={reviewError}
-						busy={!!saving}
-						onChange={review}
-						close={() => {
-							edit(null);
-							setNotice(
-								["solved", "need_help"].includes(editing.action)
-									? "Review recorded."
-									: "Changes saved.",
-							);
-						}}
 					/>
-				</Modal>
-			)}
-			<Footer />
-		</Shell>
+				) : pathname === "/library" ? (
+					library
+				) : pathname === "/calendar" ? (
+					<Calendar {...calendar} />
+				) : pathname === "/badges" ? (
+					<Badges
+						history={history}
+						owner={userId}
+						entries={entries}
+						currentStreak={
+							historyReady && !historyError
+								? streak.current
+								: null
+						}
+						revision={historyVersion}
+					/>
+				) : pathname === "/insights" ? (
+					<div className="stack">
+						<Insights {...calendar} />
+					</div>
+				) : pathname === "/settings" ? (
+					<div className="stack preferences">
+						{zone}
+						<ProfileSettings owner={userId} />
+						<section className="panel stack danger-page">
+							<h2>Account deletion</h2>
+							<p>
+								Deleting your account permanently removes your
+								journal.
+							</p>
+							<Link to="/settings/delete">Delete account →</Link>
+						</section>
+					</div>
+				) : pathname === "/lists" ? (
+					<Lists owner={userId} entries={entries} />
+				) : pathname === "/community" ? (
+					<Community owner={userId} />
+				) : pathname === "/leaderboard" ? (
+					<Board key={historyVersion} />
+				) : (
+					dashboard
+				)}
+				{logging && (
+					<Modal
+						label="Log problem"
+						trigger={logging}
+						busy={!!saving}
+						close={() => {
+							setLogging(null);
+							clearUnlock();
+						}}
+					>
+						<LogSolveForm
+							{...choices}
+							signUpDay={signUpDay}
+							today={today}
+							onSave={submit}
+							saving={saving}
+							saveError={formFeedback?.error}
+							message={formFeedback?.message}
+							clearFeedback={clearFormFeedback}
+						/>
+					</Modal>
+				)}
+				{editing && (
+					<Modal
+						label="Manage reviews"
+						trigger={editing.trigger}
+						busy={!!saving}
+						close={() => edit(null)}
+					>
+						{(dismiss) => (
+							<ReviewTools
+								{...choices}
+								entry={editing.entry}
+								action={editing.action}
+								entries={entries}
+								today={today}
+								error={reviewError}
+								busy={!!saving}
+								onChange={review}
+								close={() =>
+									dismiss(() => {
+										edit(null);
+										setNotice(
+											["solved", "need_help"].includes(
+												editing.action,
+											)
+												? "Review recorded."
+												: "Changes saved.",
+										);
+									})
+								}
+							/>
+						)}
+					</Modal>
+				)}
+				<Footer />
+			</Shell>
+		</JournalCache.Provider>
 	);
 }
 function upcoming(entries: LibraryEntry[], today: string) {
@@ -439,20 +580,41 @@ function EntryList({
 	saving: string | null;
 	failedId?: string;
 	today: string;
-	edit: (c: Edit) => void;
+	edit: (c: Edit, trigger: HTMLButtonElement) => void;
 	queue?: boolean;
 }) {
 	return (
 		<ul className="entries">
-			{entries.map((entry) => {
+			{entries.map((entry, index) => {
 				const days =
-					entry.status === "solved" ? daysBetween(entry.dueDay, today) : 0;
+					entry.status === "solved"
+						? daysBetween(entry.dueDay, today)
+						: 0;
 				const platform = getProblemMetadata(entry.url).platform;
 				return (
 					<li key={entry.id} data-entry-id={entry.id}>
+						{queue ? (
+							<span className="review-index" aria-hidden="true">
+								{String(index + 1).padStart(2, "0")}
+							</span>
+						) : (
+							<span className="entry-status" aria-hidden="true">
+								{entry.archived ? (
+									<Archive />
+								) : entry.status === "solved" ? (
+									<CircleCheck />
+								) : (
+									<Bookmark />
+								)}
+							</span>
+						)}
 						<div className="entry-main">
 							<div className="row entry-title">
-								<a href={entry.url} target="_blank" rel="noopener noreferrer">
+								<a
+									href={entry.url}
+									target="_blank"
+									rel="noopener noreferrer"
+								>
 									{entry.title}
 								</a>
 								<ArrowUpRight />
@@ -462,7 +624,10 @@ function EntryList({
 								<span>{platform}</span>
 								{entry.status === "solved" ? (
 									<>
-										<span>Solved {formatDay(entry.practiceDay)}</span>
+										<span>
+											Solved{" "}
+											{formatDay(entry.practiceDay)}
+										</span>
 										<span className={queue ? "due" : ""}>
 											{entry.paused
 												? "Paused"
@@ -470,7 +635,8 @@ function EntryList({
 													? days > 0
 														? days + "d overdue"
 														: "Due today"
-													: "Due " + formatDay(entry.dueDay)}
+													: "Due " +
+														formatDay(entry.dueDay)}
 										</span>
 									</>
 								) : (
@@ -479,9 +645,22 @@ function EntryList({
 							</div>
 							{!queue && (
 								<div className="meta">
-									<span>{entry.personalDifficulty}</span>
-									<span>Confidence {entry.confidence}</span>
-									{entry.language && <span>{entry.language}</span>}
+									<span
+										data-rating={entry.personalDifficulty}
+									>
+										{entry.personalDifficulty}
+									</span>
+									<span data-rating={entry.confidence}>
+										Confidence {entry.confidence}
+									</span>
+									{entry.languages?.map((language) => (
+										<span
+											key={language}
+											className="language-pill"
+										>
+											{language}
+										</span>
+									))}
 									{entry.tags.map((tag) => (
 										<em key={tag}>{tag}</em>
 									))}
@@ -506,13 +685,23 @@ function EntryList({
 								<>
 									<button
 										className="subtle"
-										onClick={() => edit({ entry, action: "need_help" })}
+										onClick={(event) =>
+											edit(
+												{ entry, action: "need_help" },
+												event.currentTarget,
+											)
+										}
 									>
 										Need help
 									</button>
 									<button
 										className="done-action"
-										onClick={() => edit({ entry, action: "solved" })}
+										onClick={(event) =>
+											edit(
+												{ entry, action: "solved" },
+												event.currentTarget,
+											)
+										}
 									>
 										Reviewed
 									</button>
@@ -520,17 +709,20 @@ function EntryList({
 							)}
 							<ManageButton
 								title={entry.title}
-								onClick={() =>
-									edit({
-										entry,
-										action: entry.archived
-											? "restore"
-											: entry.status === "to-solve"
-												? "archive"
-												: entry.paused
-													? "resume"
-													: "move",
-									})
+								onClick={(event) =>
+									edit(
+										{
+											entry,
+											action: entry.archived
+												? "restore"
+												: entry.status === "to-solve"
+													? "archive"
+													: entry.paused
+														? "resume"
+														: "move",
+										},
+										event.currentTarget,
+									)
 								}
 							/>
 						</div>

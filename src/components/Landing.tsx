@@ -1,26 +1,38 @@
-import { useState, useEffect, useRef, type ReactNode } from "react";
+import {
+	useState,
+	useEffect,
+	useRef,
+	type ReactNode,
+	type CSSProperties,
+} from "react";
 import { ArrowRight, Check, Pause, Play, RotateCcw } from "lucide-react";
 import { Link } from "react-router";
 import { Logo, Modal } from "./Shell";
-import { KeyBank, ReviewIntervals } from "./KeyArt";
+import { KeyBank, PrintMark, ReviewIntervals, useKeyFlight } from "./KeyArt";
 import { Workbench } from "./Workbench";
+import { JournalStory, SharingDemo, BadgeWheel } from "./JournalStory";
+import { SocialStory } from "./SocialStory";
+import { Summit } from "./Summit";
+import "./story.css";
+import "./scenes.css";
+import "./chapters.css";
 import { Footer } from "./Policies";
 
 const steps = [
 	[
 		"Collect",
-		"Keep the problem, skip the spreadsheet.",
-		"Solved Two Sum on LeetCode? Paste the link and mark it solved. Your first review is due tomorrow. Your tags and confidence stay private.",
+		"Save the problem link.",
+		"Log Two Sum today. Your first review is due tomorrow.",
 	],
 	[
 		"Revisit",
-		"Can you solve it without a hint?",
-		"Try Two Sum again on its original site. Choose how it went below. Your next review moves closer or further away.",
+		"Try it without a hint.",
+		"Pick an outcome to see when Two Sum comes back.",
 	],
 	[
 		"Improve",
 		"See which topics stick.",
-		"You solved nine of ten Arrays reviews without help. That’s 90% recall. Compare topics to decide what to practise next.",
+		"Nine of ten Arrays reviews without help means 90% recall.",
 	],
 ] as const;
 function Tour() {
@@ -31,15 +43,26 @@ function Tour() {
 	const [manual, setManual] = useState(!playing);
 	const [visible, setVisible] = useState(false);
 	const [outcome, choose] = useState("");
-	const ref = useRef<HTMLElement>(null);
+	const ref = useRef<HTMLDivElement>(null);
 	useEffect(() => {
+		const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+		function updatePreference() {
+			if (motion.matches) {
+				play(false);
+				setManual(true);
+			}
+		}
+		motion.addEventListener("change", updatePreference);
 		const observer = new IntersectionObserver(
 			([entry]) =>
-				setVisible(entry.isIntersecting && entry.intersectionRatio >= 0.22),
-			{ threshold: 0.22 },
+				setVisible(entry.isIntersecting && entry.intersectionRatio >= 0.5),
+			{ threshold: 0.5 },
 		);
 		if (ref.current) observer.observe(ref.current);
-		return () => observer.disconnect();
+		return () => {
+			observer.disconnect();
+			motion.removeEventListener("change", updatePreference);
+		};
 	}, []);
 	const running = playing && visible;
 	function change(i: number) {
@@ -52,11 +75,20 @@ function Tour() {
 		change(i);
 	}
 	return (
-		<section ref={ref} className="tour" id="tour" aria-label="How it works">
+		<section
+			className="tour"
+			data-step={stage}
+			id="tour"
+			aria-label="How it works"
+		>
 			<div className="tour-title">
 				<div>
 					<span className="kicker">How it works</span>
-					<h2>One problem, three steps.</h2>
+					<h2>
+						One problem.
+						<br />
+						Three steps.
+					</h2>
 				</div>
 				<button
 					className="icon"
@@ -93,8 +125,8 @@ function Tour() {
 					</button>
 				))}
 			</div>
-			<div className="showcase" data-stage={stage} key={stage}>
-				<div>
+			<div ref={ref} className="showcase" data-stage={stage}>
+				<div className="demo-copy" key={stage}>
 					<h3>{steps[stage][1]}</h3>
 					<p>{steps[stage][2]}</p>
 				</div>
@@ -192,9 +224,14 @@ function Tour() {
 	);
 }
 export default function Landing({ signIn }: { signIn: ReactNode }) {
+	const flight = useKeyFlight();
 	const [prompt, showPrompt] = useState(false);
 	const [compact, setCompact] = useState(false);
 	useEffect(() => {
+		// The initial anchor may arrive while AuthGate is still checking the session.
+		const anchor = document.getElementById(window.location.hash.slice(1));
+		if (anchor?.matches(".landing section"))
+			anchor.scrollIntoView({ behavior: "instant" });
 		function updateHeader() {
 			setCompact(window.scrollY > 96);
 		}
@@ -207,8 +244,14 @@ export default function Landing({ signIn }: { signIn: ReactNode }) {
 			<header className={"site-head row spread" + (compact ? " compact" : "")}>
 				<Logo />
 				<nav className="row headlinks" aria-label="Overview">
-					<a href="#play">Play Two Sum</a>
+					<a href="#play">Play</a>
 					<a href="#tour">How it works</a>
+					<a className="journal-link" href="#journal">
+						Journal
+					</a>
+					<a className="social-link" href="#community">
+						Community
+					</a>
 					<a href="#faq">FAQ</a>
 				</nav>
 				<button className="button subtle" onClick={() => showPrompt(true)}>
@@ -237,50 +280,46 @@ export default function Landing({ signIn }: { signIn: ReactNode }) {
 						Your SolveSideUp account was deleted.
 					</p>
 				)}
-				<section id="start" className="pitch">
-					<h1>
-						Solved it once.
-						<br />
-						<span>Forgot it already?</span>
-					</h1>
-					<div className="pitch-copy">
-						<p>
-							Save problems from any coding site. SolveSideUp brings them back
-							for review based on what you remember.
-						</p>
-						<div className="hero-actions">{signIn}</div>
-						<small>
-							By signing in you agree to the <Link to="/terms">Terms</Link>.{" "}
-							<Link to="/consent">Privacy & consent</Link>
-						</small>
+				<Summit signIn={signIn} />
+				<div ref={flight} className="key-journey">
+					<div className="arcade-title">
+						<span>01 &nbsp; / &nbsp; Try a problem</span>
+						<h2>Two Sum</h2>
+						<span>Choose two numbers</span>
 					</div>
-				</section>
-				<section
-					className="playground"
-					id="play"
-					aria-label="Two Sum playground"
-				>
-					<KeyBank side="left" />
-					<Workbench />
-					<KeyBank side="right" />
-				</section>
-				<section className="method">
-					<div className="method-intro">
-						<div className="kicker">Spaced repetition</div>
-						<h2>
-							What happens after <span>“Accepted”?</span>
-						</h2>
-						<p>
-							Come back tomorrow and try the problem from memory. Each time you
-							solve it on your own, the gap gets longer. Need a hint? Try again
-							the next day.
-						</p>
-					</div>
-					<ReviewIntervals />
-				</section>
+					<section
+						className="playground"
+						id="play"
+						aria-label="Two Sum playground"
+					>
+						<KeyBank side="left" />
+						<Workbench />
+						<KeyBank side="right" />
+					</section>
+					<section className="method">
+						<div className="method-intro">
+							<div className="kicker">Spaced repetition</div>
+							<h2>
+								What happens after <span>“Accepted”?</span>
+							</h2>
+							<p>
+								Come back tomorrow and try the problem from memory. Each time
+								you solve it on your own, the gap gets longer. Need a hint? Try
+								again the next day.
+							</p>
+						</div>
+						<ReviewIntervals />
+					</section>
+				</div>
 				<Tour />
+				<JournalStory />
+				<SharingDemo />
+				<SocialStory />
+				<BadgeWheel />
 				<section id="faq" className="answers">
-					<h2>Questions, answered.</h2>
+					<h2>
+						FAQ<span>.</span>
+					</h2>
 					{[
 						[
 							"Where do I solve problems?",
@@ -306,9 +345,23 @@ export default function Landing({ signIn }: { signIn: ReactNode }) {
 					))}
 				</section>
 				<section className="outro">
-					<h2>Start with one problem.</h2>
+					<div className="imprint" aria-hidden="true">
+						{Array.from({ length: 10 }, (_, index) => (
+							<span
+								key={index}
+								style={{ "--place": (index % 5) - 2 } as CSSProperties}
+							>
+								<PrintMark index={index} />
+							</span>
+						))}
+					</div>
+					<h2>
+						Start with
+						<br />
+						one problem.
+					</h2>
 					<a className="button" href="#start">
-						Get started ↑
+						Get started <ArrowRight aria-hidden="true" />
 					</a>
 				</section>
 			</main>

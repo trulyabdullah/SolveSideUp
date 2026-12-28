@@ -104,6 +104,16 @@ export async function edit(
 	if (error) throw error;
 	return data;
 }
+export async function deleteList(owner: string, id: string) {
+	const { error } = await supabase
+		.from("problem_lists")
+		.delete()
+		.eq("user_id", owner)
+		.eq("id", id)
+		.select("id")
+		.single();
+	if (error) throw error;
+}
 export async function getProfile(owner: string) {
 	const { data, error } = await supabase
 		.from("profiles")

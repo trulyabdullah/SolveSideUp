@@ -54,6 +54,7 @@ export function ActivityMap({
 								key={k}
 								className={"heat-" + Math.min(4, days[k] ?? 0)}
 								title={summary(k)}
+								data-selected={focus === k}
 								aria-label={summary(k)}
 								tabIndex={focus === k ? 0 : -1}
 								onKeyDown={(e) => {

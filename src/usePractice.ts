@@ -1,5 +1,5 @@
 import { formatDay } from "./domain/dates";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { LibraryEntry } from "./domain/library";
 import type { Attempt } from "./domain/review";
 import { loadHistory, changeReviews, type ReviewChange } from "./lib/reviews";
@@ -43,6 +43,7 @@ export function usePractice(userId: string) {
 	const [historyVersion, setHistoryVersion] = useState(0);
 	const [loadedVersion, setLoadedVersion] = useState(-1);
 	const [reviewError, setReviewError] = useState("");
+	const [unlocked, setUnlocked] = useState<string[]>([]);
 	const [entries, setEntries] = useState<LibraryEntry[] | null>(null);
 	const [loadFailed, setLoadFailed] = useState(false);
 	const [attempt, setAttempt] = useState(0);
@@ -76,9 +77,29 @@ export function usePractice(userId: string) {
 		setReviewError("");
 		setFeedback(null);
 		try {
-			await changeReviews(userId, change);
-			setHistoryVersion((n) => n + 1);
-			setEntries(await loadLibrary(userId));
+			const result = await changeReviews(userId, change);
+			if (result.unlocked?.length) setUnlocked(result.unlocked);
+			if (change.action === "solved" || change.action === "need_help")
+				setHistoryVersion((n) => n + 1);
+			if (result.removed) {
+				setHistory((rows) =>
+					rows.map((item) =>
+						item.entry_id === result.removed
+							? { ...item, entry_id: null }
+							: item,
+					),
+				);
+				pending.current.delete(result.removed);
+			}
+			const updated = new Map(
+				result.entries.map((entry) => [entry.id, entry]),
+			);
+			setEntries(
+				(rows) =>
+					rows
+						?.filter((row) => row.id !== result.removed)
+						.map((row) => updated.get(row.id) ?? row) ?? null,
+			);
 			return true;
 		} catch (error) {
 			setReviewError(
@@ -133,7 +154,12 @@ export function usePractice(userId: string) {
 		try {
 			const receipt = await savePractice(request);
 			const { entry } = receipt;
-			if (entry.status === "solved") setHistoryVersion((n) => n + 1);
+			if (receipt.unlocked?.length) setUnlocked(receipt.unlocked);
+			if (
+				receipt.result === "solved" ||
+				(receipt.result === "replayed" && entry.status === "solved")
+			)
+				setHistoryVersion((n) => n + 1);
 			pending.current.delete(target);
 			setEntries((rows) => {
 				if (!rows) return rows;
@@ -154,6 +180,8 @@ export function usePractice(userId: string) {
 	}
 
 	return {
+		unlocked,
+		clearUnlock: useCallback(() => setUnlocked([]), []),
 		history,
 		historyReady: loadedVersion === historyVersion,
 		historyVersion,

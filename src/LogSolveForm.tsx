@@ -3,6 +3,7 @@ import { useEffect, useState, type SubmitEvent } from "react";
 import { suggest } from "./domain/suggestion";
 import { lookup } from "./lib/catalog";
 import SelectField from "./SelectField";
+import { LabelInput } from "./components/LabelInput";
 import { canLogYesterday, shiftDay } from "./domain/practiceDay";
 import {
 	confidenceOptions,
@@ -15,6 +16,8 @@ import {
 import type { PracticeInput } from "./lib/practice";
 
 type LogSolveFormProps = {
+	tagOptions: string[];
+	languageOptions: string[];
 	signUpDay: string;
 	today: string;
 	onSave: (input: PracticeInput) => Promise<boolean>;
@@ -28,6 +31,8 @@ type FormMode = "solve" | "bookmark";
 type DayChoice = "today" | "yesterday";
 
 export default function LogSolveForm({
+	tagOptions,
+	languageOptions,
 	signUpDay,
 	today,
 	onSave,
@@ -79,7 +84,7 @@ export default function LogSolveForm({
 	const fallback = facts?.title ?? suggestion?.title;
 	const cleanTitle = title.trim() || fallback || "";
 	const cleanHeading = heading.trim() || undefined;
-	const cleanLanguage = languageInput.trim() || undefined;
+	const languages = parseTags(languageInput);
 	const tags = parseTags(tagInput);
 	const hasPreview =
 		cleanTitle.length > 0 ||
@@ -88,7 +93,7 @@ export default function LogSolveForm({
 		tags.length > 0 ||
 		personalDifficulty !== "Unknown" ||
 		confidence !== "Unrated" ||
-		cleanLanguage !== undefined;
+		languages.length > 0;
 	const yesterdayAllowed = canLogYesterday(signUpDay, today);
 	const practiceDay = selectedDay === "today" ? today : shiftDay(today, -1);
 
@@ -121,6 +126,13 @@ export default function LogSolveForm({
 			setError("Use up to 30 tags of up to 60 characters each.");
 			return;
 		}
+		if (
+			languages.length > 30 ||
+			languages.some((name) => name.length > 60)
+		) {
+			setError("Use up to 30 languages of up to 60 characters each.");
+			return;
+		}
 		const draft: BookmarkDraft = {
 			url: link.href,
 			title: cleanTitle,
@@ -128,7 +140,7 @@ export default function LogSolveForm({
 			tags,
 			personalDifficulty,
 			confidence,
-			language: cleanLanguage,
+			languages,
 		};
 		if (
 			mode === "solve" &&
@@ -232,20 +244,13 @@ export default function LogSolveForm({
 						onChange={(event) => setHeading(event.target.value)}
 					/>
 				</p>
-				<p>
-					<label htmlFor="private-tags">
-						Private tags (optional)
-					</label>
-					<input
-						id="private-tags"
-						aria-describedby="private-tags-hint"
-						value={tagInput}
-						onChange={(event) => setTagInput(event.target.value)}
-					/>
-					<small id="private-tags-hint">
-						Separate tags with commas.
-					</small>
-				</p>
+				<LabelInput
+					id="private-tags"
+					label="Private tags (optional)"
+					choices={tagOptions}
+					value={tagInput}
+					onChange={setTagInput}
+				/>
 				<p>
 					<SelectField
 						id="personal-difficulty"
@@ -264,19 +269,13 @@ export default function LogSolveForm({
 						onChange={setConfidence}
 					/>
 				</p>
-				<p>
-					<label htmlFor="programming-language">
-						Programming language (optional)
-					</label>
-					<input
-						id="programming-language"
-						maxLength={60}
-						value={languageInput}
-						onChange={(event) =>
-							setLanguageInput(event.target.value)
-						}
-					/>
-				</p>
+				<LabelInput
+					id="programming-language"
+					label="Programming languages (optional)"
+					choices={languageOptions}
+					value={languageInput}
+					onChange={setLanguageInput}
+				/>
 
 				{mode === "solve" && (
 					<fieldset>
@@ -331,14 +330,22 @@ export default function LogSolveForm({
 					{cleanHeading && <p>{cleanHeading}</p>}
 					<p>
 						<strong>Personal difficulty</strong>{" "}
-						{personalDifficulty}
+						<span data-rating={personalDifficulty}>
+							{personalDifficulty}
+						</span>
 					</p>
 					<p>
-						<strong>Confidence</strong> {confidence}
+						<strong>Confidence</strong>{" "}
+						<span data-rating={confidence}>{confidence}</span>
 					</p>
-					{cleanLanguage && (
+					{languages.length > 0 && (
 						<p>
-							<strong>Language</strong> {cleanLanguage}
+							<strong>Languages</strong>{" "}
+							{languages.map((name) => (
+								<span className="language-pill" key={name}>
+									{name}
+								</span>
+							))}
 						</p>
 					)}
 					{tags.length > 0 && (

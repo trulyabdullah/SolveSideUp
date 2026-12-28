@@ -3,6 +3,7 @@ import {
 	defaultLibraryFilters,
 	isDue,
 	matchesLibraryFilters,
+	parseTags,
 	type LibraryEntry,
 } from "./library";
 
@@ -21,6 +22,22 @@ const bookmark = {
 test("a bookmark has no review", () => {
 	const due = isDue(bookmark, today);
 	expect(due).toBe(false);
+});
+
+test("private tags and languages normalize independently and filter by exact names", () => {
+	const entry = {
+		...bookmark,
+		tags: parseTags(" Math,DP, math, ,dp"),
+		languages: parseTags("JAVA, java, JAvA,c++, ,"),
+	};
+	expect(entry.tags).toEqual(["math", "dp"]);
+	expect(entry.languages).toEqual(["java", "c++"]);
+	const both = { ...defaultLibraryFilters, tag: "dp", language: "java" };
+	expect(matchesLibraryFilters(entry, both)).toBe(true);
+	expect(matchesLibraryFilters(entry, { ...both, language: "c" })).toBe(
+		false,
+	);
+	expect(matchesLibraryFilters(entry, { ...both, tag: "d" })).toBe(false);
 });
 
 const solvedProblem = {
@@ -47,10 +64,12 @@ test.each([
 test("a private tag matches search but cannot assign a topic", () => {
 	const search = { ...defaultLibraryFilters, searchQuery: " MATH " };
 	expect(matchesLibraryFilters(bookmark, search)).toBe(true);
-	expect(matchesLibraryFilters(bookmark, {
-		...defaultLibraryFilters,
-		topic: "Math",
-	})).toBe(false);
+	expect(
+		matchesLibraryFilters(bookmark, {
+			...defaultLibraryFilters,
+			topic: "Math",
+		}),
+	).toBe(false);
 });
 
 test("clearing filters restores the original rows and dates", () => {

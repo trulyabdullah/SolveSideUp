@@ -58,12 +58,44 @@ test("direct links recheck visibility after reload and recover from a network er
 test("published demo, legal pages and unknown routes", async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: "reduce" });
 	await page.goto("/");
+	const globe = page.getByRole("slider", { name: "Rotate the problem globe" });
+	await expect(globe).toBeInViewport();
+	await expect(page.getByRole("button", { name: "Play orbit" })).toBeVisible();
+	await globe.press("ArrowRight");
+	await expect(globe).toHaveAttribute("aria-valuenow", "20");
+	await page
+		.locator(".summit-art")
+		.evaluate((image: HTMLImageElement) => image.decode());
 	await page.getByRole("button", { name: "2", exact: true }).click();
 	await page.getByRole("button", { name: "7", exact: true }).click();
 	await expect(page.getByText(/Solved. Would you remember/)).toBeVisible();
 	await page.getByRole("button", { name: /Revisit/ }).click();
 	await page.getByRole("button", { name: "Need help" }).click();
 	await expect(page.getByText("Try again tomorrow")).toBeVisible();
+	await page.getByRole("button", { name: "Insights" }).click();
+	await expect(
+		page.getByRole("heading", { name: "See your week in detail." }),
+	).toBeVisible();
+	await page.getByRole("button", { name: "Preview shared list" }).click();
+	await expect(page.getByText("Shared preview")).toBeVisible();
+	await page.getByRole("button", { name: "Meet @vector" }).click();
+	await expect(
+		page.getByRole("button", { name: "Follow @vector" }),
+	).toBeInViewport();
+	await page
+		.locator(".city img")
+		.evaluate((image: HTMLImageElement) => image.decode());
+	await page.goto("/#community");
+	await page.reload();
+	const social = page.locator("#community");
+	await expect(social.locator(".social-print")).toBeInViewport();
+	await social.getByRole("button", { name: "Connections" }).click();
+	await social.getByRole("button", { name: "Follow @vector" }).click();
+	await social.getByRole("button", { name: "Leaderboard" }).click();
+	await social.getByRole("switch", { name: "Join demo leaderboard" }).click();
+	await expect(social.getByText("#2 @bytefold · You")).toBeVisible();
+	await page.getByRole("button", { name: "Advance one badge" }).click();
+	await expect(page.locator(".medal-label h3")).toHaveText("Double Digits");
 	for (const slug of ["terms", "privacy", "cookies", "consent", "copyright"]) {
 		await page.goto("/" + slug);
 		await expect(page.getByRole("heading", { level: 1 })).toContainText(

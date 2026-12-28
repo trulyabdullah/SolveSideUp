@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useState, type MouseEventHandler } from "react";
+import { SelectionMarker } from "./SelectionMarker";
 import {
 	CalendarDays,
 	ChevronLeft,
@@ -11,6 +12,8 @@ import {
 	personalDifficultyOptions,
 } from "../domain/library";
 import SelectField from "../SelectField";
+import { LabelInput } from "./LabelInput";
+import { parseTags } from "../domain/library";
 import {
 	defaultGaps,
 	daysBetween,
@@ -25,6 +28,8 @@ import type { ReviewChange } from "../lib/reviews";
 
 import { formatDay } from "../domain/dates";
 type ReviewProps = {
+	tagOptions: string[];
+	languageOptions: string[];
 	today: string;
 	entries: LibraryEntry[];
 	busy: boolean;
@@ -32,6 +37,8 @@ type ReviewProps = {
 	error: string;
 };
 export function ReviewTools({
+	tagOptions,
+	languageOptions,
 	entry,
 	action,
 	today,
@@ -46,6 +53,11 @@ export function ReviewTools({
 	close: () => void;
 }) {
 	const [mode, setMode] = useState(action);
+	const [tags, setTags] = useState(entry?.tags.join(", ") ?? "");
+	const [languages, setLanguages] = useState(
+		entry?.languages?.join(", ") ?? "",
+	);
+	const [confirmed, setConfirmed] = useState(false);
 	const [personalDifficulty, setDifficulty] = useState(
 		entry?.personalDifficulty ?? "Unknown",
 	);
@@ -68,11 +80,14 @@ export function ReviewTools({
 	const suggested = shiftDay(today, chooseStage ? (plan?.[stage] ?? 1) : 1);
 	const targets = entries.filter((e) => selected.includes(e.id));
 	const canApply =
+		(mode !== "delete" || confirmed) &&
 		(mode === "plan" ? targets.length > 0 : !!entry) &&
 		!!plan &&
 		stage < plan.length;
 	const descriptions: Record<ReviewAction, string> = {
 		ratings: "Edit personal ratings",
+		labels: "Edit tags and languages",
+		delete: "Delete problem",
 		solved: "Reviewed independently",
 		need_help: "Need help",
 		plan: "Custom plan",
@@ -96,6 +111,7 @@ export function ReviewTools({
 				]
 			: ["archive"];
 	if (entry && !entry.archived) available.push("ratings");
+	if (entry) available.push("labels", "delete");
 	const controls = !["solved", "need_help"].includes(mode) && entry;
 	return (
 		<form
@@ -106,6 +122,13 @@ export function ReviewTools({
 				if (
 					await onChange({
 						action: mode,
+						labels:
+							mode === "labels"
+								? {
+										tags: parseTags(tags),
+										languages: parseTags(languages),
+									}
+								: undefined,
 						targets:
 							mode === "plan" ? targets : entry ? [entry] : [],
 						ratings:
@@ -129,6 +152,7 @@ export function ReviewTools({
 						value={mode}
 						onChange={(e) => {
 							setMode(e.target.value as ReviewAction);
+							setConfirmed(false);
 							setStage(
 								e.target.value === "plan"
 									? 0
@@ -251,6 +275,41 @@ export function ReviewTools({
 					.
 				</p>
 			)}
+			{mode === "labels" && (
+				<>
+					<LabelInput
+						id="edit-tags"
+						label="Private tags"
+						value={tags}
+						onChange={setTags}
+						choices={tagOptions}
+					/>
+					<LabelInput
+						id="edit-languages"
+						label="Programming languages"
+						value={languages}
+						onChange={setLanguages}
+						choices={languageOptions}
+					/>
+				</>
+			)}
+			{mode === "delete" && (
+				<>
+					<p>
+						Remove this problem, reminders and list entries
+						permanently. Past solves, reviews and earned badges
+						stay. Empty published lists become private.
+					</p>
+					<label className="row">
+						<input
+							type="checkbox"
+							checked={confirmed}
+							onChange={(e) => setConfirmed(e.target.checked)}
+						/>
+						I understand this can’t be undone
+					</label>
+				</>
+			)}
 			{mode === "ratings" && (
 				<>
 					<SelectField
@@ -321,11 +380,13 @@ export function ReviewTools({
 			<button disabled={busy || !canApply}>
 				{busy
 					? "Saving…"
-					: mode === "plan"
-						? "Apply plan"
-						: mode === "solved" || mode === "need_help"
-							? "Record review"
-							: "Save changes"}
+					: mode === "delete"
+						? "Delete problem"
+						: mode === "plan"
+							? "Apply plan"
+							: mode === "solved" || mode === "need_help"
+								? "Record review"
+								: "Save changes"}
 			</button>
 		</form>
 	);
@@ -395,6 +456,7 @@ export function Calendar({
 				</div>
 			</div>
 			<div className="month">
+				<SelectionMarker selection={day} />
 				{["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map((n) => (
 					<small key={n}>{n}</small>
 				))}
@@ -438,7 +500,12 @@ export function Calendar({
 					<i className="amber" /> Due
 				</span>
 			</div>
-			<div className="day-summary">
+			<div className="day-summary" key={day}>
+				{!compact && (
+					<span aria-hidden="true" className="calendar-date">
+						{day.slice(-2)}
+					</span>
+				)}
 				<strong>{formatDay(day)}</strong>
 				{attempts.map((a) => (
 					<p key={a.id}>
@@ -447,7 +514,9 @@ export function Calendar({
 							: a.outcome === "need_help"
 								? "Needed help"
 								: "Reviewed"}{" "}
-						· {entries.find((e) => e.id === a.entry_id)?.title}
+						·{" "}
+						{entries.find((e) => e.id === a.entry_id)?.title ??
+							"Deleted problem"}
 					</p>
 				))}
 				{due.map((e) => (
@@ -465,7 +534,7 @@ export function ManageButton({
 	onClick,
 	title,
 }: {
-	onClick: () => void;
+	onClick: MouseEventHandler<HTMLButtonElement>;
 	title: string;
 }) {
 	return (
