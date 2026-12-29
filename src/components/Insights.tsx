@@ -107,7 +107,7 @@ export function PracticeWeek({
 							if (e.pointerType === "mouse") select(day);
 						}}
 					>
-						<span className="bar-track">
+						<span className="bar-track" data-day={day}>
 							<i
 								style={{
 									height:
@@ -143,7 +143,7 @@ export function PracticeWeek({
 	);
 }
 
-function StreakDial({
+export function StreakDial({
 	current,
 	longest,
 }: {

@@ -36,6 +36,22 @@ export default function Landing({ signIn }: { signIn: ReactNode }) {
 	}, []);
 	return (
 		<div className="landing" id="start" ref={root}>
+			{/* Match the colored key to the interface while preserving its shading. */}
+			<svg
+				width="0"
+				height="0"
+				aria-hidden="true"
+				style={{ position: "absolute" }}
+			>
+				<defs>
+					<filter id="rose-cap" colorInterpolationFilters="sRGB">
+						<feColorMatrix
+							type="matrix"
+							values=".619 .637 -.256 0 0  .437 .450 .113 0 0  .504 .519 -.023 0 0  0 0 0 1 0"
+						/>
+					</filter>
+				</defs>
+			</svg>
 			<header className="site-head row spread">
 				<Logo />
 				<nav aria-label="Overview">

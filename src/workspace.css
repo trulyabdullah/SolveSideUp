@@ -202,7 +202,7 @@
 }
 .workspace .month .selection-marker {
 	z-index: 1;
-	outline: 1px solid #ffcba490;
+	outline: 1px solid #f2bdd090;
 	outline-offset: -1px;
 	border-radius: 6px;
 	transition: transform 0.18s var(--settle);
@@ -388,7 +388,7 @@
 		color 0.16s;
 }
 .workspace .switch-row input:checked {
-	box-shadow: 0 0 0 3px #ffcba409;
+	box-shadow: 0 0 0 3px #f2bdd009;
 }
 .workspace .switch-row:active input:enabled:before {
 	scale: 0.84;
@@ -408,7 +408,7 @@
 }
 .workspace .search-controls input:focus,
 .workspace .filter-selects select:focus {
-	box-shadow: 0 0 0 4px #ffcba40d;
+	box-shadow: 0 0 0 4px #f2bdd00d;
 }
 .workspace .toggle-filters[aria-expanded="true"] svg {
 	rotate: 180deg;

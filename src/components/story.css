@@ -1,0 +1,577 @@
+/* Let the largest panel set the stage size. If the whole composition
+   cannot fit below the header, keep its buttons and use ordinary flow. */
+.landing .story {
+	--space: calc(100svh - var(--head));
+	position: relative;
+	padding: 0;
+	overflow: clip;
+}
+.landing .story-space {
+	position: absolute;
+	inset: 0 0 auto;
+	height: var(--space);
+	pointer-events: none;
+}
+.story-stage {
+	position: relative;
+	isolation: isolate;
+	display: grid;
+	align-items: center;
+	padding-block: clamp(3rem, 7vw, 8rem);
+}
+.landing .story[data-sticky] {
+	height: calc(var(--space) + var(--travel));
+	overflow: visible;
+	overflow-anchor: none;
+}
+.story[data-sticky] .story-stage {
+	position: sticky;
+	top: var(--head);
+	height: var(--space);
+	padding: 0;
+	overflow: clip;
+}
+.story-stage .folio {
+	min-width: 0;
+}
+.story .lead-pair {
+	gap: 2rem;
+	margin: 1.05rem 0 clamp(1.55rem, 4svh, 3.2rem);
+	grid-template-columns: 1fr 33%;
+	align-items: center;
+}
+.story .story-copy {
+	min-height: 4.65em;
+}
+.story .lead-pair h2,
+.story .duo-copy h2 {
+	font-size: clamp(2.5rem, min(6.4vw, 10svh), 6.5rem);
+}
+.story .story-tabs button {
+	position: relative;
+	white-space: nowrap;
+}
+.story.story .story-tabs button[aria-pressed="true"] {
+	border-color: transparent;
+}
+.story-track {
+	display: block;
+	position: absolute;
+	left: 0;
+	bottom: -1px;
+	width: 100%;
+	height: 2px;
+	pointer-events: none;
+	background: var(--signal);
+	transform-origin: left;
+	transform: scaleX(var(--fill, 0));
+}
+.story-tabs [aria-pressed="true"] .story-track {
+	transform: scaleX(var(--fill, 1));
+}
+.focus-rose .story-track {
+	background: #161217;
+}
+.story-deck {
+	position: relative;
+	display: grid;
+	min-width: 0;
+	background: #0c0c0e;
+	color: var(--ink);
+	border: 1px solid var(--line);
+	border-radius: 18px;
+	isolation: isolate;
+}
+.story .story-deck > .sample-view {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	align-content: center;
+	grid-area: 1/1;
+	width: 100%;
+	max-width: none;
+	margin: 0;
+	box-shadow: none;
+	border: 0;
+	background: none;
+	animation: none;
+}
+.story-deck > .sample-view[inert] {
+	visibility: hidden;
+	pointer-events: none;
+}
+#journal .story-deck .sample-view {
+	padding: clamp(1.3rem, 2.2vw, 2.3rem);
+}
+#journal .story-deck .calendar {
+	width: 100%;
+	max-width: 35rem;
+}
+.story .calendar .month {
+	margin: 0.7rem 0;
+	gap: 0.19rem;
+}
+.story .calendar .month button {
+	min-height: clamp(30px, 4.05svh, 40px);
+	padding: 0.14rem;
+	gap: 2px;
+	font-size: 0.84rem;
+}
+.story .calendar .month small {
+	padding: 0;
+}
+.story .calendar .month .today {
+	border-color: var(--signal);
+	color: var(--signal);
+}
+.story .calendar .legend {
+	margin: 0;
+}
+.story .calendar .day-summary {
+	padding: 0.6rem 0 0;
+	min-height: 3.75rem;
+	margin-top: 0.5rem;
+}
+.story .calendar .day-summary p {
+	font-size: 0.86rem;
+	margin-top: 0.1rem;
+}
+.story .demo-insights {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 26%;
+	align-items: center;
+	gap: 6%;
+}
+.demo-insights .demo-streak {
+	text-align: center;
+	display: grid;
+	justify-items: center;
+	gap: 0.65rem;
+	color: var(--muted);
+	font-size: 0.88rem;
+}
+.demo-insights .streak-dial {
+	width: min(100%, 144px);
+}
+.demo-insights .streak-dial h2 {
+	display: grid;
+	justify-items: center;
+	font: 500 0.7rem/1.4 var(--mono);
+	margin: 0;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+}
+.demo-insights .streak-dial strong {
+	font-size: 32cqi;
+}
+.demo-insights .week-chart {
+	--plot-height: clamp(95px, 18svh, 190px);
+	min-width: 0;
+	padding-bottom: 0;
+}
+.demo-insights .week-chart h2 {
+	font-size: 1.2rem;
+	letter-spacing: -0.035em;
+}
+.demo-insights .day-readout {
+	font-variant-numeric: tabular-nums;
+}
+.demo-insights .day-readout > div {
+	gap: 0.35rem 1rem;
+}
+.story .demo-awards button {
+	overflow: hidden;
+	position: relative;
+}
+.story .demo-awards button::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(
+		105deg,
+		transparent 32%,
+		#ffffff50,
+		transparent 68%
+	);
+	transform: translateX(var(--shine, -120%));
+	pointer-events: none;
+}
+.story-fx {
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	pointer-events: none;
+	z-index: 2;
+	overflow: clip;
+}
+.story-fx i {
+	position: absolute;
+	display: block;
+	left: 0;
+	top: 0;
+	opacity: 0;
+}
+.date-transfer {
+	border-radius: 10px;
+	box-shadow:
+		0 0 0 1px var(--signal),
+		0 0 15px #e8a4bd1c;
+	background: #e8a4bd09;
+}
+.week-transfer {
+	background: var(--signal);
+	border-radius: 5px;
+}
+.award-transfer {
+	border-radius: 50%;
+	border: 3px solid var(--signal);
+	box-shadow: 0 0 26px #e8a4bd33;
+}
+.landing .story.focus-rose {
+	background: #000;
+}
+.rose-surface {
+	position: absolute;
+	inset: 0;
+	background: var(--signal);
+	z-index: -1;
+	pointer-events: none;
+}
+.focus-rose .story-deck {
+	box-shadow: 0 30px 68px -42px #46132a88;
+	border-color: #0c0c0e;
+}
+.story .people > .row:first-child {
+	gap: 0.5rem;
+}
+.story .people .board-row span {
+	justify-self: end;
+	width: 100%;
+}
+.story .people .board-row i,
+.story .people [aria-checked="true"] i {
+	background: var(--signal);
+}
+.story .people .board-row[data-self="true"] strong {
+	color: var(--signal);
+}
+.story .people .board-row:not([data-self="true"]) i {
+	background: #bab7be;
+}
+.story .people .person .flat {
+	color: var(--signal);
+}
+.story .people .section-tabs {
+	flex-wrap: nowrap;
+}
+.story .people small {
+	line-height: 1.5;
+}
+.story .people > .practice-numbers {
+	margin-block: 1.35rem;
+}
+.story .people > small {
+	margin-inline: 0;
+}
+.story .people .person button {
+	padding-inline: 0.75rem;
+}
+.story .people .person {
+	gap: 0.4rem;
+}
+.story .people .person .row {
+	gap: 0.5rem;
+}
+.handoff-key,
+.closing-bars {
+	position: absolute;
+	z-index: 2;
+	pointer-events: none;
+}
+.handoff-key {
+	width: clamp(140px, 17vw, 260px);
+	aspect-ratio: 1;
+	left: 50%;
+	top: 50%;
+	translate: -50% -50%;
+	background: url("../keys.webp") 100% center/300% 100% no-repeat;
+	filter: url(#rose-cap) drop-shadow(0 20px 27px #0005);
+	opacity: 0;
+}
+.closing-bars {
+	inset: 0;
+	overflow: clip;
+}
+.closing-bars i {
+	position: absolute;
+	top: calc(50% - 2px);
+	width: 100%;
+	height: 5px;
+	background: #000;
+	opacity: 0;
+	transform-origin: left;
+}
+
+@media (min-width: 801px) and (max-width: 1100px) {
+	.story .network-example {
+		min-width: 0;
+	}
+	.story .practice-numbers {
+		gap: 0.5rem;
+	}
+	.story .people .person .row small {
+		display: none;
+	}
+	.story .demo-insights {
+		gap: 3%;
+	}
+	.story .demo-insights .bars {
+		gap: 0.4rem;
+	}
+	.story .demo-awards .flat {
+		padding: 0.2rem;
+	}
+	.story .story-copy {
+		font-size: 1rem;
+		min-height: 6.2em;
+	}
+}
+@media (max-width: 800px) {
+	.story .lead-pair {
+		margin: 0.58rem 0 1rem;
+	}
+	.story .duo h2 {
+		margin: 0.6rem 0 0;
+	}
+	.story .lead-pair h2,
+	.story .duo h2 {
+		font-size: clamp(2.1rem, 11vw, 3.75rem);
+		white-space: nowrap;
+	}
+	.story .story-copy {
+		font-size: clamp(0.875rem, 3.75vw, 1rem);
+		margin: 0.6rem 0 0;
+		min-height: 4.35em;
+		line-height: 1.45;
+		max-width: 37em;
+	}
+	.story .network-example {
+		margin-top: 1rem;
+	}
+	.story .network-example > .story-tabs,
+	.story .journal-workbench > .story-tabs {
+		justify-content: space-between;
+		gap: 0.35rem;
+		margin: 0 0 1rem;
+	}
+	.story .network-example > .story-tabs button,
+	.story .journal-workbench > .story-tabs button {
+		padding: 0.55rem 0;
+		min-height: 44px;
+		font-size: clamp(0.84rem, 3.85vw, 1.12rem);
+	}
+	.story .journal-workbench > .story-tabs button:before {
+		display: none;
+	}
+	.story .demo-streak {
+		display: flex;
+		justify-content: center;
+	}
+	.story .demo-streak .streak-dial {
+		width: 66px;
+	}
+	.story .demo-streak .streak-dial h2 {
+		font-size: 0.52rem;
+	}
+	.demo-insights .week-chart {
+		--plot-height: clamp(88px, 13svh, 120px);
+	}
+	.story .demo-insights {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1rem;
+	}
+	.story .demo-insights .bars {
+		margin: 1rem auto;
+		gap: 0.4rem;
+	}
+	.story .demo-insights .day-readout {
+		min-height: 3rem;
+	}
+	.story .demo-insights .day-readout > div {
+		font-size: 0.76rem;
+		gap: 0.25rem 0.6rem;
+	}
+	.story .story-deck .entries li {
+		padding-block: 0.8rem;
+	}
+	.story .story-deck .entries li:last-child {
+		padding-bottom: 0;
+	}
+	#journal .story-deck .sample-view,
+	.story .network-example .people {
+		padding: 1.1rem;
+	}
+	.story .demo-awards > div {
+		max-width: 350px;
+		grid-template-columns: repeat(3, 1fr);
+	}
+	.story .demo-awards .flat {
+		padding: 0.5rem;
+	}
+	.story .demo-awards {
+		padding: 0;
+	}
+	.story .demo-awards p {
+		font-size: 0.9rem;
+	}
+	.story .calendar .month button {
+		min-height: 34px;
+	}
+	.story .people .person .row small {
+		display: none;
+	}
+	.story .people .section-tabs button {
+		padding-inline: 0;
+	}
+	.story .people .practice-numbers {
+		padding: 1.15rem 0;
+	}
+	.story .people .person .profile-mark {
+		display: block;
+		grid-row: auto;
+	}
+	.story .people .person .row {
+		display: flex;
+		flex-wrap: nowrap;
+	}
+	.story .people .person button {
+		min-height: 42px;
+	}
+	.story .people .board-row {
+		padding-block: 0.86rem;
+	}
+	.story .people > small {
+		font-size: 0.81rem;
+	}
+}
+@media (max-width: 380px) {
+	#journal .story-deck .sample-view,
+	.story .network-example .people {
+		padding: 0.85rem;
+	}
+	.story .story-deck .entries li {
+		gap: 0.25rem;
+	}
+	.story .network-example .people .person button {
+		font-size: 0.78rem;
+		padding: 0.45rem;
+	}
+	.story .people .person .profile-mark {
+		width: 1.4rem;
+		height: 1.4rem;
+	}
+	.story .people .section-tabs {
+		gap: 0.55rem;
+	}
+	.story .people .section-tabs button {
+		font-size: 0.8rem;
+	}
+	.story .calendar .month button {
+		min-height: 31px;
+	}
+	.story .story-copy {
+		font-size: 0.85rem;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.handoff-key,
+	.closing-bars {
+		display: none;
+	}
+}
+
+.story-fx .rank-transfer {
+	background: #e8a4bd;
+	border-radius: 9px;
+}
+.story-fx .profile-mark {
+	width: 100%;
+	height: auto;
+}
+.story-fx b {
+	position: absolute;
+	left: 0;
+	top: 0;
+	opacity: 0;
+}
+.story-fx b::before {
+	content: attr(data-label);
+	font-weight: 560;
+	letter-spacing: -0.025em;
+}
+.story .story-deck .people .profile-mark {
+	height: auto;
+}
+.story .story-deck .person button {
+	min-width: 6rem;
+}
+@media (max-width: 800px) {
+	.landing .story .story-copy {
+		min-height: 4.35em;
+	}
+
+	#journal .story-deck .entries .entry-title + .meta > span:nth-child(2) {
+		display: none;
+	}
+	#journal .story-deck .entries .entry-main .meta {
+		gap: 0.28rem 0.4rem;
+	}
+	#journal .story-deck .entries .entry-main .meta em {
+		font-size: 0.65rem;
+	}
+	#journal .story-deck .entries .entry-title a {
+		font-size: 1rem;
+	}
+	#journal .story-deck .entries .entry-main .meta:nth-child(2) {
+		font-size: 0.78rem;
+	}
+	.story .story-deck .entries li {
+		padding-block: 0.65rem;
+	}
+	.story .story-deck .entries li:first-child {
+		padding-top: 0;
+	}
+	.story .story-deck .entries li:last-child {
+		padding-bottom: 0;
+	}
+}
+@media (max-width: 800px) and (max-height: 775px) {
+	.story .lead-pair h2,
+	.story .duo h2 {
+		font-size: clamp(1.98rem, 10vw, 3.15rem);
+	}
+	.story .lead-pair {
+		margin-block: 0.35rem 0.5rem;
+	}
+	.story .story-copy {
+		margin-top: 0.4rem;
+	}
+	.story .calendar .month {
+		margin: 0.28rem 0;
+		gap: 0.12rem;
+	}
+	.story .calendar .month button {
+		min-height: 30px;
+	}
+	.story .calendar .day-summary {
+		min-height: 3.2rem;
+	}
+	.landing .story .story-tabs {
+		margin-bottom: 0.62rem;
+	}
+	#journal .story-deck .sample-view {
+		padding: 0.85rem 1rem;
+	}
+	.story .network-example {
+		margin-top: 0.6rem;
+	}
+}

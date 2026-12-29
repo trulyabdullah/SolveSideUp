@@ -113,3 +113,34 @@ test("Profile and connection data stay private when signed out", async ({
 	);
 	expect(privateReads).toEqual([]);
 });
+test("mobile homepage loads the motion bundle and scrolls through the demos", async ({
+	page,
+}) => {
+	const errors: string[] = [];
+	page.on("pageerror", (error) => errors.push(error.message));
+	await page.setViewportSize({ width: 390, height: 844 });
+	await page.emulateMedia({ reducedMotion: "no-preference" });
+	await page.goto("/");
+	await expect(page.locator(".story-fx")).toHaveCount(2);
+	for (const [id, name] of [
+		["journal", "Badges"],
+		["community", "Leaderboard"],
+		["community", "Profile"],
+		["journal", "Library"],
+	]) {
+		const section = page.locator("#" + id);
+		await section.evaluate(
+			(root, end) => {
+				root.scrollIntoView({
+					block: end ? "end" : "start",
+					behavior: "instant",
+				});
+			},
+			name === "Badges" || name === "Leaderboard",
+		);
+		const panel = section.locator('[data-scene="' + name + '"]');
+		await expect(panel).toHaveCSS("opacity", "1");
+		await expect(panel).toBeInViewport({ ratio: 0.97 });
+	}
+	expect(errors).toEqual([]);
+});

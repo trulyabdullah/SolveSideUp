@@ -1,16 +1,22 @@
+import { Story } from "./Story";
 import { Decode, Chapter } from "./Decode";
-import { KeyCluster, Signal, Platforms } from "./KeyMotion";
+import { KeyCluster, Platforms } from "./KeyMotion";
 import { useState, useRef, type FormEvent } from "react";
 import { CodeXml, CornerDownLeft, Link2, RotateCcw, Check } from "lucide-react";
 import { formatDay } from "../domain/dates";
 import { dayInZone, shiftDay } from "../domain/practiceDay";
-import { defaultGaps, nextReview, type Attempt } from "../domain/review";
+import {
+	defaultGaps,
+	nextReview,
+	streaks,
+	type Attempt,
+} from "../domain/review";
 import { suggest } from "../domain/suggestion";
 import { badgeGoals } from "../domain/badges";
 import type { LibraryEntry } from "../domain/library";
 import { Calendar } from "./ReviewTools";
 import { BadgeArt, order } from "./BadgeArt";
-import { PracticeWeek } from "./Insights";
+import { PracticeWeek, StreakDial } from "./Insights";
 import { SymbolMark } from "./Identity";
 import { EntryList } from "./EntryList";
 import { ProblemUrl, problemLink } from "./ProblemUrl";
@@ -69,7 +75,7 @@ export function PracticeDemo() {
 	const [error, setError] = useState("");
 	const [logged, setLogged] = useState<Solved>();
 	const [result, record] = useState<Attempt["outcome"]>();
-	const [view, choose] = useState("Library");
+
 	const twoSum: Solved = {
 		...problem(sample, today),
 		personalDifficulty: "Easy",
@@ -128,6 +134,10 @@ export function PracticeDemo() {
 			time_zone: "UTC",
 			original_due_day: example.dueDay,
 		});
+	const streak = streaks(
+		history.map((a) => a.practice_day),
+		cursor,
+	);
 	function log(event: FormEvent) {
 		event.preventDefault();
 		const input = problemLink(url.trim() || sample);
@@ -136,7 +146,7 @@ export function PracticeDemo() {
 			return;
 		}
 		setLogged(url.trim() ? problem(input.link.href, today) : twoSum);
-		choose("Library");
+
 		requestAnimationFrame(() =>
 			demoPanel.current?.focus({ preventScroll: true }),
 		);
@@ -290,50 +300,53 @@ export function PracticeDemo() {
 					</a>
 				</div>
 			</section>
-			<section className="spread-section" id="journal">
-				<div className="folio">
-					<Chapter number="02" label="Your journal" />
-					<div className="lead-pair">
-						<h2>
-							<Decode>Practice</Decode>{" "}
-							<em>
-								<Decode>history.</Decode>
-							</em>
-						</h2>
-						<p>
-							One library for every platform. Explore a sample week or find the
-							problem you just logged.
-						</p>
-					</div>
-					<div className="journal-workbench">
-						<Sections
-							label="Journal demo"
-							items={["Library", "Calendar", "Insights", "Badges"]}
-							selected={view}
-							select={choose}
-						/>
-						<div
-							className="sample-view"
-							key={view + cursor + example.id + (result ?? "")}
-						>
-							{view === "Library" ? (
-								<EntryList entries={entries} today={cursor} />
-							) : view === "Calendar" ? (
-								<Calendar
-									entries={entries}
-									today={cursor}
-									history={history}
-									compact
-								/>
-							) : view === "Insights" ? (
+
+			<Story
+				id="journal"
+				key={cursor + example.id + (result ?? "")}
+				revision={cursor}
+				scenes={[
+					{
+						name: "Library",
+						description:
+							"Save problems from any coding site. Keep notes, languages and tags together.",
+						panel: <EntryList entries={entries} today={cursor} />,
+					},
+					{
+						name: "Calendar",
+						description:
+							"See when you solved each problem and when to try it again. Pick a date to see what’s due.",
+						panel: (
+							<Calendar
+								entries={entries}
+								today={cursor}
+								history={history}
+								compact
+							/>
+						),
+					},
+					{
+						name: "Insights",
+						description:
+							"Select a day to compare new solves with reviews and see how your streak is growing.",
+						panel: (
+							<div className="demo-insights">
 								<PracticeWeek today={cursor} history={history} />
-							) : (
-								<SampleBadges />
-							)}
-						</div>
-					</div>
-				</div>
-			</section>
+								<div className="demo-streak">
+									<StreakDial {...streak} />
+									<span>Current streak</span>
+								</div>
+							</div>
+						),
+					},
+					{
+						name: "Badges",
+						description:
+							"Your first solve earns First Commit. Pick a badge to see what unlocks it.",
+						panel: <SampleBadges />,
+					},
+				]}
+			/>
 		</>
 	);
 }
@@ -364,14 +377,17 @@ function SampleBadges() {
 
 const members = [
 	{ handle: "vector", points: 18, follows: true },
-	{ handle: "mod_7", points: 9, follows: false },
 	{ handle: "stacked", points: 6, follows: true },
+	{ handle: "mod_7", points: 9, follows: false },
 ];
 export function CommunityDemo() {
-	const [view, select] = useState("Profile");
-	const [shared, publish] = useState(false);
+	const [preview, setPreview] = useState(0);
+	// Only the demo follows the scroll. An explicit choice always wins.
+	const [publicChoice, publish] = useState<boolean>();
+	const shared = publicChoice ?? preview >= 1;
 	const [joined, join] = useState(false);
-	const [following, follow] = useState(["mod_7"]);
+	const [choices, follow] = useState<string[]>();
+	const following = choices ?? (preview >= 2 ? ["mod_7", "vector"] : ["mod_7"]);
 	const [scope, filter] = useState("Discover");
 	const [board, rank] = useState("Global");
 	const people = members.filter(
@@ -386,159 +402,158 @@ export function CommunityDemo() {
 		...(joined ? [{ handle: "bytefold", points: 12 }] : []),
 	].sort((a, b) => b.points - a.points);
 	return (
-		<section className="spread-section focus-orange" id="community">
-			<CornerDownLeft className="chapter-key" aria-hidden="true" />
-			<div className="folio duo">
-				<div className="duo-copy">
-					<Chapter number="03" label="Community" />
-					<h2>
-						<Decode>Practice</Decode>{" "}
-						<em>
-							<Decode>together.</Decode>
-						</em>
-					</h2>
-					<p>
-						Choose what to share. Try following a friend or joining a weekly
-						leaderboard in this demo.
-					</p>
-					<Signal
-						variant={["Profile", "Connections", "Leaderboard"].indexOf(view)}
-					/>
-				</div>
-				<div className="network-example">
-					<Sections
-						label="Community demo"
-						items={["Profile", "Connections", "Leaderboard"]}
-						selected={view}
-						select={select}
-					/>
-					<div className="sample-view people" key={view}>
-						{view === "Profile" ? (
-							<>
-								<div className="row spread">
-									<strong className="row">
-										<SymbolMark handle="bytefold" />
-										@bytefold
-									</strong>
-									<button
-										className="subtle"
-										role="switch"
-										aria-label="Public profile"
-										aria-checked={shared}
-										onClick={() => publish(!shared)}
-									>
-										{shared ? "Public" : "Private"}
-										<i />
-									</button>
-								</div>
-								<div className="practice-numbers">
-									{[
-										[42, "Solved"],
-										[5, "Day streak"],
-										[following.length, "Following"],
-										[2, "Followers"],
-									].map(([n, name]) => (
-										<div key={name}>
-											<strong>{n}</strong>
-											<small>{name}</small>
-										</div>
-									))}
-								</div>
-								<small role="status">
-									{shared
-										? "Anyone with your link can see your profile. Your stats stay private until shared."
-										: "Only you can open this profile. Your journal starts private."}
-								</small>
-							</>
-						) : view === "Connections" ? (
-							<>
-								<Sections
-									label="Profiles"
-									items={["Discover", "Following", "Followers"]}
-									selected={scope}
-									select={filter}
-								/>
-								{people.map(({ handle, follows }) => {
-									const active = following.includes(handle);
-									return (
-										<div key={handle} className="person row spread">
-											<div className="row">
-												<SymbolMark handle={handle} />
-												<strong>@{handle}</strong>
-												{follows && <small>Follows you</small>}
-											</div>
-											<button
-												className={active ? "flat" : "subtle"}
-												aria-label={
-													(active ? "Unfollow @" : "Follow @") + handle
-												}
-												onClick={() =>
-													follow(
-														active
-															? following.filter((h) => h !== handle)
-															: [...following, handle],
-													)
-												}
-											>
-												{active ? (
-													<>
-														<Check />
-														Following
-													</>
-												) : (
-													"Follow"
-												)}
-											</button>
-										</div>
-									);
-								})}
-								{!people.length && (
-									<p>Follow a profile in Discover to see it here.</p>
-								)}
-								<small>Profiles you follow can see your username.</small>
-							</>
-						) : (
-							<>
-								<div className="row spread">
-									<Sections
-										label="Weekly rankings"
-										items={["Global", "Following"]}
-										selected={board}
-										select={rank}
-									/>
-									<button
-										role="switch"
-										aria-label="Join leaderboard"
-										aria-checked={joined}
-										className="subtle"
-										onClick={() => join(!joined)}
-									>
-										{joined ? "Joined" : "Join"} <i />
-									</button>
-								</div>
-								{scores.map((m, i) => (
-									<div
-										className="board-row"
-										key={m.handle}
-										data-self={m.handle === "bytefold"}
-									>
-										<small>{i + 1}</small>
-										<strong>@{m.handle}</strong>
-										<span>
-											<i style={{ width: (m.points / 18) * 100 + "%" }} />
-										</span>
-										<small>{m.points} pts</small>
+		<Story
+			id="community"
+			onPreview={setPreview}
+			revision={[scope, board, joined, following.join(",")].join("/")}
+			scenes={[
+				{
+					name: "Profile",
+					description:
+						"Start with a private journal. Try sharing a profile with your username and keep your stats private.",
+					panel: (
+						<>
+							<div className="row spread">
+								<strong className="row">
+									<SymbolMark handle="bytefold" />
+									<Decode>@bytefold</Decode>
+								</strong>
+								<button
+									className="subtle"
+									role="switch"
+									aria-label="Public profile"
+									aria-checked={shared}
+									onClick={() => publish(!shared)}
+								>
+									{shared ? "Public" : "Private"}
+									<i />
+								</button>
+							</div>
+							<div className="practice-numbers">
+								{[
+									[42, "Solved"],
+									[5, "Day streak"],
+									[following.length, "Following"],
+									[2, "Followers"],
+								].map(([n, name]) => (
+									<div key={name}>
+										<strong data-count={n}>{n}</strong>
+										<small>{name}</small>
 									</div>
 								))}
-								<small>
-									Weekly points for first solves. Easy earns 1, Medium 2 and
-									Hard 3.
-								</small>
-							</>
-						)}
-					</div>
-				</div>
-			</div>
-		</section>
+							</div>
+							<small role="status">
+								{shared
+									? "Anyone with your link can see your profile. Your stats stay private until shared."
+									: "Only you can open this profile. Your journal starts private."}
+							</small>
+						</>
+					),
+				},
+				{
+					name: "Connections",
+					description:
+						"Find a practice partner by username. Follow @vector to keep up with shared solves.",
+					panel: (
+						<>
+							<Sections
+								label="Profiles"
+								items={["Discover", "Following", "Followers"]}
+								selected={scope}
+								select={filter}
+							/>
+							{people.map(({ handle, follows }) => {
+								const active = following.includes(handle);
+								return (
+									<div
+										key={handle}
+										className="person row spread"
+										data-handle={handle}
+									>
+										<div className="row">
+											<SymbolMark handle={handle} />
+											<strong>@{handle}</strong>
+											{follows && <small>Follows you</small>}
+										</div>
+										<button
+											className={active ? "flat" : "subtle"}
+											aria-label={(active ? "Unfollow @" : "Follow @") + handle}
+											onClick={() =>
+												follow(
+													active
+														? following.filter((h) => h !== handle)
+														: [...following, handle],
+												)
+											}
+										>
+											{active ? (
+												<>
+													<Check />
+													Following
+												</>
+											) : (
+												"Follow"
+											)}
+										</button>
+									</div>
+								);
+							})}
+							{!people.length && (
+								<p>Follow a profile in Discover to see it here.</p>
+							)}
+							<small>
+								Following {following.length} · Profiles you follow see your
+								username.
+							</small>
+						</>
+					),
+				},
+				{
+					name: "Leaderboard",
+					description:
+						"Compare weekly points with friends or everyone. Join the sample board to see where you’d rank.",
+					panel: (
+						<>
+							<div className="row spread">
+								<Sections
+									label="Weekly rankings"
+									items={["Global", "Following"]}
+									selected={board}
+									select={rank}
+								/>
+								<button
+									role="switch"
+									aria-label="Join leaderboard"
+									aria-checked={joined}
+									className="subtle"
+									onClick={() => join(!joined)}
+								>
+									{joined ? "Joined" : "Join"} <i />
+								</button>
+							</div>
+							{scores.map((m, i) => (
+								<div
+									className="board-row"
+									data-handle={m.handle}
+									key={m.handle}
+									data-self={m.handle === "bytefold"}
+								>
+									<small>{i + 1}</small>
+									<strong>@{m.handle}</strong>
+									<span>
+										<i style={{ width: (m.points / 18) * 100 + "%" }} />
+									</span>
+									<small>{m.points} pts</small>
+								</div>
+							))}
+							<small>
+								Weekly points for first solves. Easy earns 1, Medium 2 and Hard
+								3.
+							</small>
+						</>
+					),
+				},
+			]}
+		/>
 	);
 }

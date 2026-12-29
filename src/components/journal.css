@@ -917,8 +917,8 @@
 	background: linear-gradient(100deg, #28282b, #151517);
 }
 .app-frame .side .nav-link.active b {
-	background: #ff762c22;
-	color: #ffb58c;
+	background: #e8a4bd22;
+	color: #f1b8cd;
 }
 .app-frame .side .nav-link.active svg {
 	color: var(--signal);
@@ -1082,8 +1082,8 @@
 }
 .workspace .entry-status:has(.lucide-bookmark),
 .sample-view .entry-status:has(.lucide-bookmark) {
-	color: #ffbc90;
-	background: #2a1c14;
+	color: #f1bed1;
+	background: #281a21;
 }
 .workspace :is(.connections, .community-tabs, .weekly) .selection-marker,
 .workspace .segmented .selection-marker {
@@ -1092,7 +1092,7 @@
 .workspace .library .entry-title a:hover,
 .workspace .person-row a:hover,
 .workspace .list-title:hover {
-	color: #ffb386;
+	color: #f5bcd0;
 }
 .workspace .calendar.large .month button {
 	border-radius: 9px;
@@ -1234,10 +1234,10 @@
 	background: var(--signal);
 }
 .workspace .weekly tr.mine {
-	background: #241811;
+	background: #271a21;
 }
 .workspace .weekly tr.mine td {
-	color: #ffbc94;
+	color: #f2bfd2;
 }
 .workspace .weekly tbody td:first-child {
 	font-weight: 450;

@@ -705,13 +705,13 @@ kbd {
 @keyframes finish {
 	0% {
 		transform: scale(0.45);
-		box-shadow: 0 0 #ffd1b377;
+		box-shadow: 0 0 #f4cada77;
 	}
 	50% {
 		transform: scale(1.14);
 	}
 	100% {
-		box-shadow: 0 0 0 24px #ffd1b300;
+		box-shadow: 0 0 0 24px #f4cada00;
 	}
 }
 em:not(:where(.landing h1 em, .landing h2 em)),
@@ -781,7 +781,7 @@ h2 em:not(:where(.landing h2 em)) {
 	margin-top: 0.36rem;
 }
 .meta .due {
-	color: #ffb07d;
+	color: #edb2c8;
 }
 .entry-main p {
 	font-size: 0.9rem;
@@ -1109,13 +1109,13 @@ progress::-moz-progress-bar {
 	background: #363638;
 }
 .heat-2 {
-	background: #9c532e;
+	background: #884b63;
 }
 .heat-3 {
-	background: #ea7c3f;
+	background: #ce7f9e;
 }
 .heat-4 {
-	background: #ffd6ab;
+	background: #fbd7e4;
 }
 .scale {
 	gap: 4px;

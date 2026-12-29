@@ -1,6 +1,14 @@
 # SolveSideUp · December 31 release
 
-**Current checkpoint** · 29 Dec 2026 · [SolveSideUp](https://solvesideup.pages.dev/) is live on [eaf308e7](https://eaf308e7.solvesideup.pages.dev/). Next review the interactions on a physical phone. See [recovery notes](REDESIGN.md) and the [demo walkthrough](RELEASE.md#how-the-homepage-works). Earlier entries below describe previous releases.
+**Current checkpoint** · 29 Dec 2026 · [SolveSideUp](https://solvesideup.pages.dev/) is live on [4d70916d](https://4d70916d.solvesideup.pages.dev/). Next review the scroll transitions on a physical phone. See [recovery notes](REDESIGN.md) and the [demo walkthrough](RELEASE.md#how-the-homepage-works). Earlier entries below describe previous releases.
+
+## Dusty Rose and scroll-driven demos · 29 Dec 2026
+
+- [x] Apply Dusty Rose to the landing page, signed-in workspace, favicon and shared preview.
+- [x] Connect Library, Calendar, Insights and Badges with the dates and activity from the sample problem.
+- [x] Connect Profile, Connections and Leaderboard. Keep manual choices when scrolling back. Support reduced motion and short viewports.
+- [x] Pass strict TypeScript, 40 unit checks, 43 local Chrome journeys and five preview checks.
+- [x] Publish and match 18 routes and 23 files. Pass five live journeys, signed-out access checks and the Google redirect check.
 
 ## Keyboard redesign · 29 Dec 2026
 
@@ -283,3 +291,4 @@ Follow the [Day 4 walkthrough](DAY-04.md) and [database checks](checks/practice.
 | 28 Dec | Preserve past attempts when deleting a problem. Reuse private labels and avoid repeated list reads. | [Migration](supabase/migrations/20261228074500_library_tools.sql), [library checks](checks/library_tools.sql), [walkthrough](RELEASE.md#managing-a-private-library), [dialog motion](RELEASE.md#opening-and-closing-a-practice-form) | Deployment c2715a75. Strict types, 40 unit tests, 7 SQL rollback suites, 39 browser journeys and 4 checks each on preview and live passed. Verified 18 routes, 24 assets, signed-out restrictions and Google redirect. Used sample accounts and Chrome mobile emulation including a 100 px toolbar change. | Explain why deleting the last use of a tag removes it from search while the solve stays on the calendar. |
 | 28 Dec | Teach the product through the same controls people use after sign-in. Limit the most prominent action to the current task. | [Recovery](REDESIGN.md), [practice demo](src/components/PracticeDemo.tsx), [shared rows](src/components/EntryList.tsx), [walkthrough](RELEASE.md#how-the-homepage-works) | Deployment 4e9e1be6. Strict types, 40 unit tests, 38 fixture journeys, four preview and four live journeys passed. Verified 18 routes, 21 assets, signed-out restrictions and Google redirect. | Compare both outcomes for Two Sum and trace the sample callback versus a signed-in save. |
 | 29 Dec | Use the keyboard as a working example of logging and recall. Keep private sessions focused on the next review. | [Key controls](src/components/KeyMotion.tsx), [text reveal](src/components/Decode.tsx), [walkthrough](RELEASE.md#how-the-homepage-works) | Release eaf308e7 passed strict types, 40 unit checks, 40 local browser journeys, four preview and four live journeys. Confirmed 18 routes, 22 files, signed-out restrictions and Google redirect. | Predict what the orange key does before and after logging a sample problem. |
+| 29 Dec | Connect the practice and social demos to native scrolling. Preserve manual choices and keep motion out of the signed-in workflow. | [Tour](src/components/Story.tsx), [motion](src/components/storyMotion.ts), [walkthrough](RELEASE.md#how-the-homepage-works) | Release 4d70916d passed strict types, 40 unit checks, 43 local browser journeys, five preview and five live journeys. Confirmed 18 routes, 23 files, signed-out restrictions and Google redirect. | Predict what happens to your sample privacy switch if you scroll past it and back. |

@@ -281,7 +281,7 @@
 	border-radius: 6px;
 }
 .practice-dialog .draft-fields > fieldset label:has(:checked) {
-	background: #ff762c12;
+	background: #e8a4bd12;
 	color: var(--signal);
 }
 @media (prefers-reduced-motion: no-preference) {

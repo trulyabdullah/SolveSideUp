@@ -880,7 +880,8 @@ for (const width of [320, 390, 1280]) {
 		"practice demo shares problem, date and review history at " + width,
 		async ({ page }) => {
 			await page.setViewportSize({ width, height: 736 });
-			await page.clock.setFixedTime(new Date("2026-05-08T12:00:00Z"));
+			// Hold the calendar date constant across runs while the animation clock ticks.
+			await page.clock.install({ time: new Date("2026-05-08T12:00:00Z") });
 			await page.emulateMedia({
 				reducedMotion: width === 320 ? "reduce" : "no-preference",
 			});
@@ -946,15 +947,19 @@ for (const width of [320, 390, 1280]) {
 			await choose("Connections");
 			await choose("Follow @vector");
 			await choose("Following");
-			await expect(social.getByText("@vector")).toBeVisible();
+			await expect(social.getByText("@vector", { exact: true })).toBeVisible();
 			await choose("Followers");
-			await expect(social.getByText("@stacked")).toBeVisible();
+			await expect(social.getByText("@stacked", { exact: true })).toBeVisible();
 			await fits(page);
 			await choose("Leaderboard");
 			await choose("Following");
-			await expect(social.getByText("@vector")).toBeVisible();
-			await expect(social.getByText("@stacked")).toHaveCount(0);
-			await expect(social.getByText("@bytefold")).toHaveCount(0);
+			await expect(social.getByText("@vector", { exact: true })).toBeVisible();
+			await expect(social.getByText("@stacked", { exact: true })).toHaveCount(
+				0,
+			);
+			await expect(social.getByText("@bytefold", { exact: true })).toHaveCount(
+				0,
+			);
 			await social.getByRole("switch", { name: "Join leaderboard" }).click();
 			await expect(social.locator(".board-row").nth(1)).toContainText(
 				"@bytefold",
@@ -1029,17 +1034,135 @@ test("keycaps operate the local demo and the color break ends at the FAQ", async
 		).toBeFocused();
 		await page.getByRole("link", { name: "Explore the journal" }).click();
 		await expect(page.locator("#journal")).toBeInViewport();
-		await expect(page.locator("#community")).toHaveCSS(
+		await expect(page.locator("#community .rose-surface")).toHaveCSS(
 			"background-color",
-			"rgb(255, 118, 44)",
+			"rgb(232, 164, 189)",
 		);
 		await expect(page.locator("#faq")).not.toHaveCSS(
 			"background-color",
-			"rgb(255, 118, 44)",
+			"rgb(232, 164, 189)",
 		);
 		await fits(page);
 	}
 });
+for (const width of [390, 1366]) {
+	test(
+		"native scroll drives both tours in either direction at " + width,
+		async ({ page }) => {
+			const errors: string[] = [];
+			page.on("pageerror", (e) => errors.push(e.message));
+			const reads: string[] = [];
+			page.on("request", (r) => {
+				if (r.url().includes("/rest/v1")) reads.push(r.url());
+			});
+			await page.setViewportSize({ width, height: width === 390 ? 736 : 820 });
+			await page.emulateMedia({ reducedMotion: "no-preference" });
+			await page.goto("/?as=visitor");
+			const journal = page.locator("#journal");
+			const community = page.locator("#community");
+			await expect(page.locator(".story-fx")).toHaveCount(2);
+			const scene = async (id: string, progress: number, name: string) => {
+				const area = page.locator(id);
+				await area.evaluate((el, t) => {
+					const h = document
+						.querySelector(".site-head")!
+						.getBoundingClientRect().height;
+					const travel =
+						el.getBoundingClientRect().height -
+						el.querySelector(".story-stage")!.getBoundingClientRect().height;
+					window.scrollTo({
+						top:
+							el.getBoundingClientRect().top + window.scrollY - h + travel * t,
+						behavior: "instant",
+					});
+				}, progress);
+				await expect(
+					area.locator(".story-tabs [aria-pressed=true]"),
+				).toHaveText(name);
+				await expect(area.locator('[data-scene="' + name + '"]')).toHaveCSS(
+					"opacity",
+					"1",
+				);
+				const stage = await area.locator(".story-stage").boundingBox();
+				expect(stage!.y).toBeGreaterThan(60);
+				expect(stage!.y + stage!.height).toBeLessThanOrEqual(
+					(page.viewportSize()?.height ?? 0) + 2,
+				);
+			};
+			await scene("#journal", 0.04, "Library");
+			// One small step either side of a handoff should still settle on a full panel.
+			await scene("#journal", 0.185, "Library");
+			await scene("#journal", 0.187, "Calendar");
+			await scene("#journal", 0.33, "Calendar");
+			await scene("#journal", 0.63, "Insights");
+			await scene("#journal", 0.91, "Badges");
+			await journal.getByRole("button", { name: "Double Digits" }).click();
+			await scene("#journal", 0.33, "Calendar");
+			await scene("#journal", 0.91, "Badges");
+			await expect(
+				journal.getByRole("button", { name: "Double Digits" }),
+			).toHaveAttribute("aria-pressed", "true");
+			await scene("#community", 0.04, "Profile");
+			const privacy = community.getByRole("switch", { name: "Public profile" });
+			await expect(privacy).not.toBeChecked();
+			await scene("#community", 0.16, "Profile");
+			await expect(privacy).toBeChecked();
+			await privacy.click();
+			await scene("#community", 0.44, "Connections");
+			await expect(
+				community.getByRole("button", { name: "Follow @vector" }),
+			).toBeVisible();
+			await scene("#community", 0.56, "Connections");
+			await community.getByRole("button", { name: "Unfollow @vector" }).click();
+			await scene("#community", 0.89, "Leaderboard");
+			await community.getByRole("switch", { name: "Join leaderboard" }).click();
+			await expect(community.locator(".board-row").nth(1)).toContainText(
+				"@bytefold",
+			);
+			await scene("#community", 0.16, "Profile");
+			await expect(privacy).not.toBeChecked();
+			await scene("#community", 0.56, "Connections");
+			await expect(
+				community.getByRole("button", { name: "Follow @vector" }),
+			).toBeVisible();
+			await scene("#community", 0.89, "Leaderboard");
+			await expect(
+				community.getByRole("switch", { name: "Join leaderboard" }),
+			).toBeChecked();
+			await fits(page);
+			await scene("#journal", 0.05, "Library");
+			expect(reads).toEqual([]);
+			expect(errors).toEqual([]);
+		},
+	);
+}
+test("short windows and reduced motion keep ordinary tab controls", async ({
+	page,
+}) => {
+	await page.setViewportSize({ width: 360, height: 480 });
+	await page.goto("/?as=visitor#journal");
+	await expect(page.locator("#journal .story-deck")).toBeVisible();
+	await expect(page.locator(".story[data-sticky]")).toHaveCount(0);
+	await page
+		.getByRole("button", { name: "Calendar", exact: true })
+		.press("Enter");
+	await expect(
+		page.getByRole("region", { name: "Practice calendar" }),
+	).toBeVisible();
+	await page.setViewportSize({ width: 390, height: 844 });
+	await expect(page.locator(".story-fx")).toHaveCount(2);
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	await expect(page.locator(".story[data-sticky]")).toHaveCount(0);
+	await expect(page.locator(".story-fx")).toHaveCount(0);
+	await page
+		.locator("#community")
+		.getByRole("button", { name: "Connections" })
+		.press("Enter");
+	await expect(
+		page.getByRole("button", { name: "Follow @vector" }),
+	).toBeVisible();
+});
+
 test("heading stays readable as the visual glyphs resolve", async ({
 	page,
 }) => {

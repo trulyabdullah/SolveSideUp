@@ -607,7 +607,7 @@ html:has(.landing) {
 
 /* SolveSideUp • keyboard edition */
 :root {
-	--signal: #ff762c;
+	--signal: #e8a4bd;
 	--display-serif: Georgia, "Times New Roman", serif;
 	--measure: min(88vw, 1320px);
 }
@@ -892,6 +892,7 @@ html:has(.landing) {
 	translate: var(--dx, 0px) var(--dy, 0px);
 }
 .key-cluster .enter-key i {
+	filter: url(#rose-cap);
 	background-position: 100% 50%;
 }
 .key-cluster > :is(button, a):hover {
@@ -1148,15 +1149,15 @@ html:has(.landing) {
 	margin-top: 1.3rem;
 	color: inherit;
 }
-.focus-orange {
+.focus-rose {
 	background: var(--signal);
-	color: #100c09;
+	color: #130b0f;
 	overflow: clip;
 }
-.focus-orange .chapter:before {
+.focus-rose .chapter:before {
 	background: #101012;
 }
-.focus-orange .signal {
+.focus-rose .signal {
 	display: block;
 	width: 75%;
 	margin: 1.25rem 0 -2rem;
@@ -1169,19 +1170,19 @@ html:has(.landing) {
 	justify-content: start;
 }
 .network-example > .section-tabs button {
-	color: #492508;
+	color: #462636;
 	font-size: 1.08rem;
 }
 .network-example > .section-tabs button:is([aria-pressed="true"], :hover) {
-	color: #100c09;
-	border-color: #100c09;
+	color: #130b0f;
+	border-color: #130b0f;
 }
 .network-example .people {
 	margin: 0;
 	max-width: none;
 	border-color: #0b0b0d;
 	color: var(--ink);
-	box-shadow: 0 28px 55px -35px #42190077;
+	box-shadow: 0 28px 55px -35px #44162977;
 	min-height: 20rem;
 	align-content: center;
 }
@@ -1223,9 +1224,9 @@ html:has(.landing) {
 /* The content stays in normal document flow. Motion follows the reading position. */
 @supports (animation-timeline: view()) {
 	@media (prefers-reduced-motion: no-preference) {
-		/* The two colored chapters grow from matching keys. The text, controls
+		/* The schedule grows from the code key. The text, controls
     and scroll distances stay in flow even if timelines are unavailable. */
-		.landing :is(.paper, .focus-orange) {
+		.landing .paper {
 			position: relative;
 			view-timeline-name: --key;
 			animation: open-key linear backwards;
@@ -1281,7 +1282,7 @@ html:has(.landing) {
 			animation-timeline: view();
 			animation-range: exit 0% exit 100%;
 		}
-		.spread-section .folio {
+		.spread-section:not(.story) .folio {
 			animation: open-section linear both;
 			animation-timeline: view();
 			animation-range: entry 0% entry 38%;
@@ -1297,7 +1298,7 @@ html:has(.landing) {
 			animation-timeline: view();
 			animation-range: entry 0% entry 85%;
 		}
-		.focus-orange .signal {
+		.focus-rose .signal {
 			animation: turn linear both;
 			animation-timeline: view();
 			animation-range: entry 0% exit 100%;
@@ -1415,7 +1416,7 @@ html:has(.landing) {
 	.network-example {
 		margin-top: 2.2rem;
 	}
-	.focus-orange .signal {
+	.focus-rose .signal {
 		display: none;
 	}
 	.network-example > .section-tabs {

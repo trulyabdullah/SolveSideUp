@@ -2,13 +2,13 @@
 
 [Open the app](https://solvesideup.pages.dev/) · [Roadmap](ROADMAP.md) · [Day 4 save trace](DAY-04.md)
 
-## Keyboard redesign · 29 Dec 2026
+## Dusty Rose and scroll-driven demos · 29 Dec 2026
 
-[Live site](https://solvesideup.pages.dev/) · [Deployment eaf308e7](https://eaf308e7.solvesideup.pages.dev/) · [Recovery notes](REDESIGN.md)
+[Live site](https://solvesideup.pages.dev/) · [Deployment 4d70916d](https://4d70916d.solvesideup.pages.dev/) · [Recovery notes](REDESIGN.md)
 
 The opening screen offers one experiment. Try Two Sum, choose a review outcome and inspect the new date. Once signed in, Today puts due reviews before totals. With an empty journal, the first action is adding a problem. Library gives search the most space. Insights leads with the interactive week. On wide screens it sits alongside the streak dial. Profile brings together connections, recent activity, visibility and earned badges.
 
-The build passed TypeScript, 40 unit checks, 40 local browser journeys and four checks each on preview and production. All 18 live routes and 22 files matched the build. Signed-out access restrictions and the Google redirect also passed. Signed-in flows used simulated accounts and Chrome mobile emulation. No database migration was needed.
+The build passed TypeScript, 40 unit checks, 43 local browser journeys and five checks each on preview and production. All 18 live routes and 23 files matched the build. Signed-out access restrictions and the Google redirect also passed. Signed-in flows used simulated accounts and Chrome mobile emulation. No database migration was needed.
 
 ## Managing a private library
 
@@ -75,11 +75,15 @@ SolveSideUp helps you remember coding problems you solved elsewhere. React deriv
 
 The three [keyboard controls](src/components/KeyMotion.tsx) have real jobs. The code key focuses the URL field, the braces jump to the journal, and Enter submits the same form as **Try Two Sum**. HTML connects the Enter button to the form by its ID, even though they sit in different parts of the layout. Once the example is active, the code key returns focus to the review and Enter shows the schedule.
 
-**Predict what happens if you tap the orange key twice.** The first tap changes local React state. React renders a schedule button in place of the submit button. The second tap scrolls to the intervals. Neither action writes a row to your account.
+**Predict what happens if you tap the rose Enter key twice.** The first tap changes local React state. React renders a schedule button in place of the submit button. The second tap scrolls to the intervals. Neither action writes a row to your account.
 
 [Decode](src/components/Decode.tsx) leaves the text in the document and measures each letter. A short-lived overlay swaps symbols for letters without moving adjacent words. Screen readers get the original text. Public headings resolve in about half a second. Inside the journal the title takes about a fifth of a second, and names and problem titles stay still.
 
-[The landing styles](src/landing.css) expand the code and Enter keys into the schedule and Community sections as you scroll. The last orange section leads back to black for the FAQ. Browsers without scroll timelines show the full sections. Reduced motion also skips the symbol effect and key movement.
+[Story](src/components/Story.tsx) measures each demo below the header. When the whole demo fits, CSS holds it in place while you scroll. [The motion module](src/components/storyMotion.ts) loads GSAP and ScrollTrigger on demand. Scroll position selects a moment on a reversible timeline. React selects the active panel and marks the other panels inert so keyboard navigation stays in the visible demo. Tabs jump to the corresponding point. Short windows and reduced motion keep ordinary buttons.
+
+In **Practice history**, follow a library row into the calendar. Seven dates become the matching bars in Insights. The streak ring lands on the selected badge. The rose Enter key then opens **Practice together**. Watch a profile turn into connections and the follow controls stretch into ranking bars. The bars lead back to black at the FAQ.
+
+Try switching the sample profile to private after the preview first makes it public. Scroll back and forward. The preview only supplies a default until you choose for yourself. Your choice stays in React until the page reloads. The demo never sends a follow, joins a real leaderboard or changes your account.
 
 Open the [homepage](https://solvesideup.pages.dev/) signed out. Choose **Try Two Sum** or paste a problem URL. The example jumps to the first scheduled review. Choose **Reviewed**, check the date in Library, then choose **Try another outcome** and **Need help**. Inspect the selected day under Insights.
 
@@ -201,10 +205,10 @@ Run from the repository root using Node with native TypeScript support and insta
 | --- | --- |
 | `npm.cmd test` | 9 local-date checks |
 | `npm.cmd run test:library` | 31 domain, React, SDK and importer checks |
-| `npm.cmd run test:e2e` | 40 local browser journeys with simulated account and API responses, including practice scheduling, route transitions, social previews, touch input, reduced motion, keyboard access, mobile filters and sharing choices. |
+| `npm.cmd run test:e2e` | 43 local browser journeys with simulated account and API responses, including reversible scrolling, saving manual demo choices, practice scheduling, route transitions, social previews, touch input, reduced motion, keyboard access, mobile filters and sharing choices. |
 | `npm.cmd run build` | Strict TypeScript check followed by Vite. Only `dist` is published. |
 | `npm.cmd run test:live` | Compare the deployed HTML, scripts, styles and headers to the current build. Check anonymous access and the Google authorization target. |
-| `npm.cmd run test:deployed` | Four read-only Chrome journeys against the public site, including keyboard focus, cancelled sign-in, unavailable links, retry after a simulated error, the practice and community demos, legal pages, unknown URLs and signed-out Profile access. Set `RELEASE_PREVIEW=yes` only for a local rehearsal against the production build on port 4190. |
+| `npm.cmd run test:deployed` | Five read-only Chrome journeys against the public site, including the mobile scroll sequence, keyboard focus, cancelled sign-in, unavailable links, retry after a simulated error, the practice and community demos, legal pages, unknown URLs and signed-out Profile access. Set `RELEASE_PREVIEW=yes` only for a local rehearsal against the production build on port 4190. |
 
 The SQL checks exercise the real tables and functions. In a development database with the eight timestamped migrations, execute each complete file as a separate transaction. [Practice](checks/practice.sql), [reviews](checks/reviews.sql), [community](checks/community.sql), [awards](checks/awards.sql), [setup and deletion](checks/midnight.sql), [network](checks/network.sql) and [library tools](checks/library_tools.sql) create disposable identities and roll back. The community fixture assumes its two demo handles are unused and its five-point tie leads the week. Use a clean development database once people start using the site. Browser fixtures and database checks do not complete a live Google sign-in.
 

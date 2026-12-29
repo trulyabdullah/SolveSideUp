@@ -477,6 +477,7 @@ export function Calendar({
 								}}
 								key={key}
 								aria-pressed={key === day}
+								data-day={key}
 								className={key === today ? "today" : ""}
 								onClick={() => setDay(key)}
 							>
