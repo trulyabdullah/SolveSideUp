@@ -131,7 +131,7 @@ export function SymbolMark({ handle }: { handle: string }) {
 					<path
 						key={i}
 						fill={
-							["#5c8d82", "#aeefd2", "#c3b6f9", "#f1f3ed"][
+							["#73737a", "#ff802f", "#c3c3cb", "#fafafa"][
 								(seed >> (i * 2)) & 3
 							]
 						}

@@ -173,7 +173,7 @@ function StreakDial({
 					cx="100"
 					cy="100"
 					r="86"
-					stroke="var(--accent)"
+					stroke="var(--signal)"
 					strokeWidth="6"
 					pathLength="100"
 					transform="rotate(-90 100 100)"

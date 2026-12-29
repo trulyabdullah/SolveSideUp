@@ -1,3 +1,4 @@
+import { Signal } from "./KeyMotion";
 import { useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ChevronLeft, ChevronRight, LockKeyhole } from "lucide-react";
@@ -66,6 +67,7 @@ export function Badges({
 	return (
 		<div className="stack badge-page">
 			<div className="gallery-intro">
+				<Signal variant={1} />
 				{data ? (
 					<>
 						<strong>

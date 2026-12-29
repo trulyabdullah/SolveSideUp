@@ -1,3 +1,4 @@
+import { Signal } from "./KeyMotion";
 import { useState, useEffect } from "react";
 import { useAction, useRemote } from "./remote";
 import { SelectionMarker } from "./SelectionMarker";
@@ -1011,6 +1012,7 @@ export function PublicPage({ owner }: { owner?: string }) {
 				) : (
 					<section className="panel stack">
 						<div className="profile-hero">
+							<Signal variant={2} />
 							<div className="row spread">
 								<div className="row id-line">
 									<SymbolMark handle={data.handle} />

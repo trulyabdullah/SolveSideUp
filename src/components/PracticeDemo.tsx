@@ -1,5 +1,7 @@
+import { Decode, Chapter } from "./Decode";
+import { KeyCluster, Signal, Platforms } from "./KeyMotion";
 import { useState, useRef, type FormEvent } from "react";
-import { ArrowRight, Link2, RotateCcw, Check } from "lucide-react";
+import { CodeXml, CornerDownLeft, Link2, RotateCcw, Check } from "lucide-react";
 import { formatDay } from "../domain/dates";
 import { dayInZone, shiftDay } from "../domain/practiceDay";
 import { defaultGaps, nextReview, type Attempt } from "../domain/review";
@@ -150,129 +152,186 @@ export function PracticeDemo() {
 	return (
 		<>
 			<section className="intro" aria-labelledby="home-title">
-				<h1 id="home-title">
-					Remember what you solve<span>.</span>
-				</h1>
-				<p>
-					Track coding problems from any site, review them at the right time and
-					see your progress alongside friends.
-				</p>
-				<div className="trial">
-					{!logged ? (
-						<form noValidate onSubmit={log}>
-							<label className="sr-only" htmlFor="problem-url">
-								Problem URL
-							</label>
-							<div className="trial-field">
-								<Link2 aria-hidden="true" />
-								<ProblemUrl
-									value={url}
-									onChange={(v) => {
-										setUrl(v);
-										setError("");
-									}}
-									sample
-								/>
-								<button>
-									{url.trim() ? "Log problem" : "Try Two Sum"} <ArrowRight />
-								</button>
-							</div>
-							{error ? (
-								<small role="alert">{error}</small>
-							) : (
-								<small>
-									Live demo · Try a sample or paste your own link. Nothing is
-									saved.
-								</small>
-							)}
-						</form>
-					) : (
-						<div
-							className="review-example queue"
-							ref={demoPanel}
-							tabIndex={-1}
-							role="group"
-							aria-label="Sample review"
-						>
-							<div className="row spread">
-								<small>
-									{result ? "Practice demo" : "Tomorrow’s review"} ·{" "}
-									{formatDay(logged.dueDay)}
-								</small>
-								<button className="flat" onClick={reset}>
-									<RotateCcw />
-									Start over
-								</button>
-							</div>
-							{update ? (
-								<div className="row spread result">
-									<div role="status">
-										<strong>
-											{result === "need_help"
-												? "Try again tomorrow"
-												: "Next review in 3 days"}
-										</strong>
-										<p>
-											{logged.title} · {formatDay(update.dueDay)}
-										</p>
-									</div>
-									<button
-										onClick={() => {
-											record(undefined);
-											demoPanel.current?.focus({ preventScroll: true });
+				<div className="hero-stack">
+					<small className="practice-kicker">
+						<span aria-hidden="true" /> <Decode>Coding practice journal</Decode>
+					</small>
+					<div className="stage-type">
+						<h1 id="home-title" aria-label="Solve. Recall.">
+							<span>
+								<Decode>Solve</Decode>.
+							</span>{" "}
+							<em>
+								<Decode>Recall</Decode>
+								<b>.</b>
+							</em>
+						</h1>
+						<KeyCluster
+							pressed={!!logged}
+							onCode={() => {
+								if (logged) demoPanel.current?.focus();
+								else document.getElementById("problem-url")?.focus();
+							}}
+						/>
+					</div>
+					<p>
+						Track coding problems across platforms. Know when to review them and
+						see your progress with friends.
+					</p>
+					<div className="trial">
+						{!logged ? (
+							<form id="practice-example" noValidate onSubmit={log}>
+								<label className="sr-only" htmlFor="problem-url">
+									Problem URL
+								</label>
+								<div className="trial-field">
+									<Link2 aria-hidden="true" />
+									<ProblemUrl
+										value={url}
+										onChange={(v) => {
+											setUrl(v);
+											setError("");
 										}}
-										className="subtle"
-									>
-										Try another outcome
+										sample
+									/>
+									<button>
+										{url.trim() ? "Log problem" : "Try Two Sum"}{" "}
+										<CornerDownLeft />
 									</button>
 								</div>
-							) : (
-								<EntryList
-									entries={[logged]}
-									today={logged.dueDay}
-									queue
-									onReview={(outcome) => {
-										record(outcome);
-										demoPanel.current?.focus({ preventScroll: true });
-									}}
+								{error ? (
+									<small role="alert">{error}</small>
+								) : (
+									<small>
+										Interactive demo · No account needed. Nothing is saved.
+									</small>
+								)}
+							</form>
+						) : (
+							<div
+								className="review-example queue"
+								ref={demoPanel}
+								tabIndex={-1}
+								role="group"
+								aria-label="Sample review"
+							>
+								<div className="row spread">
+									<small>
+										{result ? "Practice demo" : "Tomorrow’s review"} ·{" "}
+										{formatDay(logged.dueDay)}
+									</small>
+									<button className="flat" onClick={reset}>
+										<RotateCcw />
+										Start over
+									</button>
+								</div>
+								{update ? (
+									<div className="row spread result">
+										<div role="status">
+											<strong>
+												{result === "need_help"
+													? "Try again tomorrow"
+													: "Next review in 3 days"}
+											</strong>
+											<p>
+												{logged.title} · {formatDay(update.dueDay)}
+											</p>
+										</div>
+										<button
+											onClick={() => {
+												record(undefined);
+												demoPanel.current?.focus({ preventScroll: true });
+											}}
+											className="subtle"
+										>
+											Try another outcome
+										</button>
+									</div>
+								) : (
+									<EntryList
+										entries={[logged]}
+										today={logged.dueDay}
+										queue
+										onReview={(outcome) => {
+											record(outcome);
+											demoPanel.current?.focus({ preventScroll: true });
+										}}
+									/>
+								)}
+							</div>
+						)}
+					</div>
+				</div>
+				<Platforms />
+			</section>
+			<section id="schedule" className="spread-section paper">
+				<CodeXml className="chapter-key" aria-hidden="true" />
+				<div className="folio">
+					<Chapter number="01" label="Spaced repetition" />
+					<div className="lead-pair">
+						<h2>
+							<Decode>When to</Decode>{" "}
+							<em>
+								<Decode>review.</Decode>
+							</em>
+						</h2>
+						<p>
+							Try the problem from memory. A successful review gives you a
+							longer gap. Need help? Come back tomorrow.
+						</p>
+					</div>
+					<ReviewPath
+						key={result ?? logged?.id ?? "start"}
+						current={logged ? (update?.stage ?? 0) + 1 : 0}
+						retry={result === "need_help"}
+					/>
+					<a className="return-demo" href="#start">
+						{logged ? "Return to your example" : "Try your first review"} ↑
+					</a>
+				</div>
+			</section>
+			<section className="spread-section" id="journal">
+				<div className="folio">
+					<Chapter number="02" label="Your journal" />
+					<div className="lead-pair">
+						<h2>
+							<Decode>Practice</Decode>{" "}
+							<em>
+								<Decode>history.</Decode>
+							</em>
+						</h2>
+						<p>
+							One library for every platform. Explore a sample week or find the
+							problem you just logged.
+						</p>
+					</div>
+					<div className="journal-workbench">
+						<Sections
+							label="Journal demo"
+							items={["Library", "Calendar", "Insights", "Badges"]}
+							selected={view}
+							select={choose}
+						/>
+						<div
+							className="sample-view"
+							key={view + cursor + example.id + (result ?? "")}
+						>
+							{view === "Library" ? (
+								<EntryList entries={entries} today={cursor} />
+							) : view === "Calendar" ? (
+								<Calendar
+									entries={entries}
+									today={cursor}
+									history={history}
+									compact
 								/>
+							) : view === "Insights" ? (
+								<PracticeWeek today={cursor} history={history} />
+							) : (
+								<SampleBadges />
 							)}
 						</div>
-					)}
-				</div>
-				<ReviewPath
-					key={result ?? logged?.id ?? "start"}
-					current={logged ? (update?.stage ?? 0) + 1 : 0}
-					retry={result === "need_help"}
-				/>
-			</section>
-			<section className="home-section" id="journal">
-				<h2>Your practice journal.</h2>
-				<p>See how your reviews, activity and milestones fit together.</p>
-				<Sections
-					label="Journal demo"
-					items={["Library", "Calendar", "Insights", "Badges"]}
-					selected={view}
-					select={choose}
-				/>
-				<div
-					className="sample-view"
-					key={view + cursor + example.id + (result ?? "")}
-				>
-					{view === "Library" ? (
-						<EntryList entries={entries} today={cursor} />
-					) : view === "Calendar" ? (
-						<Calendar
-							entries={entries}
-							today={cursor}
-							history={history}
-							compact
-						/>
-					) : view === "Insights" ? (
-						<PracticeWeek today={cursor} history={history} />
-					) : (
-						<SampleBadges />
-					)}
+					</div>
 				</div>
 			</section>
 		</>
@@ -327,139 +386,158 @@ export function CommunityDemo() {
 		...(joined ? [{ handle: "bytefold", points: 12 }] : []),
 	].sort((a, b) => b.points - a.points);
 	return (
-		<section className="home-section" id="community">
-			<h2>Practice together.</h2>
-			<p>
-				Try sharing a sample profile, following friends and comparing weekly
-				scores.
-			</p>
-			<Sections
-				label="Community demo"
-				items={["Profile", "Connections", "Leaderboard"]}
-				selected={view}
-				select={select}
-			/>
-			<div className="sample-view people" key={view}>
-				{view === "Profile" ? (
-					<>
-						<div className="row spread">
-							<strong className="row">
-								<SymbolMark handle="bytefold" />
-								@bytefold
-							</strong>
-							<button
-								className="subtle"
-								role="switch"
-								aria-label="Public profile"
-								aria-checked={shared}
-								onClick={() => publish(!shared)}
-							>
-								{shared ? "Public" : "Private"}
-								<i />
-							</button>
-						</div>
-						<div className="practice-numbers">
-							{[
-								[42, "Solved"],
-								[5, "Day streak"],
-								[following.length, "Following"],
-								[2, "Followers"],
-							].map(([n, name]) => (
-								<div key={name}>
-									<strong>{n}</strong>
-									<small>{name}</small>
-								</div>
-							))}
-						</div>
-						<small role="status">
-							{shared
-								? "Anyone with your link can see your profile. Your stats stay private until shared."
-								: "Only you can open this profile. Your journal starts private."}
-						</small>
-					</>
-				) : view === "Connections" ? (
-					<>
-						<Sections
-							label="Profiles"
-							items={["Discover", "Following", "Followers"]}
-							selected={scope}
-							select={filter}
-						/>
-						{people.map(({ handle, follows }) => {
-							const active = following.includes(handle);
-							return (
-								<div key={handle} className="person row spread">
-									<div className="row">
-										<SymbolMark handle={handle} />
-										<strong>@{handle}</strong>
-										{follows && <small>Follows you</small>}
-									</div>
+		<section className="spread-section focus-orange" id="community">
+			<CornerDownLeft className="chapter-key" aria-hidden="true" />
+			<div className="folio duo">
+				<div className="duo-copy">
+					<Chapter number="03" label="Community" />
+					<h2>
+						<Decode>Practice</Decode>{" "}
+						<em>
+							<Decode>together.</Decode>
+						</em>
+					</h2>
+					<p>
+						Choose what to share. Try following a friend or joining a weekly
+						leaderboard in this demo.
+					</p>
+					<Signal
+						variant={["Profile", "Connections", "Leaderboard"].indexOf(view)}
+					/>
+				</div>
+				<div className="network-example">
+					<Sections
+						label="Community demo"
+						items={["Profile", "Connections", "Leaderboard"]}
+						selected={view}
+						select={select}
+					/>
+					<div className="sample-view people" key={view}>
+						{view === "Profile" ? (
+							<>
+								<div className="row spread">
+									<strong className="row">
+										<SymbolMark handle="bytefold" />
+										@bytefold
+									</strong>
 									<button
-										className={active ? "flat" : "subtle"}
-										aria-label={(active ? "Unfollow @" : "Follow @") + handle}
-										onClick={() =>
-											follow(
-												active
-													? following.filter((h) => h !== handle)
-													: [...following, handle],
-											)
-										}
+										className="subtle"
+										role="switch"
+										aria-label="Public profile"
+										aria-checked={shared}
+										onClick={() => publish(!shared)}
 									>
-										{active ? (
-											<>
-												<Check />
-												Following
-											</>
-										) : (
-											"Follow"
-										)}
+										{shared ? "Public" : "Private"}
+										<i />
 									</button>
 								</div>
-							);
-						})}
-						{!people.length && (
-							<p>Follow a profile in Discover to see it here.</p>
+								<div className="practice-numbers">
+									{[
+										[42, "Solved"],
+										[5, "Day streak"],
+										[following.length, "Following"],
+										[2, "Followers"],
+									].map(([n, name]) => (
+										<div key={name}>
+											<strong>{n}</strong>
+											<small>{name}</small>
+										</div>
+									))}
+								</div>
+								<small role="status">
+									{shared
+										? "Anyone with your link can see your profile. Your stats stay private until shared."
+										: "Only you can open this profile. Your journal starts private."}
+								</small>
+							</>
+						) : view === "Connections" ? (
+							<>
+								<Sections
+									label="Profiles"
+									items={["Discover", "Following", "Followers"]}
+									selected={scope}
+									select={filter}
+								/>
+								{people.map(({ handle, follows }) => {
+									const active = following.includes(handle);
+									return (
+										<div key={handle} className="person row spread">
+											<div className="row">
+												<SymbolMark handle={handle} />
+												<strong>@{handle}</strong>
+												{follows && <small>Follows you</small>}
+											</div>
+											<button
+												className={active ? "flat" : "subtle"}
+												aria-label={
+													(active ? "Unfollow @" : "Follow @") + handle
+												}
+												onClick={() =>
+													follow(
+														active
+															? following.filter((h) => h !== handle)
+															: [...following, handle],
+													)
+												}
+											>
+												{active ? (
+													<>
+														<Check />
+														Following
+													</>
+												) : (
+													"Follow"
+												)}
+											</button>
+										</div>
+									);
+								})}
+								{!people.length && (
+									<p>Follow a profile in Discover to see it here.</p>
+								)}
+								<small>Profiles you follow can see your username.</small>
+							</>
+						) : (
+							<>
+								<div className="row spread">
+									<Sections
+										label="Weekly rankings"
+										items={["Global", "Following"]}
+										selected={board}
+										select={rank}
+									/>
+									<button
+										role="switch"
+										aria-label="Join leaderboard"
+										aria-checked={joined}
+										className="subtle"
+										onClick={() => join(!joined)}
+									>
+										{joined ? "Joined" : "Join"} <i />
+									</button>
+								</div>
+								{scores.map((m, i) => (
+									<div
+										className="board-row"
+										key={m.handle}
+										data-self={m.handle === "bytefold"}
+									>
+										<small>{i + 1}</small>
+										<strong>@{m.handle}</strong>
+										<span>
+											<i style={{ width: (m.points / 18) * 100 + "%" }} />
+										</span>
+										<small>{m.points} pts</small>
+									</div>
+								))}
+								<small>
+									Weekly points for first solves. Easy earns 1, Medium 2 and
+									Hard 3.
+								</small>
+							</>
 						)}
-						<small>Profiles you follow can see your username.</small>
-					</>
-				) : (
-					<>
-						<div className="row spread">
-							<Sections
-								label="Weekly rankings"
-								items={["Global", "Following"]}
-								selected={board}
-								select={rank}
-							/>
-							<button
-								role="switch"
-								aria-label="Join leaderboard"
-								aria-checked={joined}
-								className="subtle"
-								onClick={() => join(!joined)}
-							>
-								{joined ? "Joined" : "Join"} <i />
-							</button>
-						</div>
-						{scores.map((m, i) => (
-							<div
-								className="board-row"
-								key={m.handle}
-								data-self={m.handle === "bytefold"}
-							>
-								<small>{i + 1}</small>
-								<strong>@{m.handle}</strong>
-								<span>
-									<i style={{ width: (m.points / 18) * 100 + "%" }} />
-								</span>
-								<small>{m.points} pts</small>
-							</div>
-						))}
-						<small>
-							Weekly points for first solves. Easy earns 1, Medium 2 and Hard 3.
-						</small>
-					</>
-				)}
+					</div>
+				</div>
 			</div>
 		</section>
 	);

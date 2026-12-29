@@ -15,8 +15,8 @@ export function ComputerLoader({
 					width="90"
 					height="76"
 					rx="9"
-					fill="#34332f"
-					stroke="#88847c"
+					fill="#343437"
+					stroke="#88888c"
 				/>
 				<rect
 					x="19"
@@ -24,8 +24,8 @@ export function ComputerLoader({
 					width="90"
 					height="71"
 					rx="9"
-					fill="#22221f"
-					stroke="#bbb4a7"
+					fill="#222224"
+					stroke="#bbbbbd"
 				/>
 				<rect
 					x="26"
@@ -33,8 +33,8 @@ export function ComputerLoader({
 					width="76"
 					height="49"
 					rx="6"
-					fill="#0c0c09"
-					stroke="#555147"
+					fill="#0c0c0d"
+					stroke="#535357"
 				/>
 				<path
 					d="M36 25l8 7-8 7m13 0h9"
@@ -53,14 +53,14 @@ export function ComputerLoader({
 						width="6"
 						height="4"
 						rx="1"
-						fill="currentColor"
+						fill="var(--signal)"
 					/>
 				))}
-				<path stroke="#938f85" strokeWidth="3" d="M32 70h22" />
+				<path stroke="#939397" strokeWidth="3" d="M32 70h22" />
 				<path stroke="currentColor" strokeWidth="3" d="M90 70h7" />
-				<path fill="#282823" stroke="#88847c" d="M20 88h88l10 13v4H10v-4z" />
+				<path fill="#28282c" stroke="#88888c" d="M20 88h88l10 13v4H10v-4z" />
 				<path
-					stroke="#c0bcaf"
+					stroke="#bbbbbf"
 					strokeWidth="2"
 					strokeDasharray="5 2"
 					d="M22 92h84m-87 5h90"

@@ -1,4 +1,6 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { Decode, Chapter } from "./Decode";
+import { useChapterScroll } from "./KeyMotion";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router";
 import { Logo, Modal } from "./Shell";
@@ -6,6 +8,8 @@ import { Footer } from "./Policies";
 import { PracticeDemo, CommunityDemo } from "./PracticeDemo";
 
 export default function Landing({ signIn }: { signIn: ReactNode }) {
+	const root = useRef<HTMLDivElement>(null);
+	useChapterScroll(root);
 	const [prompt, showPrompt] = useState(
 		() =>
 			location.hash === "#sign-in" ||
@@ -31,10 +35,11 @@ export default function Landing({ signIn }: { signIn: ReactNode }) {
 			anchor.scrollIntoView({ behavior: "instant" });
 	}, []);
 	return (
-		<div className="landing" id="start">
+		<div className="landing" id="start" ref={root}>
 			<header className="site-head row spread">
 				<Logo />
 				<nav aria-label="Overview">
+					<a href="#schedule">How it works</a>
 					<a href="#journal">Journal</a>
 					<a href="#community">Community</a>
 					<a href="#faq">FAQ</a>
@@ -67,34 +72,51 @@ export default function Landing({ signIn }: { signIn: ReactNode }) {
 				)}
 				<PracticeDemo />
 				<CommunityDemo />
-				<section className="home-section answers" id="faq">
-					<h2>Common questions</h2>
-					{[
-						[
-							"Where do I solve problems?",
-							"Use LeetCode, Codeforces, CodeChef or another site you like. Paste the URL here. You can enter your own title if we don’t recognise it.",
-						],
-						[
-							"When will I see a problem again?",
-							"The default gaps are 1, 3, 7 and 14 days. An independent review advances the schedule. Need help keeps your place and suggests a retry tomorrow. You can also move a reminder or make your own plan.",
-						],
-						[
-							"What can other people see?",
-							"Your library is private. You choose whether to share a profile, selected badges, lists, activity or weekly scores. People you follow see your username.",
-						],
-						[
-							"What else can I track?",
-							"Explore your practice calendar, longest streak, recall by topic and language use. Collect twelve badges as you hit milestones.",
-						],
-					].map(([label, body]) => (
-						<details key={label}>
-							<summary>{label}</summary>
-							<p>{body}</p>
-						</details>
-					))}
+				<section className="spread-section answers" id="faq">
+					<div className="folio duo">
+						<div>
+							<Chapter number="04" label="FAQ" />
+							<h2>
+								<Decode>Common</Decode>{" "}
+								<em>
+									<Decode>questions.</Decode>
+								</em>
+							</h2>
+						</div>
+						<div className="questions">
+							{[
+								[
+									"Where do I solve problems?",
+									"Use LeetCode, Codeforces, CodeChef or another site you like. Paste the URL here. You can enter your own title if we don’t recognise it.",
+								],
+								[
+									"When will I see a problem again?",
+									"The default gaps are 1, 3, 7 and 14 days. An independent review advances the schedule. Need help keeps your place and suggests a retry tomorrow. You can also move a reminder or make your own plan.",
+								],
+								[
+									"What can other people see?",
+									"Your library is private. You choose whether to share a profile, selected badges, lists, activity or weekly scores. People you follow see your username.",
+								],
+								[
+									"What else can I track?",
+									"Explore your practice calendar, longest streak, recall by topic and language use. Collect twelve badges as you hit milestones.",
+								],
+							].map(([label, body]) => (
+								<details key={label}>
+									<summary>{label}</summary>
+									<p>{body}</p>
+								</details>
+							))}
+						</div>
+					</div>
 				</section>
-				<section className="home-section home-end">
-					<h2>Start your practice journal.</h2>
+				<section className="home-end folio">
+					<h2>
+						<Decode>Start</Decode>{" "}
+						<em>
+							<Decode>practicing.</Decode>
+						</em>
+					</h2>
 					<button onClick={start}>
 						Get started <ArrowRight />
 					</button>

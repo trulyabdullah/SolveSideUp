@@ -1,3 +1,4 @@
+import { Decode } from "./Decode";
 import {
 	useLayoutEffect,
 	useRef,
@@ -91,7 +92,12 @@ export function Shell({
 	const toggle = useRef<HTMLButtonElement>(null);
 	const location = useLocation();
 	const path = location.pathname.replace(/\/+$/, "") || "/";
-	const title = pages.find(([to]) => to === path)?.[1] ?? "Practice";
+	const index = pages.findIndex(([to]) => to === path);
+	const title = pages[index]?.[1] ?? "Practice";
+	const section = pages
+		.slice(0, index + 1)
+		.reverse()
+		.find((page) => page.length === 3)?.[2];
 	useLayoutEffect(() => {
 		const query = window.matchMedia?.("(max-width: 740px)");
 		if (!query) return;
@@ -225,14 +231,19 @@ export function Shell({
 			<main className="workspace" inert={open}>
 				<div className="page-title row spread" key={path}>
 					<div className="page-heading">
-						{path === "/" && (
+						{path === "/" ? (
 							<span className="date-caption">
 								<span className="today-marker" aria-hidden="true" />
 								{date}
 							</span>
+						) : (
+							<span className="date-caption" aria-hidden="true">
+								<span className="index-tick" />
+								{section} / {String(index + 1).padStart(2, "0")}
+							</span>
 						)}
 						<h1>
-							{title}
+							<Decode quiet>{title}</Decode>
 							<span className="title-stop" aria-hidden="true" />
 						</h1>
 					</div>

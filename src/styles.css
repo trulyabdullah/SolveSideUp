@@ -3,17 +3,17 @@
 :root {
 	font-family: "Geist Variable", system-ui, sans-serif;
 	background: #000;
-	color: #f4f6f4;
+	color: var(--ink);
 	color-scheme: dark;
 	font-size: 16px;
 	line-height: 1.5;
-	--ink: #f4f6f4;
-	--accent: #baf2d6;
-	--link: #bae6d4;
-	--muted: #a2a6a5;
-	--panel: #101211;
-	--line: #262827;
-	--green: #90e3bb;
+	--ink: #f4f4f6;
+	--accent: #e4e4e7;
+	--link: #e4e4e7;
+	--muted: #a2a2aa;
+	--panel: #111113;
+	--line: #28282c;
+	--green: #a8dfbe;
 	--mono: "Geist Mono Variable", monospace;
 	-webkit-font-smoothing: antialiased;
 }
@@ -88,7 +88,7 @@ button,
 }
 button,
 .button {
-	color: #0c1610;
+	color: #121214;
 	background: var(--accent);
 	border: 1px solid #ffffff16;
 	justify-content: center;
@@ -112,7 +112,7 @@ button:disabled {
 }
 button:where(:not(:disabled)):hover,
 .button:hover {
-	background: #d4f9e7;
+	background: #eaeaec;
 	text-decoration: none;
 }
 button:active:where(:not(:disabled)),
@@ -163,8 +163,8 @@ button.icon {
 .subtle,
 .search-controls button {
 	color: #ebebef;
-	background: #171918;
-	border: 1px solid #2c2f2e;
+	background: #18181a;
+	border: 1px solid #2e2e30;
 }
 button.icon:not(:disabled):hover,
 button.flat:not(:disabled):hover,
@@ -172,9 +172,9 @@ button.flat:not(:disabled):hover,
 button.subtle:not(:disabled):hover,
 .button.subtle:hover,
 .search-controls button:not(:disabled):hover {
-	background: #242726;
+	background: #262628;
 	color: white;
-	border-color: #33343a;
+	border-color: #353537;
 	text-decoration: none;
 }
 input:not([type="radio"], [type="checkbox"]),
@@ -182,14 +182,14 @@ select,
 textarea {
 	display: block;
 	margin-top: 0.42rem;
-	border: 1px solid #313138;
+	border: 1px solid #323234;
 	border-radius: 8px;
 	padding: 0.62rem 0.8rem;
 	min-height: 42px;
 	width: 100%;
 	min-width: 0;
 	color: var(--ink);
-	background: #101211;
+	background: #111113;
 	font-size: 0.94rem;
 	font-weight: 400;
 	outline-offset: 1px;
@@ -219,7 +219,7 @@ select option {
 			overflow: hidden;
 		}
 		select::picker-icon {
-			color: #c3cdc7;
+			color: #c9c9cb;
 			flex-shrink: 0;
 		}
 		@media (prefers-reduced-motion: no-preference) {
@@ -233,9 +233,9 @@ select option {
 		select::picker(select) {
 			margin-block: 0.35rem;
 			padding: 0.3rem;
-			border: 1px solid #37413c;
+			border: 1px solid #3d3d3f;
 			border-radius: 9px;
-			background: #131714;
+			background: #151517;
 			box-shadow: 0 10px 28px #0009;
 			max-height: min(44dvh, 20rem);
 			max-width: calc(100vw - 2rem);
@@ -246,16 +246,18 @@ select option {
 			gap: 0.75rem;
 			border-radius: 5px;
 			color: var(--ink);
-			font: 450 0.92rem/1.4 "Geist Variable", sans-serif;
+			font:
+				450 0.92rem/1.4 "Geist Variable",
+				sans-serif;
 			white-space: normal;
 			overflow-wrap: anywhere;
 		}
 		select option:checked {
 			color: var(--accent);
-			background: #20372d;
+			background: #2e2e30;
 		}
 		select option:is(:hover, :focus-visible) {
-			background: #303933;
+			background: #353537;
 			outline-offset: -2px;
 		}
 		select option::checkmark {
@@ -269,7 +271,7 @@ textarea {
 	resize: vertical;
 }
 ::placeholder {
-	color: #85858f;
+	color: #878789;
 }
 input[type="radio"],
 input[type="checkbox"] {
@@ -285,7 +287,7 @@ legend {
 	display: block;
 	font-weight: 500;
 	min-width: 0;
-	color: #e4e5eb;
+	color: #e6e6e8;
 }
 fieldset {
 	border: none;
@@ -307,16 +309,16 @@ fieldset label:where(:has(input:is([type="radio"], [type="checkbox"]))) {
 .save-status {
 	padding: 0.82rem 1rem;
 	color: #e4d9fd;
-	background: #1e1827;
+	background: #1d1d1f;
 	border-radius: 8px;
 	font-size: 0.92rem;
 	border: 1px solid #453756;
 }
 .notice,
 .save-status {
-	background: #0c2019;
+	background: #19191b;
 	color: var(--green);
-	border-color: #13362e;
+	border-color: #2a2a2c;
 }
 .success {
 	color: var(--green);
@@ -344,12 +346,12 @@ fieldset label:where(:has(input:is([type="radio"], [type="checkbox"]))) {
 	position: sticky;
 	top: 0;
 	z-index: 4;
-	border-right: 1px solid #1b1d1c;
+	border-right: 1px solid #1c1c1e;
 	padding: 1.5rem 0.85rem 1.2rem;
 	display: flex;
 	flex-direction: column;
 	overflow-y: auto;
-	background: #080909;
+	background: #09090b;
 }
 .side .brand {
 	font-size: 1.12rem;
@@ -377,7 +379,7 @@ fieldset label:where(:has(input:is([type="radio"], [type="checkbox"]))) {
 	margin-top: 0.85rem;
 }
 .nav-link {
-	color: #a9aeab;
+	color: #acacae;
 	font-size: 0.9275rem;
 	font-weight: 460;
 	gap: 0.86rem;
@@ -391,13 +393,13 @@ fieldset label:where(:has(input:is([type="radio"], [type="checkbox"]))) {
 }
 .nav-link svg {
 	flex: none;
-	color: #8e9491;
+	color: #929294;
 	width: 18px;
 	height: 18px;
 }
 .nav-link:hover,
 .nav-link.active {
-	background: #161817;
+	background: #171719;
 	color: var(--ink);
 	text-decoration: none;
 }
@@ -405,7 +407,7 @@ fieldset label:where(:has(input:is([type="radio"], [type="checkbox"]))) {
 	color: var(--ink);
 }
 .nav-link.active {
-	background: #1c1e1d;
+	background: #1d1d1f;
 	font-weight: 550;
 }
 .nav-link.active svg {
@@ -416,7 +418,7 @@ fieldset label:where(:has(input:is([type="radio"], [type="checkbox"]))) {
 kbd {
 	font: 500 0.72rem var(--mono);
 	margin-left: auto;
-	color: #c8d3cd;
+	color: #cfcfd1;
 	padding: 0.15rem 0.4rem;
 	background: #ffffff0e;
 	border-radius: 5px;
@@ -580,15 +582,15 @@ kbd {
 	margin-top: 0.35rem;
 }
 .actions button.done-action {
-	background: #193328;
+	background: #29292b;
 	color: var(--accent);
 }
 .actions button.done-action:hover {
-	background: #234836;
+	background: #39393b;
 }
 .actions button.subtle {
 	background: transparent;
-	color: #c4c6c4;
+	color: #c5c5c7;
 }
 .today-stack .panel {
 	padding-block: 1.65rem;
@@ -692,38 +694,38 @@ kbd {
 	border-radius: 50%;
 	margin: auto;
 	color: var(--link);
-	background: #13231b;
-	border: 1px solid #294637;
+	background: #1d1d1f;
+	border: 1px solid #3a3a3c;
 }
 .complete .stamp {
 	animation: finish 0.6s ease-out;
 	color: var(--green);
-	background: #0e241c;
+	background: #1c1c1e;
 }
 @keyframes finish {
 	0% {
 		transform: scale(0.45);
-		box-shadow: 0 0 #adeac277;
+		box-shadow: 0 0 #ffd1b377;
 	}
 	50% {
 		transform: scale(1.14);
 	}
 	100% {
-		box-shadow: 0 0 0 24px #adeac200;
+		box-shadow: 0 0 0 24px #ffd1b300;
 	}
 }
-em,
+em:not(:where(.landing h1 em, .landing h2 em)),
 .chip {
 	display: inline-flex;
 	color: var(--link);
 	font: 500 0.78rem var(--mono);
-	background: #18231f;
+	background: #1f1f21;
 	border-radius: 5px;
 	padding: 0.18rem 0.4rem;
 	letter-spacing: 0;
 	vertical-align: middle;
 }
-h2 em {
+h2 em:not(:where(.landing h2 em)) {
 	margin-left: 0.25rem;
 }
 .entries {
@@ -767,7 +769,7 @@ h2 em {
 	font-size: 1.02rem;
 }
 .entry-title svg {
-	color: #7e8291;
+	color: #848486;
 	width: 14px;
 }
 .meta {
@@ -775,11 +777,11 @@ h2 em {
 	flex-wrap: wrap;
 	gap: 0.35rem 0.82rem;
 	font-size: 0.84rem;
-	color: #a2a3af;
+	color: #a5a5a7;
 	margin-top: 0.36rem;
 }
 .meta .due {
-	color: #c6baf1;
+	color: #ffb07d;
 }
 .entry-main p {
 	font-size: 0.9rem;
@@ -866,8 +868,8 @@ h2 em {
 	min-height: 60px;
 	flex-direction: column;
 	gap: 6px;
-	background: #090a0a;
-	color: #dddfe8;
+	background: #0a0a0c;
+	color: #e0e0e2;
 	border-color: transparent;
 	border-radius: 6px;
 	padding: 0.3rem;
@@ -878,11 +880,11 @@ h2 em {
 	color: var(--accent);
 }
 .month button[aria-pressed="true"] {
-	background: #193329;
+	background: #29292b;
 	color: var(--accent);
 }
 .month button:not(:disabled):hover {
-	background: #242925;
+	background: #272729;
 }
 .month button span,
 .legend span {
@@ -901,7 +903,7 @@ h2 em {
 }
 .month i.amber,
 .legend i.amber {
-	background: #c1b0ed;
+	background: var(--signal);
 }
 .legend {
 	font-size: 0.86rem;
@@ -921,8 +923,8 @@ h2 em {
 	position: relative;
 }
 dialog {
-	border: 1px solid #313136;
-	background: #101211;
+	border: 1px solid #323234;
+	background: #111113;
 	color: var(--ink);
 	padding: 0;
 	border-radius: 14px;
@@ -975,7 +977,7 @@ body:has(dialog[open]) {
 .dialog-body form > section {
 	margin-top: 0.7rem;
 	padding: 1rem;
-	background: #181a19;
+	background: #19191b;
 	border-radius: 9px;
 	display: grid;
 	gap: 0.3rem;
@@ -1014,7 +1016,7 @@ body:has(dialog[open]) {
 }
 .bars button span {
 	height: 92px;
-	background: #0f1110;
+	background: #101012;
 	display: flex;
 	align-items: end;
 	width: 100%;
@@ -1030,11 +1032,11 @@ body:has(dialog[open]) {
 	color: var(--ink);
 }
 .bars button[aria-pressed="true"] span {
-	outline: 1px solid #cdbfff;
+	outline: 1px solid var(--signal);
 	outline-offset: 2px;
 }
 .bars button[aria-pressed="true"] i {
-	background: #cdbfff;
+	background: var(--signal);
 }
 .badge-shortcut {
 	width: fit-content;
@@ -1047,11 +1049,11 @@ progress {
 	border: 0;
 	border-radius: 10px;
 	overflow: hidden;
-	background: #252826;
+	background: #272729;
 	accent-color: var(--accent);
 }
 progress::-webkit-progress-bar {
-	background: #252826;
+	background: #272729;
 }
 progress::-webkit-progress-value {
 	background: var(--accent);
@@ -1101,19 +1103,19 @@ progress::-moz-progress-bar {
 	outline: 1px solid white;
 }
 .heat-0 {
-	background: #191d1c;
+	background: #1c1c1e;
 }
 .heat-1 {
-	background: #244233;
+	background: #363638;
 }
 .heat-2 {
-	background: #3a7b5a;
+	background: #9c532e;
 }
 .heat-3 {
-	background: #6cbd99;
+	background: #ea7c3f;
 }
 .heat-4 {
-	background: var(--accent);
+	background: #ffd6ab;
 }
 .scale {
 	gap: 4px;
@@ -1159,7 +1161,7 @@ progress::-moz-progress-bar {
 	grid-column: 1/-1;
 }
 .danger-page a {
-	color: #d7c8f5;
+	color: var(--signal);
 }
 .danger-page ul {
 	padding-left: 1.2rem;
@@ -1168,10 +1170,10 @@ progress::-moz-progress-bar {
 	margin: 0.46rem 0;
 }
 .danger {
-	background: #d7c8f5;
+	background: var(--signal);
 }
 .danger:not(:disabled):hover {
-	background: #baf2d6;
+	background: #dcdcde;
 }
 .handle-input {
 	position: relative;
@@ -1202,7 +1204,7 @@ progress::-moz-progress-bar {
 	width: 60px;
 	border: 1px solid var(--line);
 	border-radius: 12px;
-	background: #181e1d;
+	background: #1c1c1e;
 }
 .profile-numbers {
 	gap: 1.25rem;
@@ -1284,7 +1286,7 @@ td:nth-last-child(-n + 2) {
 	text-align: right;
 }
 .mine {
-	background: #101e18;
+	background: #19191b;
 	color: var(--accent);
 }
 summary {
@@ -1489,7 +1491,7 @@ details p {
 }
 .boot span {
 	font: 450 0.88rem var(--mono);
-	color: #cbcecc;
+	color: #cdcdcf;
 }
 .boot .tick {
 	animation: disk 1.45s ease-in-out infinite;
@@ -1544,9 +1546,9 @@ details p {
 	-webkit-appearance: none;
 	width: 45px;
 	height: 26px;
-	border: 1px solid #464c49;
+	border: 1px solid #4a4a4c;
 	border-radius: 22px;
-	background: #292d2a;
+	background: #2b2b2d;
 	cursor: pointer;
 	display: grid;
 	align-items: center;
@@ -1557,7 +1559,7 @@ details p {
 	width: 18px;
 	aspect-ratio: 1;
 	border-radius: 50%;
-	background: #dee3e1;
+	background: #e1e1e3;
 	transition: transform 0.22s;
 }
 .switch-row input:checked {
@@ -1566,7 +1568,7 @@ details p {
 }
 .switch-row input:checked:before {
 	transform: translateX(19px);
-	background: #101a17;
+	background: #161618;
 }
 .switch-row input:disabled {
 	opacity: 0.6;

@@ -559,7 +559,7 @@ function upcoming(entries: LibraryEntry[], today: string) {
 		future.map((e) => (
 			<div className="row spread" key={e.id}>
 				<span>{e.title}</span>
-				<small>{formatDay(e.dueDay)}</small>
+				<time dateTime={e.dueDay}>{formatDay(e.dueDay)}</time>
 			</div>
 		))
 	) : (

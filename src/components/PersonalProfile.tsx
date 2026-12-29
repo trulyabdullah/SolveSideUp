@@ -1,3 +1,4 @@
+import { Signal } from "./KeyMotion";
 import { Link } from "react-router";
 import { Connections } from "./Community";
 import { SymbolMark } from "./Identity";
@@ -56,6 +57,7 @@ export function PersonalProfile({
 	return (
 		<div className="stack personal">
 			<section className="panel profile-hero stack">
+				<Signal variant={2} />
 				<div className="row spread">
 					<div className="row id-line">
 						<SymbolMark handle={profile.handle} />

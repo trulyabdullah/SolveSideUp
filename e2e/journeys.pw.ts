@@ -542,7 +542,7 @@ test("public home, interactive review demo, policy links and missing page", asyn
 		await page.setViewportSize({ width: 1200, height: 630 });
 		const style = await page.addStyleTag({
 			content:
-				".landing .site-head>*:not(.brand),.trial,.review-path>p{display:none!important}.landing .site-head .brand{font-size:27px}.landing .intro{padding:64px 0 0}.landing .review-path{margin-top:42px}",
+				".landing .site-head>*:not(.brand),.trial,.platform-line{display:none!important}.landing .site-head .brand{font-size:27px}.landing .hero-stack{padding:24px 0 44px}.landing .stage-type{margin:42px auto;min-height:270px}.hero-stack>p{font-size:22px}",
 		});
 		await page.evaluate(
 			() =>
@@ -1004,6 +1004,54 @@ test("custom links stay local and invalid links do not enter the journal", async
 	await expect(page.getByText("Two Pointers")).toHaveCount(0);
 	expect(reads).toEqual([]);
 });
+test("keycaps operate the local demo and the color break ends at the FAQ", async ({
+	page,
+}) => {
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	for (const width of [390, 1280]) {
+		await page.setViewportSize({ width, height: 820 });
+		await page.goto("/?as=visitor");
+		await expect(
+			page.getByRole("heading", { name: "Solve. Recall." }),
+		).toBeVisible();
+		await expect(page.locator(".decoding i")).toHaveCount(0);
+		await page.getByRole("button", { name: "Enter a problem URL" }).click();
+		await expect(page.locator("#problem-url")).toBeFocused();
+		await page.getByRole("button", { name: "Run demo" }).click();
+		await expect(
+			page.locator(".trial").getByRole("link", { name: "Two Sum" }),
+		).toBeVisible();
+		await page.getByRole("button", { name: "Show review schedule" }).click();
+		await expect(page.locator("#schedule")).toBeInViewport();
+		await page.getByRole("button", { name: "Return to your example" }).click();
+		await expect(
+			page.getByRole("group", { name: "Sample review" }),
+		).toBeFocused();
+		await page.getByRole("link", { name: "Explore the journal" }).click();
+		await expect(page.locator("#journal")).toBeInViewport();
+		await expect(page.locator("#community")).toHaveCSS(
+			"background-color",
+			"rgb(255, 118, 44)",
+		);
+		await expect(page.locator("#faq")).not.toHaveCSS(
+			"background-color",
+			"rgb(255, 118, 44)",
+		);
+		await fits(page);
+	}
+});
+test("heading stays readable as the visual glyphs resolve", async ({
+	page,
+}) => {
+	await page.emulateMedia({ reducedMotion: "no-preference" });
+	await page.goto("/?as=visitor");
+	const title = page.getByRole("heading", { name: "Solve. Recall." });
+	await expect(
+		title.locator(".decoding i[data-letter]").first(),
+	).toBeAttached();
+	await expect(title.locator("[data-decoding]")).toHaveCount(0);
+	await expect(title.locator(".decoding i")).toHaveCount(0);
+});
 test("keyboard and reduced motion keep the schedule and sign-in dialog usable", async ({
 	page,
 }) => {
@@ -1023,7 +1071,7 @@ test("keyboard and reduced motion keep the schedule and sign-in dialog usable", 
 	await page.keyboard.press("Escape");
 	await expect(sign).toBeFocused();
 });
-test("due reviews precede metrics and the landing artwork never loads", async ({
+test("only the landing page fetches the keyboard and due reviews precede metrics", async ({
 	page,
 }) => {
 	const art: string[] = [];
@@ -1032,6 +1080,10 @@ test("due reviews precede metrics and the landing artwork never loads", async ({
 	});
 	await page.goto("/?as=visitor");
 	await expect(page.locator(".trial")).toBeVisible();
+	await expect
+		.poll(() => art.map((src) => new URL(src).pathname))
+		.toEqual(["/src/keys.webp"]);
+	art.length = 0;
 	await page.goto("/?as=demo");
 	await expect(page.locator(".start-review")).toBeVisible();
 	expect((await page.locator(".queue").boundingBox())!.y).toBeLessThan(
@@ -1425,7 +1477,7 @@ test("mobile shortcuts open the same journal and chart details follow the select
 		page
 			.getByRole("navigation", { name: "Main" })
 			.getByRole("link", { name: "Insights" }),
-	).toHaveCSS("color", "rgb(244, 246, 244)");
+	).toHaveCSS("color", "rgb(244, 244, 246)");
 	await page.keyboard.press("Escape");
 	await shortcuts.getByRole("link", { name: "Today" }).click();
 	await expect(page.getByText("2 reviews due.")).toBeVisible();

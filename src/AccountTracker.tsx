@@ -1,3 +1,4 @@
+import { Decode } from "./components/Decode";
 import { useEffect, useState, type ReactNode } from "react";
 import { Identity, useHandle } from "./components/Identity";
 import { Logo } from "./components/Shell";
@@ -161,7 +162,9 @@ export default function AccountTracker({
 		<main className="setup stack onboarding">
 			<Logo />
 			<div>
-				<h1>Set up your profile</h1>
+				<h1>
+					<Decode quiet>Set up your profile</Decode>
+				</h1>
 				<p>
 					Choose a username to continue. Display name is optional. Your profile
 					starts private. Edit both anytime in Settings.

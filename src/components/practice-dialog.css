@@ -13,8 +13,8 @@
 	right: 0;
 	top: calc(100% - 1rem);
 	z-index: 1;
-	background: #181f1c;
-	border: 1px solid #41544d;
+	background: #1c1c1e;
+	border: 1px solid #4d4d4f;
 	padding: 0.25rem;
 	border-radius: 9px;
 	box-shadow: 0 10px 32px #0008;
@@ -39,12 +39,12 @@
 }
 .label-input [role="option"]:is(:hover, [aria-selected="true"]) {
 	color: var(--accent);
-	background: #243832;
+	background: #313133;
 }
 :is(.workspace, .sample-view)
 	[data-rating]:is([data-rating="Easy"], [data-rating="High"]) {
 	--tone: #a6f0d0;
-	--shade: #163027;
+	--shade: #262628;
 }
 :is(.workspace, .sample-view) [data-rating="Medium"] {
 	--tone: #ffda96;
@@ -64,7 +64,7 @@
 		#library-language:has(option:checked:not([value=""])),
 		#library-language option:not([value=""])
 	) {
-	background-color: var(--shade, #232535);
+	background-color: var(--shade, #28282a);
 	color: var(--tone, #d0d4ff);
 }
 :is(.workspace, .sample-view)
@@ -74,8 +74,8 @@
 		[data-rating="all"]
 	),
 .workspace select[data-rating] option[value="all"] {
-	--tone: #c6ccc9;
-	--shade: #1c201f;
+	--tone: #cacacc;
+	--shade: #1f1f21;
 }
 :is(.workspace, .sample-view) span:is([data-rating], .language-pill) {
 	padding: 0.2rem 0.52rem;
@@ -96,7 +96,7 @@
 	clip-path: none;
 }
 .side .nav-link.tag-shortcut:hover {
-	background: #181d1b;
+	background: #1b1b1d;
 	color: var(--ink);
 }
 .tag-results {
@@ -143,9 +143,9 @@
 	align-items: center;
 	z-index: 120;
 	pointer-events: none;
-	background: #121917;
-	color: #eef6f2;
-	border: 1px solid #436154;
+	background: #171719;
+	color: #f4f4f6;
+	border: 1px solid #555557;
 	box-shadow: 0 15px 55px #000a;
 	padding: 0.7rem 1rem;
 	border-radius: 14px;
@@ -218,7 +218,7 @@
 }
 .workspace .practice-dialog {
 	overflow: hidden;
-	border-color: #35423e;
+	border-color: #3d3d3f;
 }
 .practice-dialog .dialog-plus {
 	position: absolute;
@@ -238,7 +238,7 @@
 	z-index: 3;
 	top: 0.8rem;
 	right: 0.8rem;
-	background: #1e2422;
+	background: #222224;
 	width: 40px;
 	height: 40px;
 }
@@ -255,7 +255,7 @@
 	position: sticky;
 	top: 0;
 	z-index: 2;
-	background: #101211;
+	background: #111113;
 	margin: 0 calc(-1 * var(--inset));
 	padding: 1.2rem 4rem 1.15rem var(--inset);
 	font-size: 1.34rem;
@@ -281,8 +281,8 @@
 	border-radius: 6px;
 }
 .practice-dialog .draft-fields > fieldset label:has(:checked) {
-	background: #a3f1d414;
-	color: #abf5d5;
+	background: #ff762c12;
+	color: var(--signal);
 }
 @media (prefers-reduced-motion: no-preference) {
 	.workspace .practice-dialog[data-closing]::backdrop {

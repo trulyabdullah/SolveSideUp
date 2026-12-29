@@ -1,3 +1,4 @@
+import { Decode } from "./Decode";
 import { Link } from "react-router";
 import { Logo } from "./Shell";
 import "./policies.css";
@@ -278,7 +279,9 @@ export function DocumentPage({
 				</nav>
 				<article key={slug}>
 					<small>Updated 27 Dec 2026</small>
-					<h1>{doc.name}</h1>
+					<h1>
+						<Decode quiet>{doc.name}</Decode>
+					</h1>
 					<p className="abstract">{doc.summary}</p>
 					{slug === "consent" && !signedIn && (
 						<p>

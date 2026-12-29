@@ -56,3 +56,23 @@ Cloudflare Pages main is live at https://solvesideup.pages.dev/ with release 4e9
 All six tasks are complete. ROADMAP.md and RELEASE.md now describe this release. Signed-in journeys used local simulated accounts. Mobile checks used Chrome emulation. No live account was changed and no new Google session was created. No database work or new packages. Working tree changes remain uncommitted. A resumed session should start with ROADMAP.md and this final entry. Do not deploy again unless the app changes or the user requests it.
 
 For a product review, open the signed-out homepage in a private tab. Try Two Sum, try both outcomes, inspect Library and Insights, follow @vector and check the Following leaderboard. Compare the signed-in controls on a phone. The live journal has its own state and writes. The demo resets on refresh. See RELEASE.md for the request and scheduling walkthrough.
+
+## New overhaul · 28 Dec 2026 · takes precedence over the earlier release
+
+Starting release 4e9e1be6. User explicitly requests complete redesign throughout, retaining existing flows, with animation on the public page and subtle feedback after login. Studied the supplied 40-second adarshg.dev recording and page. Use the pacing, scramble-to-text and single late color change as inspiration only. The user specifically rejected copying the structure and the mountain or sun. Do not use scenic art. Center the identity on coding and keyboard actions with the new original transparent code, braces and Enter keycaps. Preserve the absolute no living imagery rule, the local journal and community demos, privacy, existing functionality and mobile/desktop QA. Use Obsidian Silver on pure black, with a limited safety-orange accent corresponding to the Enter key. No auth, data model or billing changes. Implement, test, rebuild and deploy to the existing Pages project under prior authorization. Preserve the dirty working tree. Update this brief as work proceeds.
+
+### Keyboard redesign in the working tree
+
+The three nonliving keys are one 189 KB transparent WebP atlas in src/keys.webp. Their controls in [KeyMotion](src/components/KeyMotion.tsx) focus the URL field, open the sample journal and run the demo. [Decode](src/components/Decode.tsx) keeps the original words in the accessibility tree. Symbol overlays resolve once, with a shorter title reveal in the app. Reduced motion bypasses the effect. The orange Enter key is echoed by the Community chapter and selected controls. Today pairs due work with upcoming dates on wide screens, Insights puts the week first and the dial alongside, and the profile and badges use the same geometric linework as the sample community. No changes to accounts or stored data.
+
+Strict type checks and 40 unit checks passed. The browser suite is in progress. Check tmp/dialog-suite.txt before the final build. Verify the new share.png, preview the production build, publish to the existing solvesideup project and confirm production before marking the release complete.
+
+### 29 Dec 2026 · Ready for deployment
+
+The keyboard design, dashboard update, social preview and walkthrough are complete. The final Enter key submits the sample form using its HTML form attribute. After a sample solve the code key focuses the review and Enter shows the schedule. The heading now has an explicit accessible name, and narrow letters receive smaller random symbols. The orange and silver sections expand on entry and skip this movement for reduced motion.
+
+Strict TypeScript, 40 unit checks, 40 local journeys in tmp/keys-suite.txt and four preview checks passed. Normal motion checked at 390, 820, 1366 and 1920 px. For local screenshots use the fixture port 5188. The compiled build contains one WebP, the keyboard. Check the latest entry below for production status.
+
+### 29 Dec 2026 · Published and verified
+
+[Production](https://solvesideup.pages.dev/) runs [eaf308e7](https://eaf308e7.solvesideup.pages.dev/). The initial production check saw older HTML on the consent route during rollout. The repeat matched 18 routes and 22 files, confirmed anonymous access was denied on eight private resources and the network lookup, and checked the Google authorization target. All four live browser journeys passed. Account testing used local fixtures. A fresh Google login and physical phone review remain outside automation. No deployment or data migration remains pending. See [the walkthrough](RELEASE.md#how-the-homepage-works).
