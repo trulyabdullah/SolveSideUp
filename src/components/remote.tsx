@@ -67,6 +67,8 @@ export function useRemote<T>(
 				: undefined;
 	return {
 		data: current?.data,
+		previous: result,
+		loading: !current,
 		setData: (data: T) => {
 			cache?.clear();
 			cache?.set(key, { time: Date.now(), data });
@@ -85,6 +87,30 @@ export function useRemote<T>(
 		) : null,
 	};
 }
+// Only the offset may differ when showing a previous page. The scope
+// includes the tab, owner and any filters, so rows never cross lists.
+export function usePagedRemote<T>(
+	load: () => Promise<T>,
+	scope: readonly (string | boolean)[],
+	start: number,
+) {
+	const prefix = JSON.stringify(scope) + "/";
+	const remote = useRemote(load, prefix + start);
+	const previous = remote.previous;
+	const paging =
+		remote.loading &&
+		previous?.data !== undefined &&
+		previous.key.startsWith(prefix);
+	return {
+		refresh: remote.refresh,
+		state: paging ? null : remote.state,
+		data: paging ? previous.data : remote.data,
+		lastData: remote.data ?? previous?.data,
+		paging,
+		shownStart: paging ? Number(previous.key.slice(prefix.length)) : start,
+	};
+}
+
 export function useAction() {
 	const [busy, setBusy] = useState(false);
 	const [msg, setMsg] = useState<ReactNode>(null);

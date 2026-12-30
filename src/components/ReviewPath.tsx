@@ -3,7 +3,7 @@ import { defaultGaps } from "../domain/review";
 
 const stops = [5, 21, 41, 65, 95];
 const chapters = [
-	"Log a solve",
+	"Initial solve",
 	"First review",
 	"Second review",
 	"Third review",

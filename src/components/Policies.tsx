@@ -128,7 +128,7 @@ export const documents = {
 			],
 			[
 				"Verification for deletion",
-				"When you request account deletion, this tab saves your account ID and a timestamp under ssu-removal in session storage. The app uses the marker for up to ten minutes to return you to confirmation after Google verification. It clears the marker on return or cancellation. Closing the tab normally clears session storage. The marker cannot authorize a deletion by itself.",
+				"The flags ssu-curve-seen and ssu-return in session storage control the first-visit and sign-in animations in this tab. They contain no account details. When you request account deletion, this tab saves your account ID and a timestamp under ssu-removal in session storage. The app uses the marker for up to ten minutes to return you to confirmation after Google verification. It clears the marker on return or cancellation. Closing the tab normally clears session storage. The marker cannot authorize a deletion by itself.",
 			],
 			[
 				"Memory and cached files",
@@ -216,7 +216,7 @@ export const documents = {
 			],
 			[
 				"Software and design resources",
-				"The interface uses Geist and Geist Mono, Lucide and Phosphor icons, React and other open-source components. Their licences and attribution requirements apply separately. Third-party names and sign-in marks identify the relevant services. They do not indicate sponsorship.",
+				"The interface uses Archivo and Martian Mono, Lucide and Phosphor icons, React and other open-source components. Their licences and attribution requirements apply separately. Third-party names and sign-in marks identify the relevant services. They do not indicate sponsorship.",
 			],
 			[
 				"Report a rights concern",

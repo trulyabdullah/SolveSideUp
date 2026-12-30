@@ -1,7 +1,7 @@
-import { Signal } from "./KeyMotion";
-import { useState, useEffect } from "react";
-import { useAction, useRemote } from "./remote";
-import { SelectionMarker } from "./SelectionMarker";
+import { useState, useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
+import { lessMotion } from "./Heat";
+import { useAction, useRemote, usePagedRemote } from "./remote";
+import { SelectionMarker, TabPanel, TabRows } from "./SelectionMarker";
 import { PublicBadge } from "./Badges";
 import { Link, useLocation, useSearchParams } from "react-router";
 import {
@@ -253,6 +253,44 @@ function Follow({
 		</div>
 	);
 }
+// Only carry geometry across a direct profile click. Never persist it in
+// history or reuse it on reload, a modified click or a slow response.
+let origin: { handle: string; x: number; y: number; time: number } | undefined;
+function ProfileLink({ handle, children }: { handle: string; children: ReactNode }) {
+	return (
+		<Link to={"/u/" + handle} onClick={(event) => {
+			if (event.button || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || lessMotion()) return;
+			const link = event.currentTarget;
+			const source = link.querySelector("small:not(:empty)") ?? link.querySelector("b") ?? link;
+			const { x, y } = source.getBoundingClientRect();
+			origin = { handle, x, y, time: performance.now() };
+		}}>
+			{children}
+		</Link>
+	);
+}
+
+function PublicHandle({ handle }: { handle: string }) {
+	const ref = useRef<HTMLParagraphElement>(null);
+	useLayoutEffect(() => {
+		const start = origin;
+		origin = undefined;
+		const node = ref.current!;
+		if (!start || start.handle !== handle || lessMotion() ||
+			performance.now() - start.time > 1500 || !node.animate) return;
+		const end = node.getBoundingClientRect();
+		const move = node.animate(
+			[
+				{ transform: "translate(" + (start.x - end.x) + "px," + (start.y - end.y) + "px)", opacity: 0.45 },
+				{ transform: "none", opacity: 1 },
+			],
+			{ duration: 280, easing: getComputedStyle(node).getPropertyValue("--settle").trim() || "ease-out" },
+		);
+		return () => move.cancel();
+	}, [handle]);
+	return <p ref={ref}>@{handle}</p>;
+}
+
 function PersonRow({
 	owner,
 	person,
@@ -282,7 +320,7 @@ function PersonRow({
 			{person.discoverable === false ? (
 				<div>{label}</div>
 			) : (
-				<Link to={"/u/" + person.handle}>{label}</Link>
+				<ProfileLink handle={person.handle}>{label}</ProfileLink>
 			)}
 			<Follow
 				key={String(person.following)}
@@ -302,9 +340,10 @@ export function Connections({
 }) {
 	const [tab, select] = useState<NetworkTab>("following");
 	const [offset, setOffset] = useState(0);
-	const { state, data, refresh } = useRemote(
+	const { state, data, refresh, lastData, paging, shownStart } = usePagedRemote(
 		() => myNetwork(tab, offset),
-		[owner, tab, offset].join("/"),
+		["network", owner, tab],
+		offset,
 	);
 	const [notice, setNotice] = useState("");
 	return (
@@ -322,58 +361,64 @@ export function Connections({
 								setNotice("");
 							}}
 						>
-							{t === "following" ? "Following" : "Followers"} {data?.[t]}
+							{t === "following" ? "Following" : "Followers"} {lastData?.[t]}
 						</button>
 					))}
 				</div>
 			)}
-			{state}
-			{notice && (
-				<small className="success" role="status">
-					{notice}
-				</small>
-			)}
-			{data && (
-				<div>
-					{data.people.map((p) => (
-						<PersonRow
-							key={p.handle}
-							owner={owner}
-							person={p}
-							refresh={(msg) => {
-								setNotice(msg);
-								if (
-									data.people.length === 1 &&
-									offset > 0 &&
-									tab === "following"
-								)
-									setOffset(offset - 20);
-								else refresh();
-							}}
-						/>
-					))}
-					{!data.people.length && !offset && (
-						<div className="network-empty">
-							<p>
-								{tab === "following"
-									? "You’re not following anyone yet."
-									: "No followers yet."}
-							</p>
-							<Link to="/community?discover">Discover profiles →</Link>
-						</div>
-					)}
-					<PageButtons
-						start={offset}
-						update={setOffset}
-						count={data.people.length}
-						hasNext={data[tab] > offset + 20}
-					/>
-				</div>
-			)}
+			<TabPanel index={tab === "following" ? 0 : 1}>
+				{state ?? (
+					<TabRows key={tab + shownStart} paging={paging}>
+						{notice && (
+							<small className="success" role="status">
+								{notice}
+							</small>
+						)}
+						{data && (
+							<div>
+								{data.people.map((p) => (
+									<PersonRow
+										key={p.handle}
+										owner={owner}
+										person={p}
+										refresh={(msg) => {
+											setNotice(msg);
+											if (
+												data.people.length === 1 &&
+												offset > 0 &&
+												tab === "following"
+											)
+												setOffset(offset - 20);
+											else refresh();
+										}}
+									/>
+								))}
+								{!data.people.length && !shownStart && (
+									<div className="network-empty">
+										<p>
+											{tab === "following"
+												? "You’re not following anyone yet."
+												: "No followers yet."}
+										</p>
+										<Link to="/community?discover">Discover profiles →</Link>
+									</div>
+								)}
+								<PageButtons
+									start={shownStart}
+									update={setOffset}
+									count={data.people.length}
+									hasNext={data[tab] > shownStart + 20}
+								/>
+							</div>
+						)}
+					</TabRows>
+				)}
+			</TabPanel>
 			<small>People you follow can see your username.</small>
 		</section>
 	);
 }
+const communityTabs = ["Following", "Activity", "Discover"];
 export function Community({ owner }: { owner: string }) {
 	const [searchParams, setParams] = useSearchParams();
 	const tab = searchParams.has("discover")
@@ -389,7 +434,7 @@ export function Community({ owner }: { owner: string }) {
 		<section className="panel stack">
 			<div className="segmented community-tabs">
 				<SelectionMarker selection={tab} />
-				{["Following", "Activity", "Discover"].map((label) => (
+				{communityTabs.map((label) => (
 					<button
 						key={label}
 						aria-pressed={tab === label}
@@ -399,11 +444,13 @@ export function Community({ owner }: { owner: string }) {
 					</button>
 				))}
 			</div>
-			{tab === "Following" ? (
-				<Connections owner={owner} />
-			) : (
-				<CommunityResults key={tab} owner={owner} feed={tab === "Activity"} />
-			)}
+			<TabPanel index={communityTabs.indexOf(tab)}>
+				{tab === "Following" ? (
+					<Connections owner={owner} />
+				) : (
+					<CommunityResults key={tab} owner={owner} feed={tab === "Activity"} />
+				)}
+			</TabPanel>
 		</section>
 	);
 }
@@ -421,14 +468,15 @@ function CommunityResults({ owner, feed }: { owner: string; feed: boolean }) {
 	}, [query, term]);
 	const [start, update] = useState(0);
 	const [notice, setNotice] = useState("");
-	const { state, data, refresh } = useRemote(
+	const { state, data, refresh, paging, shownStart } = usePagedRemote(
 		() =>
 			community<(Person | Activity)[]>(
 				feed ? "feed" : "discover",
 				feed ? "" : term,
 				start,
 			),
-		[owner, start, term, feed].join("/"),
+		["community", owner, feed, term],
+		start,
 	);
 	return (
 		<div className="stack">
@@ -453,47 +501,55 @@ function CommunityResults({ owner, feed }: { owner: string; feed: boolean }) {
 					<small>People you follow can see your username.</small>
 				</>
 			)}
-			{state}
-			{notice && (
-				<small role="status" className="success">
-					{notice}
-				</small>
-			)}
-			{data?.length === 0 && (
-				<p className="empty">
-					{feed
-						? "No shared activity yet. Solves and published lists appear here."
-						: "No profiles found."}
-				</p>
-			)}
-			<div>
-				{data?.map((r, i) =>
-					"following" in r ? (
-						<PersonRow
-							key={r.handle}
-							owner={owner}
-							person={r}
-							refresh={(msg) => {
-								setNotice(msg);
-								refresh();
-							}}
-						/>
-					) : (
-						<div className="stat" key={i}>
-							<b>@{r.handle}</b>{" "}
-							{r.list_id ? (
-								<>
-									published <Link to={"/list/" + r.list_id}>{r.title}</Link>
-								</>
-							) : (
-								<>solved {r.title}</>
+			{state ?? (
+				<TabRows key={shownStart} paging={paging}>
+					{notice && (
+						<small role="status" className="success">
+							{notice}
+						</small>
+					)}
+					{data?.length === 0 && (
+						<p className="empty">
+							{feed
+								? "No shared activity yet. Solves and published lists appear here."
+								: "No profiles found."}
+							{feed && (
+								<Link className="flat" to="/community?discover">
+									Discover profiles →
+								</Link>
 							)}
-							<p>{formatInstant(r.happened)}</p>
-						</div>
-					),
-				)}
-			</div>
-			<PageButtons start={start} update={update} count={data?.length ?? 0} />
+						</p>
+					)}
+					<div>
+						{data?.map((r, i) =>
+							"following" in r ? (
+								<PersonRow
+									key={r.handle}
+									owner={owner}
+									person={r}
+									refresh={(msg) => {
+										setNotice(msg);
+										refresh();
+									}}
+								/>
+							) : (
+								<div className="stat" key={i}>
+									<b>@{r.handle}</b>{" "}
+									{r.list_id ? (
+										<>
+											published <Link to={"/list/" + r.list_id}>{r.title}</Link>
+										</>
+									) : (
+										<>solved {r.title}</>
+									)}
+									<p>{formatInstant(r.happened)}</p>
+								</div>
+							),
+						)}
+					</div>
+					<PageButtons start={shownStart} update={update} count={data?.length ?? 0} />
+				</TabRows>
+			)}
 		</div>
 	);
 }
@@ -503,9 +559,10 @@ export function Board() {
 	const week = selected ?? current;
 	const [following, show] = useState(false);
 	const [start, update] = useState(0);
-	const { data, state } = useRemote(
+	const { data, state, paging, shownStart } = usePagedRemote(
 		() => community<Score[]>(following ? "comparison" : "weekly", week, start),
-		[week, start, following].join(":"),
+		["scores", week, following],
+		start,
 	);
 	const move = (offset: number) => {
 		const day = shiftDay(week, offset);
@@ -513,7 +570,8 @@ export function Board() {
 		update(0);
 	};
 	return (
-		<section className="panel stack weekly">
+		<section aria-label="Weekly leaderboard" className="panel stack weekly">
+			<h2>Weekly leaderboard</h2>
 			<div className="row spread">
 				<div className="segmented">
 					<SelectionMarker selection={following} />
@@ -551,57 +609,73 @@ export function Board() {
 					</button>
 				</div>
 			</div>
-			{state}
-			{!!data?.length && (
-				<table>
-					<thead>
-						<tr>
-							<th>Rank</th>
-							<th>Username</th>
-							<th>Solved</th>
-							<th>Points</th>
-						</tr>
-					</thead>
-					<tbody>
-						{data.map((row) => (
-							<tr
-								key={row.handle}
-								data-rank={row.rank}
-								className={row.mine ? "mine" : ""}
-							>
-								<td>#{row.rank}</td>
-								<td>
-									{row.discoverable ? (
-										<Link to={"/u/" + row.handle}>@{row.handle}</Link>
-									) : (
-										"@" + row.handle
-									)}{" "}
-									{row.mine && <em>You</em>}
-								</td>
-								<td>{row.solved}</td>
-								<td>
-									<b>{row.points}</b>
-								</td>
-							</tr>
-						))}
-					</tbody>
-				</table>
-			)}
-			{data &&
-				!start &&
-				(!data.length || (following && !data.some((row) => !row.mine))) && (
-					<div className="empty">
-						<h3>
-							{following
-								? "No shared scores from people you follow."
-								: "No shared scores yet."}
-						</h3>
-						<Link to={following ? "/community?discover" : "/settings"}>
-							{following ? "Discover developers" : "Join in Settings"} →
-						</Link>
-					</div>
+			<TabPanel index={following ? 1 : 0}>
+				{state ?? (
+					<TabRows key={[week, following, shownStart].join(":")} paging={paging}>
+						{!!data?.length && (
+							<table>
+								<thead>
+									<tr>
+										<th>Rank</th>
+										<th>Username</th>
+										<th>Solved</th>
+										<th>Points</th>
+									</tr>
+								</thead>
+								<tbody>
+									{data.map((row) => (
+										<tr
+											key={row.handle}
+											data-rank={row.rank}
+											style={{ viewTransitionName: "rank-" + row.handle }}
+											className={row.mine ? "mine" : ""}
+										>
+											<td>#{row.rank}</td>
+											<td>
+												{row.discoverable ? (
+													<ProfileLink handle={row.handle}>@{row.handle}</ProfileLink>
+												) : (
+													"@" + row.handle
+												)}{" "}
+												{row.mine && <em>You</em>}
+											</td>
+											<td>{row.solved}</td>
+											<td>
+												<b>{row.points}</b>
+												<span
+													className="race"
+													aria-hidden="true"
+													style={{
+														transform:
+															"scaleX(" +
+															row.points / Math.max(1, data[0].points) +
+															")",
+													}}
+												/>
+											</td>
+										</tr>
+									))}
+								</tbody>
+							</table>
+						)}
+						{data &&
+							!shownStart &&
+							(!data.length || (following && !data.some((row) => !row.mine))) && (
+								<div className="empty">
+									<h3>
+										{following
+											? "No shared scores from people you follow."
+											: "No shared scores yet."}
+									</h3>
+									<Link to={following ? "/community?discover" : "/settings"}>
+										{following ? "Discover developers" : "Join in Settings"} →
+									</Link>
+								</div>
+							)}
+						<PageButtons start={shownStart} update={update} count={data?.length ?? 0} />
+					</TabRows>
 				)}
-			<PageButtons start={start} update={update} count={data?.length ?? 0} />
+			</TabPanel>
 			<details>
 				<summary>How scoring works</summary>
 				<p>
@@ -1012,13 +1086,12 @@ export function PublicPage({ owner }: { owner?: string }) {
 				) : (
 					<section className="panel stack">
 						<div className="profile-hero">
-							<Signal variant={2} />
 							<div className="row spread">
 								<div className="row id-line">
 									<SymbolMark handle={data.handle} />
 									<div>
 										<h1>{data.name || data.handle}</h1>
-										<p>@{data.handle}</p>
+										<PublicHandle handle={data.handle} />
 									</div>
 								</div>
 								<div className="row">

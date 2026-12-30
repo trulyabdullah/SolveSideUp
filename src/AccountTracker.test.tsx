@@ -55,9 +55,7 @@ test("settings gate the library and only a saved zone changes Yesterday", async 
 	await screen.findByText("Available");
 	await user.click(screen.getByRole("button", { name: "Continue" }));
 	expect(finishSetup).toHaveBeenCalledWith("b", "UTC", "journal", "");
-	await user.click(
-		await screen.findByRole("button", { name: "Log problem" }),
-	);
+	await user.click(await screen.findByRole("button", { name: "Log a solve" }));
 	const yesterday = await screen.findByRole<HTMLInputElement>("radio", {
 		name: "Yesterday",
 	});

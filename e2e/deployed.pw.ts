@@ -59,17 +59,11 @@ test("direct links recheck visibility after reload and recover from a network er
 test("published demo, legal pages and unknown routes", async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: "reduce" });
 	await page.goto("/");
-	const intro = page.locator(".intro");
-	await intro.getByRole("button", { name: "Try Two Sum" }).click();
-	await intro.getByRole("button", { name: "Reviewed" }).click();
+	const intro = page.locator("#journal");
+	await intro.getByRole("button", { name: /Recalled/ }).click();
 	await expect(intro.getByRole("status")).toContainText(
 		"Next review in 3 days",
 	);
-	await page
-		.locator("#journal")
-		.getByRole("button", { name: "Insights" })
-		.click();
-	await expect(page.getByText("Reviewed 1")).toBeVisible();
 	await page.goto("/#community");
 	await page.reload();
 	const social = page.locator("#community");
@@ -113,34 +107,27 @@ test("Profile and connection data stay private when signed out", async ({
 	);
 	expect(privateReads).toEqual([]);
 });
-test("mobile homepage loads the motion bundle and scrolls through the demos", async ({
+
+test("mobile instruments, privacy switch and review retry", async ({
 	page,
 }) => {
-	const errors: string[] = [];
-	page.on("pageerror", (error) => errors.push(error.message));
-	await page.setViewportSize({ width: 390, height: 844 });
-	await page.emulateMedia({ reducedMotion: "no-preference" });
+	await page.setViewportSize({ width: 390, height: 815 });
 	await page.goto("/");
-	await expect(page.locator(".story-fx")).toHaveCount(2);
-	for (const [id, name] of [
-		["journal", "Badges"],
-		["community", "Leaderboard"],
-		["community", "Profile"],
-		["journal", "Library"],
-	]) {
-		const section = page.locator("#" + id);
-		await section.evaluate(
-			(root, end) => {
-				root.scrollIntoView({
-					block: end ? "end" : "start",
-					behavior: "instant",
-				});
-			},
-			name === "Badges" || name === "Leaderboard",
-		);
-		const panel = section.locator('[data-scene="' + name + '"]');
-		await expect(panel).toHaveCSS("opacity", "1");
-		await expect(panel).toBeInViewport({ ratio: 0.97 });
-	}
-	expect(errors).toEqual([]);
+	const chart = page.getByRole("slider");
+	await chart.press("End");
+	await expect(chart).toHaveAttribute("aria-valuetext", "30 days, heat 5");
+	await page
+		.locator("#journal")
+		.getByRole("button", { name: /Needed help/ })
+		.click();
+	await expect(page.locator(".demo-answer")).toContainText(
+		"Try again tomorrow",
+	);
+	const profile = page.getByRole("switch", { name: "Public profile" });
+	await profile.click();
+	await expect(profile).toBeChecked();
+	await expect(page.locator(".signal-field")).toBeVisible();
+	expect(
+		await page.evaluate(() => document.body.scrollWidth <= innerWidth),
+	).toBeTruthy();
 });

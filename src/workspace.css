@@ -1,8 +1,10 @@
 /* The active link, tab, date and bar supply their own dimensions.
    Keep the decoration out of hit testing and the focus order. */
+:root {
+	--settle: cubic-bezier(0.22, 0.8, 0.26, 1);
+}
 .app-frame,
 .public-page {
-	--settle: cubic-bezier(0.22, 0.8, 0.26, 1);
 	--move: 240ms var(--settle);
 }
 .side nav,
@@ -36,7 +38,7 @@
 	height: 40%;
 	width: 2px;
 	border-radius: 0 10px 10px 0;
-	background: var(--signal);
+	background: var(--hot);
 }
 .side .nav-link.active,
 .side .nav-link.active:hover {
@@ -190,7 +192,35 @@
 		animation-delay: 70ms;
 	}
 }
+.tab-panel {
+	min-width: 0;
+}
+.tab-panel:has(.boot.inline) {
+	min-height: var(--tab-height, 0);
+}
+.tab-panel .boot.inline {
+	min-height: min(180px, var(--tab-height, 180px));
+}
+.tab-rows[data-paging="true"] {
+	opacity: 0.6;
+}
+@media (prefers-reduced-motion: no-preference) {
+	/* A fast response should not flash a loading icon between two tabs. */
+	.tab-panel .boot.inline {
+		animation: ink-in 140ms 100ms var(--settle) backwards;
+	}
+	.tab-rows:not([data-paging="true"]) {
+		animation: tab-in 240ms var(--settle);
+	}
+	@keyframes tab-in {
+		from {
+			transform: translateX(var(--tab-from, 8px));
+			opacity: 0;
+		}
+	}
+}
 .workspace .segmented .selection-marker {
+	transition: transform 280ms var(--settle), width 280ms var(--settle);
 	z-index: 0;
 	background: var(--accent);
 	border-radius: 2px;
@@ -224,7 +254,7 @@
 }
 .workspace .bars .selection-marker {
 	z-index: 1;
-	outline: 1px solid var(--signal);
+	outline: 1px solid var(--hot);
 	outline-offset: 2px;
 	height: 92px;
 	border-radius: 6px;
@@ -272,7 +302,7 @@
 	scale: 0.87;
 }
 .heat-grid:has(:focus-visible) button:focus-visible {
-	outline: 2px solid var(--signal);
+	outline: 2px solid var(--hot);
 }
 .heat .heat-scroll {
 	scrollbar-width: thin;
@@ -328,20 +358,13 @@
 	/* Keep landing positions stable for the shared art and typography. */
 	animation: ink-in 0.24s var(--settle) backwards;
 }
-.workspace :is(.notice, .day-summary, .network-empty),
-.workspace .connections > div:not(.segmented) {
+.workspace :is(.notice, .day-summary) {
 	animation: panel-in 0.24s var(--settle) backwards;
 }
 .app-frame .page-heading {
 	animation-duration: 0.19s;
 }
-.workspace .profile-columns,
-.workspace .dashboard {
-	animation: panel-in 0.28s 45ms var(--settle) backwards;
-}
-.workspace .entries li:nth-child(-n + 6),
-.workspace :is(.activity-line, .person-row),
-.workspace .weekly tbody tr:nth-child(-n + 6) {
+.workspace .entries li:nth-child(-n + 6) {
 	animation: ink-in 0.21s ease-out;
 }
 .workspace .weekly .week-controls strong {
@@ -359,19 +382,13 @@
 		.switch-row input
 	) {
 	transition:
-		background-color 0.18s,
-		border-color 0.18s,
-		color 0.18s,
-		scale 0.16s,
-		transform 0.16s,
-		box-shadow 0.18s;
+		background-color 140ms,
+		border-color 140ms,
+		color 140ms,
+		scale 120ms,
+		transform 120ms,
+		box-shadow 140ms;
 	touch-action: manipulation;
-}
-.app-frame button:active:not(:disabled) {
-	scale: 0.98;
-}
-.workspace button:active:is(.icon, .flat) {
-	scale: 0.94;
 }
 .workspace
 	:is(
@@ -413,10 +430,19 @@
 .workspace .toggle-filters[aria-expanded="true"] svg {
 	rotate: 180deg;
 }
-@media (max-width: 740px) {
-	.workspace .filter-selects.expanded {
-		animation: panel-in 0.21s var(--settle);
+.workspace select[data-rating],
+.workspace span[data-rating] {
+	transition: background-color 140ms, color 140ms, border-color 140ms;
+}
+@media (prefers-reduced-motion: no-preference) {
+	.filter-count {
+		animation: filter-in 160ms var(--settle);
 	}
+	@keyframes filter-in {
+		from { transform: scale(0.8); opacity: 0; }
+	}
+}
+@media (max-width: 740px) {
 	.workspace .actions button,
 	.workspace .search-controls button,
 	.workspace .page-title > button,
@@ -431,7 +457,7 @@
 .setup dialog[open] {
 	animation: open-panel 0.23s cubic-bezier(0.18, 0.84, 0.28, 1);
 }
-.workspace dialog::backdrop,
+.workspace dialog:not(.practice-dialog)::backdrop,
 .setup dialog::backdrop {
 	animation: ink-in 0.18s ease-out;
 }

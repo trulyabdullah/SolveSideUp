@@ -11,8 +11,7 @@ export type ReviewAction =
 	| "archive"
 	| "restore"
 	| "plan"
-	| "ratings"
-	| "labels"
+	| "edit"
 	| "delete";
 export type Schedule = {
 	stage: number;

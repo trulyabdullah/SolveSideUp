@@ -1,4 +1,3 @@
-import { Signal } from "./KeyMotion";
 import { useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ChevronLeft, ChevronRight, LockKeyhole } from "lucide-react";
@@ -17,7 +16,11 @@ export function PublicBadge({ title }: { title: string }) {
 	const goal = badgeGoals.find((g) => g.title === title);
 	return (
 		<span className="public-badge">
-			{goal && <BadgeArt code={goal.code} />}
+			{goal && (
+				<span className="plate">
+					#{String(badgeGoals.indexOf(goal) + 1).padStart(2, "0")}
+				</span>
+			)}
 			{goal?.label ?? title}
 		</span>
 	);
@@ -67,7 +70,6 @@ export function Badges({
 	return (
 		<div className="stack badge-page">
 			<div className="gallery-intro">
-				<Signal variant={1} />
 				{data ? (
 					<>
 						<strong>

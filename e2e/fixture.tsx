@@ -1,6 +1,6 @@
 import { createRoot } from "react-dom/client";
-import "@fontsource-variable/geist";
-import "@fontsource-variable/geist-mono";
+import "@fontsource-variable/archivo/standard.css";
+import "@fontsource-variable/martian-mono/standard.css";
 import { BrowserRouter, useLocation } from "react-router";
 import { DocumentPage, documents } from "../src/components/Policies";
 import "../src/styles.css";
@@ -9,6 +9,7 @@ import AccountTracker from "../src/AccountTracker";
 import { supabase } from "../src/lib/supabase";
 import AuthGate from "../src/AuthGate";
 import App from "../src/App";
+import "../src/thermal.css";
 import { PublicPage } from "../src/components/Community";
 
 if (import.meta.env.VITE_SUPABASE_URL !== "http://localhost:5188")
@@ -18,7 +19,6 @@ const owner =
 	sessionStorage.getItem("fixture-owner") ??
 	"demo";
 sessionStorage.setItem("fixture-owner", owner);
-const visitor = /^\/(list|u)\//.test(location.pathname);
 // The fixture client can only use the local stub server.
 if (owner === "new")
 	supabase.auth.getUser = async () => ({
@@ -35,6 +35,7 @@ if (owner === "new")
 	});
 function Fixture() {
 	const slug = useLocation().pathname.slice(1);
+	const visitor = /^(list|u)\//.test(slug);
 	if (owner !== "visitor" && Object.hasOwn(documents, slug)) {
 		return <DocumentPage slug={slug} signedIn />;
 	}

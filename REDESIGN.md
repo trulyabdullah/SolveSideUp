@@ -86,3 +86,37 @@ The user chose the Dusty Rose preview (#E8A4BD). Keep the nonliving keycaps and 
 Cloudflare Pages accepted [4d70916d](https://4d70916d.solvesideup.pages.dev/). [Story](src/components/Story.tsx) renders the existing interactive controls. [Story motion](src/components/storyMotion.ts) measures the sample rows, days, graph, selected badge and social controls before animating between them. Each handoff settles so that pausing a scroll leaves a complete panel. React keeps manual choices ahead of the automatic preview. The animation module is a separate 47.2 kB gzipped chunk for the public demos when motion is allowed and there is enough room. A denied or failed import falls back to buttons. The palette also covers the signed-in workspace, favicon and social preview. No account, backend or schema changes.
 
 Strict types, 40 unit checks, 43 local browser journeys and five preview checks passed. The calendar fixture now starts from the same example date while letting the animation clock advance. The social assertions check the exact username. See [release walkthrough](RELEASE.md#how-the-homepage-works) for the demo flow. The first production check still saw older HTML on one route. The repeat passed all 18 routes, 23 build files, eight private resources, network visibility, Google redirect and five live browser journeys, including mobile scrolling on the optimized site. Mobile checks used Chrome emulation and signed-in journeys used fixtures. No fresh Google login. This iteration is complete. Next review on a physical phone if available.
+
+### 29 Dec 2026 · Phone recording and larger transitions
+
+User wants slower, focused objects that pop or turn between the demo screens. Phone recording shows black frames around 1.76, 2.01 and 2.16 seconds while Public/Private changes. On the original build, changing privacy six times at 432 × 805 caused six animation rebuilds and a 20px height swing. Keep the existing palette, real interactive panels, manual choices, reverse scrolling, motion preferences and short-screen fallback. Verify frame continuity, creative transitions and release checks before publishing.
+
+### 29 Dec 2026 · Thermal redesign supersedes the icon experiment
+
+The user rejected the isolated spinning icons before deployment. Keep last production 4d70916d until verified. Studied andreas.vision in the browser. Its dithered framing pixels shrink into headline type, appear as preview backgrounds and return as a zoomed map. Take the continuity, purposeful whitespace, oversized type, variable scale and hover feedback. Use a single new visual language drawn from a cooling curve throughout SolveSideUp. No pasted icons, no rounded cards or pills, no living imagery and no forced slide changes. Black, white, #5B4BFF #B23BE0 #FF3D6E #FF7A1A #FFE45C. Archivo 125/800 display, normal body, Martian Mono numbers. The user provided an extensive motion spec on 29 Dec, including recalled and needed-help timings, no looping and reduced motion. Heat = 100 × 0.5 ^ (days since last practice / interval), always labelled an estimate. Show an interactive illustrative curve, one-problem demo queue and feature table. Thin rail / mobile bottom bar, L logs, 1/2 grade, Ctrl/Cmd K menu. Today coldest first, stats, heat calendar, weak topics. Library sortable table, ONE editor for all saved problem details, keep history, remove tag search from sidebar. Friends race standings and feed. Profile badge plates. Preserve existing features and security. Two new local font dependencies installed. Previous tests for the icon demo will be replaced with tests for the thermal design. Carry work through verification, deployment and recovery docs.
+
+### 29 Dec 2026 · Thermal implementation
+
+- Landing uses the shared review row, the illustrative seven-day heat curve and a single canvas that interpolates link → TOGETHER → race traces. Scroll controls the illustration. Privacy, following and ranking controls stay manual. The previous pinned scenes and GSAP are gone.
+- Today orders reviews by heat. The app uses a rail, mobile bottom bar and a geometric account mark. Library sorting and filters include tags. The single Edit dialog saves source link, title, heading, tags, languages, confidence and difficulty. Editing a URL also updates that URL in published lists. The editor warns before saving it. Settings, badges, calendar and lists remain accessible from Account and Commands.
+- Applied 20261229064247_edit_problem.sql to solvesideup-dev after checking the linked target. Rollback tests covered identity, duplicates, stale writes and preserved event/schedule references. There is no change to the Google flow. The logo introduction plays on return from the redirect.
+- At 432 × 805, a local optimized Chrome mobile emulation check sampled 100 animation frames while toggling profile privacy. Panel position, height, opacity and hit testing stayed stable. A physical handset remains unverified. See RELEASE.md for the walkthrough and reproduction commands.
+- [72f63135](https://72f63135.solvesideup.pages.dev/) is live on [Cloudflare Pages](https://solvesideup.pages.dev/). Build and strict types passed, along with 42 unit checks, 40 local browser journeys and five preview journeys. Two initial production runs each timed out once, first on Sign in and then on an unavailable public profile. All five production journeys passed together on rerun. Checks matched 18 routes and 17 assets, confirmed signed-out restrictions and verified the Google redirect target. Signed-in browser journeys used fixtures.
+
+## 30 Dec 2026 · Phase 1 approved · local only
+
+Keep local Archivo and Martian Mono with both axes, 105% / 700 headings, 87.5% mono, 16px / 1.6 body text, wider gutters, section spacing and responsive review intervals and Library columns. Passed 42 unit checks, 40 Chrome journeys, layouts at 320, 390, 820, 1366 and 1920px, production build, local Cloudflare CSP, keyboard and reduced motion checks. No deployment.
+
+## 30 Dec 2026 · Phase 2 approved · local only
+
+Keep reversible Log motion and fine-pointer URL focus, the sliding tab marker, stable counts and loading panels, route fades and confirmed review feedback. Passed 42 unit checks, 45 Chrome journeys, five viewport widths, production build and local Cloudflare keyboard, CSP and reduced motion checks. Touch tested in emulation. No deployment.
+
+## 30 Dec 2026 · Phase 3 approved · local only
+
+Keep the draggable 30-day curve and date presets, confirmed review feedback, closing queue gaps, one-time completion, tab count and profile transitions. Passed 42 unit checks, 50 Chrome journeys, five viewport widths, strict types, production build and local Cloudflare checks. Touch was tested in emulation. No deployment.
+
+Regenerated [the social preview](public/share.png) from the approved homepage with UPDATE_SOCIAL=yes. The capture hides interactive controls and checks the full time axis fits. Verified the 1200 × 630 PNG, a 480 × 240 crop, the Open Graph URL and an identical copy in the production build.
+
+## 30 Dec 2026 · Production release
+
+[9dc13d56](https://9dc13d56.solvesideup.pages.dev/) is live on [Cloudflare Pages](https://solvesideup.pages.dev/). Updated the mobile release test to expect day 30 and heat 5 at the end of the curve. All five local and five production journeys passed. The first check saw old asset references on /cookies during rollout. The complete rerun matched 18 routes and 17 assets, including share.png, and verified signed-out restrictions and the Google authorization target. No database changes.

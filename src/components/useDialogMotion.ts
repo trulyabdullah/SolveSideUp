@@ -36,12 +36,14 @@ function animatePanel(
 	const source = origin?.getBoundingClientRect();
 	const body = dialog.querySelector<HTMLElement>(".dialog-body")!;
 	const phone = window.innerWidth <= 740;
-	const duration = opening ? (phone ? 265 : 330) : phone ? 195 : 230;
+	const duration = opening ? (phone ? 280 : 320) : phone ? 200 : 220;
+	const settle =
+		getComputedStyle(dialog).getPropertyValue("--settle").trim() || "ease-out";
 	const timing: KeyframeAnimationOptions = {
 		duration,
 		fill: "both",
 		direction: opening ? "normal" : "reverse",
-		easing: opening ? "cubic-bezier(.2,.78,.22,1)" : "cubic-bezier(.4,0,.6,1)",
+		easing: opening ? settle : "cubic-bezier(.4,0,.6,1)",
 	};
 
 	// Reveal the real dialog through a moving crop. Nothing scales the type.
@@ -53,38 +55,50 @@ function animatePanel(
 		: 12;
 	const vertical = source ? Math.max(0, (box.height - source.height) / 2) : 0;
 	const horizontal = source ? Math.max(0, (box.width - source.width) / 2) : 0;
-	const sheet = getComputedStyle(dialog).backgroundColor;
-	const color = origin && getComputedStyle(origin).backgroundColor;
-	const tint = color && color !== "rgba(0, 0, 0, 0)" ? color : sheet;
-	const end = body.querySelector(".close svg")!.getBoundingClientRect();
+	const close = body.querySelector<SVGElement>(".close svg")!;
+	const end = close.getBoundingClientRect();
 	const panel = dialog.animate(
 		[
 			{
 				transform: `translate(${dx}px,${dy}px)`,
-				clipPath: `inset(${vertical}px ${horizontal}px round 6px)`,
-				backgroundColor: tint,
-				opacity: source ? 1 : 0,
+				clipPath: `inset(${vertical}px ${horizontal}px)`,
+				opacity: 0,
 			},
-			{ backgroundColor: sheet, offset: 0.58 },
+			{ opacity: 1, offset: source ? 0.18 : 1 },
 			{
 				transform: "translate(0,0)",
-				clipPath: "inset(0px 0px round 14px)",
-				backgroundColor: sheet,
-				opacity: 1,
+				clipPath: "inset(0px 0px)",
 			},
 		],
 		timing,
 	);
 
+	// Keep the first quarter of real time clear for the button. Applying
+	// the panel easing to the entire timeline would skip that pause.
 	const content = body.animate(
 		[
 			{ opacity: 0, transform: "translateY(6px)" },
-			{ opacity: 0, offset: source?.width ? 0.7 : 0 },
+			{
+				opacity: 0,
+				transform: "translateY(6px)",
+				offset: opening ? 0.25 : 0.12,
+				easing: opening ? settle : "linear",
+			},
 			{ opacity: 1, transform: "none" },
 		],
-		timing,
+		opening ? { ...timing, easing: "linear" } : timing,
 	);
 	const animations = [panel, content];
+	// Let the button and the shrinking crop trade places without a blank
+	// frame. The underlying button stays hidden while the panel is open.
+	if (origin instanceof HTMLButtonElement) {
+		animations.push(
+			origin.animate(
+				[{ opacity: 1 }, { opacity: 0, offset: 0.18 }, { opacity: 0 }],
+				timing,
+			),
+		);
+	}
 	const plus = origin?.querySelector("svg");
 	const mark = dialog.querySelector<HTMLElement>(".dialog-plus");
 	if (mark && origin?.hasAttribute("data-log-problem") && plus) {
@@ -93,22 +107,23 @@ function animatePanel(
 		const y = start.top + start.height / 2 - (box.top + box.height / 2) - dy;
 		const right = end.left + end.width / 2 - (box.left + box.width / 2);
 		const top = end.top + end.height / 2 - (box.top + box.height / 2);
+		// Complete the rotation before transferring opacity to the real X.
+		// Otherwise two partially visible icons drift past each other.
+		const aligned = `translate(${right}px,${top}px) rotate(45deg)`;
 		animations.push(
 			mark.animate(
 				[
 					{
 						opacity: 1,
 						transform: `translate(${x}px,${y}px) rotate(0deg)`,
-						color: "#101713",
 					},
-					{ opacity: 0.92, color: "#eff8f4", offset: 0.48 },
-					{
-						opacity: 0,
-						transform: `translate(${right}px,${top}px) rotate(45deg)`,
-						offset: 0.94,
-					},
-					{ opacity: 0 },
+					{ opacity: 1, offset: 0.96, transform: aligned },
+					{ opacity: 0, transform: aligned },
 				],
+				timing,
+			),
+			close.animate(
+				[{ opacity: 0 }, { opacity: 0, offset: 0.96 }, { opacity: 1 }],
 				timing,
 			),
 		);

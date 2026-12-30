@@ -1,5 +1,5 @@
 [data-dialog-origin] {
-	opacity: 0 !important;
+	opacity: 0;
 	transition: none !important;
 }
 .label-input {
@@ -8,6 +8,7 @@
 	min-width: 0;
 }
 .label-input > [role="listbox"] {
+	transform-origin: top;
 	position: absolute;
 	left: 0;
 	right: 0;
@@ -23,7 +24,16 @@
 .label-input:has(#edit-languages) > [role="listbox"],
 .label-input:has(#programming-language) > [role="listbox"] {
 	top: auto;
+	transform-origin: bottom;
 	bottom: calc(100% - 1.2rem);
+}
+@media (prefers-reduced-motion: no-preference) {
+	.label-input > [role="listbox"] {
+		animation: suggest-in 160ms var(--settle);
+	}
+	@keyframes suggest-in {
+		from { opacity: 0; transform: scaleY(0.92); }
+	}
 }
 .workspace select option[data-rating]:is(:hover, :focus-visible) {
 	outline: 1px solid var(--tone);
@@ -220,6 +230,10 @@
 	overflow: hidden;
 	border-color: #3d3d3f;
 }
+.workspace .practice-dialog::backdrop {
+	background: #000d;
+	backdrop-filter: none;
+}
 .practice-dialog .dialog-plus {
 	position: absolute;
 	left: 50%;
@@ -243,8 +257,8 @@
 	height: 40px;
 }
 .workspace .practice-dialog form {
-	--inset: clamp(1rem, 4.75vw, 1.6rem);
-	padding: 0 var(--inset) 1.2rem;
+	--inset: var(--page-inset);
+	padding: 0 var(--inset) 24px;
 	max-height: calc(92dvh - 2px);
 	overflow-y: auto;
 	overscroll-behavior: contain;
@@ -257,9 +271,8 @@
 	z-index: 2;
 	background: #111113;
 	margin: 0 calc(-1 * var(--inset));
-	padding: 1.2rem 4rem 1.15rem var(--inset);
-	font-size: 1.34rem;
-	line-height: 1.25;
+	padding: 24px 64px 24px var(--inset);
+	font-size: 1.25rem;
 	border-bottom: 1px solid #ffffff16;
 	overflow-wrap: anywhere;
 }
@@ -275,37 +288,48 @@
 	overflow: auto;
 	overscroll-behavior: contain;
 }
+.practice-dialog .draft-fields > fieldset legend {
+	margin-bottom: 8px;
+}
 .practice-dialog .draft-fields > fieldset label {
+	margin-block: 0;
 	padding: 0.45rem 0.65rem;
 	background: #ffffff06;
 	border-radius: 6px;
 }
 .practice-dialog .draft-fields > fieldset label:has(:checked) {
-	background: #e8a4bd12;
-	color: var(--signal);
+	background: #ffe45c12;
+	color: var(--hot);
 }
 @media (prefers-reduced-motion: no-preference) {
-	.workspace .practice-dialog[data-closing]::backdrop {
-		animation: dialog-dim 180ms ease-in forwards;
-	}
-	@keyframes dialog-dim {
-		to {
+	.workspace .practice-dialog::backdrop {
+		opacity: 1;
+		transition: opacity 180ms ease-out;
+		@starting-style {
 			opacity: 0;
 		}
 	}
-}
-@media (prefers-reduced-motion: reduce) {
-	.workspace .practice-dialog::backdrop {
-		animation: none;
+	.workspace .practice-dialog[data-closing]::backdrop {
+		opacity: 0;
+		transition: opacity 220ms cubic-bezier(.4, 0, .6, 1);
+	}
+	@media (max-width: 740px) {
+		.workspace .practice-dialog[data-closing]::backdrop {
+			transition-duration: 200ms;
+		}
 	}
 }
 @media (max-width: 740px) {
 	.workspace .practice-dialog form {
 		padding-bottom: max(0.65rem, env(safe-area-inset-bottom));
 	}
-	.workspace .practice-dialog .draft-fields {
-		gap: 0.72rem;
-		margin: 1rem 0 0.6rem;
+	.workspace .practice-dialog .draft-fields > fieldset {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+	.workspace .practice-dialog .draft-fields > fieldset label {
+		margin: 0;
 	}
 	.workspace
 		.practice-dialog

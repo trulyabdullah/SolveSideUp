@@ -4,7 +4,7 @@ import { useState, type PointerEvent } from "react";
 import { SelectionMarker } from "./SelectionMarker";
 import { formatDay } from "../domain/dates";
 import { shiftDay } from "../domain/practiceDay";
-import { dailyCounts } from "./ActivityMap";
+import { ActivityMap, dailyCounts } from "./ActivityMap";
 import { Link } from "react-router";
 import { Medal, ChevronRight } from "lucide-react";
 export function insights(entries: LibraryEntry[], history: Attempt[]) {
@@ -89,14 +89,10 @@ export function PracticeWeek({
 						aria-pressed={selected === day}
 						aria-label={label(day)}
 						onKeyDown={(event) => {
-							if (
-								event.key !== "ArrowRight" &&
-								event.key !== "ArrowLeft"
-							)
+							if (event.key !== "ArrowRight" && event.key !== "ArrowLeft")
 								return;
 							event.preventDefault();
-							const next =
-								index + (event.key === "ArrowRight" ? 1 : -1);
+							const next = index + (event.key === "ArrowRight" ? 1 : -1);
 							event.currentTarget.parentElement
 								?.querySelectorAll("button")
 								[next]?.focus();
@@ -110,8 +106,7 @@ export function PracticeWeek({
 						<span className="bar-track" data-day={day}>
 							<i
 								style={{
-									height:
-										((counts[day] ?? 0) / most) * 100 + "%",
+									height: ((counts[day] ?? 0) / most) * 100 + "%",
 								}}
 							/>
 							<b>{counts[day] ?? 0}</b>
@@ -162,18 +157,12 @@ export function StreakDial({
 					strokeDasharray="1 5.28"
 					strokeWidth="4"
 				/>
+				<circle cx="100" cy="100" r="86" stroke="#ffffff33" strokeWidth="6" />
 				<circle
 					cx="100"
 					cy="100"
 					r="86"
-					stroke="#ffffff33"
-					strokeWidth="6"
-				/>
-				<circle
-					cx="100"
-					cy="100"
-					r="86"
-					stroke="var(--signal)"
+					stroke="var(--hot)"
 					strokeWidth="6"
 					pathLength="100"
 					transform="rotate(-90 100 100)"
@@ -216,24 +205,37 @@ export default function Insights({
 				</Link>
 			</section>
 			<PracticeWeek key={today} history={history} today={today} />
+			<section className="panel independence">
+				<h2>Review outcomes</h2>
+				<div className="row spread">
+					{["solved", "need_help"].map((outcome, i) => (
+						<div key={outcome}>
+							<b>
+								{
+									history.filter(
+										(a) => a.kind === "review" && a.outcome === outcome,
+									).length
+								}
+							</b>{" "}
+							{i ? "Needed help" : "Recalled solo"}
+						</div>
+					))}
+				</div>
+			</section>
+			<ActivityMap days={dailyCounts(history)} today={today} />
 			<div className="dashboard">
 				<section className="panel">
 					<h2>Topic recall</h2>
 					<p>
-						Reviews completed independently. Ranking starts at five
-						attempts.
+						Reviews completed independently. Ranking starts at five attempts.
 					</p>
 					{recall.map(([topic, { won, total }]) => (
 						<div key={topic} className="stat">
 							<div className="row spread">
 								<b>{topic}</b>
 								<span>
-									{won} of {total}{" "}
-									{total < 5 ? "· unranked" : ""}
-									{total >= 5 &&
-										" · " +
-											Math.round((100 * won) / total) +
-											"%"}
+									{won} of {total} {total < 5 ? "· unranked" : ""}
+									{total >= 5 && " · " + Math.round((100 * won) / total) + "%"}
 								</span>
 							</div>
 							<progress
@@ -245,8 +247,7 @@ export default function Insights({
 					))}
 					{!recall.length && (
 						<p className="empty">
-							Complete a review with a catalog topic to see
-							recall.
+							Complete a review with a catalog topic to see recall.
 						</p>
 					)}
 				</section>
@@ -270,9 +271,7 @@ export default function Insights({
 						</div>
 					))}
 					{!languages.length && (
-						<p className="empty">
-							Add a language when logging a solve.
-						</p>
+						<p className="empty">Add a language when logging a solve.</p>
 					)}
 				</section>
 			</div>

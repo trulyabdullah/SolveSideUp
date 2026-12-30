@@ -11,13 +11,15 @@ export function dailyCounts(history: Attempt[]) {
 export function ActivityMap({
 	days,
 	today,
+	weeks = 53,
 }: {
 	days: Record<string, number>;
 	today: string;
+	weeks?: number;
 }) {
 	const [focus, set] = useState(today);
-	const start = shiftDay(monday(today), -52 * 7);
-	const keys = Array.from({ length: 371 }, (_, i) => shiftDay(start, i));
+	const start = shiftDay(monday(today), (1 - weeks) * 7);
+	const keys = Array.from({ length: weeks * 7 }, (_, i) => shiftDay(start, i));
 	const activeDays = keys.filter((k) => days[k]).length;
 	const summary = (day: string) =>
 		formatDay(day) +
@@ -38,7 +40,7 @@ export function ActivityMap({
 					{keys
 						.filter((_, i) => i % 7 === 0)
 						.map((k, i) =>
-							i < 51 && k.slice(-2) <= "07" ? (
+							i < weeks - 2 && k.slice(-2) <= "07" ? (
 								<small key={k} style={{ gridColumn: i + 1 }}>
 									{formatDay(k).slice(3, 6)}
 								</small>
@@ -53,6 +55,10 @@ export function ActivityMap({
 							<button
 								key={k}
 								className={"heat-" + Math.min(4, days[k] ?? 0)}
+								data-today={k === today || undefined}
+								style={{
+									animationDelay: (keys.indexOf(k) / keys.length) * 300 + "ms",
+								}}
 								title={summary(k)}
 								data-selected={focus === k}
 								aria-label={summary(k)}
@@ -72,8 +78,7 @@ export function ActivityMap({
 										e.currentTarget.parentElement?.children[
 											keys.indexOf(k) + offset
 										];
-									if (el instanceof HTMLButtonElement)
-										el.focus();
+									if (el instanceof HTMLButtonElement) el.focus();
 								}}
 								onFocus={() => set(k)}
 								onPointerEnter={() => set(k)}

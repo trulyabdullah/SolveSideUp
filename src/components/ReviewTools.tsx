@@ -1,11 +1,7 @@
-import { useState, type MouseEventHandler } from "react";
+import { useState } from "react";
+import { ProblemUrl, problemLink } from "./ProblemUrl";
 import { SelectionMarker } from "./SelectionMarker";
-import {
-	CalendarDays,
-	ChevronLeft,
-	ChevronRight,
-	SlidersHorizontal,
-} from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import type { LibraryEntry } from "../domain/library";
 import {
 	confidenceOptions,
@@ -53,6 +49,11 @@ export function ReviewTools({
 	close: () => void;
 }) {
 	const [mode, setMode] = useState(action);
+	const [title, setTitle] = useState(entry?.title ?? "");
+	const [url, setUrl] = useState(entry?.url ?? "");
+	const [heading, setHeading] = useState(entry?.heading ?? "");
+	const link = problemLink(url.trim());
+
 	const [tags, setTags] = useState(entry?.tags.join(", ") ?? "");
 	const [languages, setLanguages] = useState(
 		entry?.languages?.join(", ") ?? "",
@@ -61,12 +62,19 @@ export function ReviewTools({
 	const [personalDifficulty, setDifficulty] = useState(
 		entry?.personalDifficulty ?? "Unknown",
 	);
-	const [confidence, setConfidence] = useState(
-		entry?.confidence ?? "Unrated",
-	);
+	const [confidence, setConfidence] = useState(entry?.confidence ?? "Unrated");
 	const [selected, setSelected] = useState(
 		entry ? [entry.id] : ([] as string[]),
 	);
+	const changed =
+		entry &&
+		(title !== entry.title ||
+			url !== entry.url ||
+			heading !== (entry.heading ?? "") ||
+			tags !== entry.tags.join(", ") ||
+			languages !== (entry.languages ?? []).join(", ") ||
+			confidence !== entry.confidence ||
+			personalDifficulty !== entry.personalDifficulty);
 	const solved = entry?.status === "solved" ? entry : null;
 	const [gaps, setGaps] = useState((solved?.gaps ?? defaultGaps).join(", "));
 	const edited = parseGaps(gaps);
@@ -80,13 +88,13 @@ export function ReviewTools({
 	const suggested = shiftDay(today, chooseStage ? (plan?.[stage] ?? 1) : 1);
 	const targets = entries.filter((e) => selected.includes(e.id));
 	const canApply =
+		(mode !== "edit" || (!!link.link && !!title.trim())) &&
 		(mode !== "delete" || confirmed) &&
 		(mode === "plan" ? targets.length > 0 : !!entry) &&
 		!!plan &&
 		stage < plan.length;
 	const descriptions: Record<ReviewAction, string> = {
-		ratings: "Edit personal ratings",
-		labels: "Edit tags and languages",
+		edit: "Edit problem",
 		delete: "Delete problem",
 		solved: "Reviewed independently",
 		need_help: "Need help",
@@ -110,8 +118,7 @@ export function ReviewTools({
 					"archive",
 				]
 			: ["archive"];
-	if (entry && !entry.archived) available.push("ratings");
-	if (entry) available.push("labels", "delete");
+	if (entry) available.push("delete");
 	const controls = !["solved", "need_help"].includes(mode) && entry;
 	return (
 		<form
@@ -122,60 +129,87 @@ export function ReviewTools({
 				if (
 					await onChange({
 						action: mode,
-						labels:
-							mode === "labels"
+						details:
+							mode === "edit"
 								? {
+										title: title.trim(),
+										url: link.link!.href,
+										heading: heading.trim(),
 										tags: parseTags(tags),
 										languages: parseTags(languages),
+										personalDifficulty,
+										confidence,
 									}
 								: undefined,
-						targets:
-							mode === "plan" ? targets : entry ? [entry] : [],
-						ratings:
-							mode === "ratings"
-								? { personalDifficulty, confidence }
-								: undefined,
+						targets: mode === "plan" ? targets : entry ? [entry] : [],
 						date: pick ? date || suggested : undefined,
 						stage: chooseStage ? stage : undefined,
-						gaps:
-							mode === "plan" ? (edited ?? undefined) : undefined,
+						gaps: mode === "plan" ? (edited ?? undefined) : undefined,
 					})
 				)
 					close();
 			}}
 		>
-			<h2>{entry?.title ?? "Customize intervals"}</h2>
+			<h2
+				style={{
+					viewTransitionName: entry ? "problem-" + entry.id : undefined,
+				}}
+			>
+				{mode === "edit"
+					? "Edit problem"
+					: controls
+						? descriptions[mode]
+						: (entry?.title ?? "Customize intervals")}
+			</h2>
 			{controls ? (
-				<label>
-					Action
-					<select
-						value={mode}
-						onChange={(e) => {
-							setMode(e.target.value as ReviewAction);
+				mode === "edit" ? (
+					<>
+						<label>
+							Problem URL
+							<ProblemUrl value={url} onChange={setUrl} />
+						</label>
+						{!link.link && <p role="alert">{link.error}</p>}
+						{link.link && url.trim() !== entry.url && (
+							<small role="status">
+								Published lists containing this problem will show the new URL.
+								Check the link for private information before saving.
+							</small>
+						)}
+						<label>
+							Problem title
+							<input
+								value={title}
+								required
+								maxLength={200}
+								onChange={(e) => setTitle(e.target.value)}
+							/>
+						</label>
+						<label>
+							Problem heading (optional)
+							<input
+								maxLength={200}
+								value={heading}
+								onChange={(e) => setHeading(e.target.value)}
+							/>
+						</label>
+					</>
+				) : (
+					<button
+						type="button"
+						className="flat"
+						onClick={() => {
+							setMode("edit");
 							setConfirmed(false);
-							setStage(
-								e.target.value === "plan"
-									? 0
-									: (solved?.stage ?? 0),
-							);
-							setDate("");
+							setStage(solved?.stage ?? 0);
 						}}
 					>
-						{available.map((a) => (
-							<option value={a} key={a}>
-								{descriptions[a]}
-							</option>
-						))}
-					</select>
-				</label>
+						← Back to details
+					</button>
+				)
 			) : (
 				entry && (
 					<>
-						<a
-							href={entry.url}
-							target="_blank"
-							rel="noopener noreferrer"
-						>
+						<a href={entry.url} target="_blank" rel="noopener noreferrer">
 							Open problem ↗
 						</a>
 						<SelectField
@@ -210,9 +244,7 @@ export function ReviewTools({
 								.join(" → ")}
 						</p>
 					) : (
-						<p role="alert">
-							Use 1–24 whole numbers from 1 to 3650.
-						</p>
+						<p role="alert">Use 1–24 whole numbers from 1 to 3650.</p>
 					)}
 					<fieldset className="scroll">
 						<legend>Apply this version to</legend>
@@ -226,9 +258,7 @@ export function ReviewTools({
 										onChange={() =>
 											setSelected(
 												selected.includes(e.id)
-													? selected.filter(
-															(id) => id !== e.id,
-														)
+													? selected.filter((id) => id !== e.id)
 													: [...selected, e.id],
 											)
 										}
@@ -238,8 +268,8 @@ export function ReviewTools({
 							))}
 					</fieldset>
 					<small>
-						Selected entries will be active. Previous attempts stay
-						on your calendar.
+						Selected entries will be active. Previous attempts stay on your
+						calendar.
 					</small>
 				</>
 			)}
@@ -263,19 +293,17 @@ export function ReviewTools({
 			)}
 			{mode === "need_help" && (
 				<p>
-					This attempt counts. Stay at the same stage and try again
-					tomorrow or choose a later date.
+					This attempt counts. Stay at the same stage and try again tomorrow or
+					choose a later date.
 				</p>
 			)}
 			{mode === "solved" && plan && (
 				<p>
-					Record an independent review for today. Your next review
-					will be on{" "}
-					{formatDay(nextReview(today, stage, plan, "solved").dueDay)}
-					.
+					Record an independent review for today. Your next review will be on{" "}
+					{formatDay(nextReview(today, stage, plan, "solved").dueDay)}.
 				</p>
 			)}
-			{mode === "labels" && (
+			{mode === "edit" && (
 				<>
 					<LabelInput
 						id="edit-tags"
@@ -296,9 +324,9 @@ export function ReviewTools({
 			{mode === "delete" && (
 				<>
 					<p>
-						Remove this problem, reminders and list entries
-						permanently. Past solves, reviews and earned badges
-						stay. Empty published lists become private.
+						Remove this problem, reminders and list entries permanently. Past
+						solves, reviews and earned badges stay. Empty published lists become
+						private.
 					</p>
 					<label className="row">
 						<input
@@ -310,7 +338,7 @@ export function ReviewTools({
 					</label>
 				</>
 			)}
-			{mode === "ratings" && (
+			{mode === "edit" && (
 				<>
 					<SelectField
 						id="edit-difficulty"
@@ -327,48 +355,33 @@ export function ReviewTools({
 						onChange={setConfidence}
 					/>
 					<small>
-						These ratings are private and have no effect on weekly
-						points.
+						These ratings are private and have no effect on weekly points.
 					</small>
 				</>
 			)}
 			{mode === "restart" && (
 				<p>
-					Return to the first interval. Your previous attempts stay on
-					the calendar.
+					Return to the first interval. Your previous attempts stay on the
+					calendar.
 				</p>
 			)}
-			{mode === "pause" && (
-				<p>Hide this review from Today until you resume.</p>
-			)}
-			{mode === "move" && (
-				<p>Moving the reminder does not log an attempt.</p>
-			)}
+			{mode === "pause" && <p>Hide this review from Today until you resume.</p>}
+			{mode === "move" && <p>Moving the reminder does not log an attempt.</p>}
 			{mode === "archive" && (
 				<p>
-					Hide this problem and its reminders. Restore it from Library
-					at any time.
+					Hide this problem and its reminders. Restore it from Library at any
+					time.
 				</p>
 			)}
 			{pick && (
 				<label>
 					{mode === "need_help" ? "Retry date" : "Next review"}
 					<span className="date-picker">
-						<span aria-hidden="true">
-							{formatDay(date || suggested)}
-						</span>
+						<span aria-hidden="true">{formatDay(date || suggested)}</span>
 						<input
 							type="date"
-							aria-label={
-								mode === "need_help"
-									? "Retry date"
-									: "Next review"
-							}
-							min={
-								mode === "need_help"
-									? shiftDay(today, 1)
-									: today
-							}
+							aria-label={mode === "need_help" ? "Retry date" : "Next review"}
+							min={mode === "need_help" ? shiftDay(today, 1) : today}
 							value={date || suggested}
 							onChange={(e) => setDate(e.target.value)}
 							required
@@ -388,6 +401,28 @@ export function ReviewTools({
 								? "Record review"
 								: "Save changes"}
 			</button>
+			{controls && mode === "edit" && (
+				<details className="other-actions">
+					<summary>Schedule and more</summary>
+					{changed && <p>Save your changes before managing this problem.</p>}
+					{available.map((a) => (
+						<button
+							type="button"
+							key={a}
+							className="flat"
+							disabled={busy || !!changed}
+							onClick={() => {
+								setMode(a);
+								setStage(a === "plan" ? 0 : (solved?.stage ?? 0));
+								setDate("");
+								setConfirmed(false);
+							}}
+						>
+							{descriptions[a]}
+						</button>
+					))}
+				</details>
+			)}
 		</form>
 	);
 }
@@ -460,38 +495,32 @@ export function Calendar({
 				{["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map((n) => (
 					<small key={n}>{n}</small>
 				))}
-				{Array.from(
-					{ length: daysBetween(first, nextMonth) },
-					(_, i) => {
-						const key = shiftDay(first, i);
-						return (
-							<button
-								aria-label={
-									formatDay(key) +
-									(doneDays.has(key) ? " completed" : "") +
-									(dueDays.has(key) ? " due" : "")
-								}
-								style={{
-									gridColumnStart:
-										i === 0 ? start + 1 : undefined,
-								}}
-								key={key}
-								aria-pressed={key === day}
-								data-day={key}
-								className={key === today ? "today" : ""}
-								onClick={() => setDay(key)}
-							>
-								{i + 1}
-								<span>
-									{doneDays.has(key) && <i />}
-									{dueDays.has(key) && (
-										<i className="amber" />
-									)}
-								</span>
-							</button>
-						);
-					},
-				)}
+				{Array.from({ length: daysBetween(first, nextMonth) }, (_, i) => {
+					const key = shiftDay(first, i);
+					return (
+						<button
+							aria-label={
+								formatDay(key) +
+								(doneDays.has(key) ? " completed" : "") +
+								(dueDays.has(key) ? " due" : "")
+							}
+							style={{
+								gridColumnStart: i === 0 ? start + 1 : undefined,
+							}}
+							key={key}
+							aria-pressed={key === day}
+							data-day={key}
+							className={key === today ? "today" : ""}
+							onClick={() => setDay(key)}
+						>
+							{i + 1}
+							<span>
+								{doneDays.has(key) && <i />}
+								{dueDays.has(key) && <i className="amber" />}
+							</span>
+						</button>
+					);
+				})}
 			</div>
 			<div className="row legend">
 				<span>
@@ -528,23 +557,5 @@ export function Calendar({
 				)}
 			</div>
 		</section>
-	);
-}
-
-export function ManageButton({
-	onClick,
-	title,
-}: {
-	onClick: MouseEventHandler<HTMLButtonElement>;
-	title: string;
-}) {
-	return (
-		<button
-			className="icon"
-			aria-label={"Manage " + title}
-			onClick={onClick}
-		>
-			<SlidersHorizontal />
-		</button>
 	);
 }

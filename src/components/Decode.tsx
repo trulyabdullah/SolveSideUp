@@ -13,6 +13,7 @@ export function Decode({
 	const base = useRef<HTMLSpanElement>(null);
 	const ink = useRef<HTMLSpanElement>(null);
 	useLayoutEffect(() => {
+		if (typeof IntersectionObserver === "undefined") return;
 		const label = base.current,
 			overlay = ink.current;
 		if (
@@ -57,7 +58,7 @@ export function Decode({
 				overlay.replaceChildren(...glyphs);
 				label.setAttribute("data-decoding", "");
 				const start = performance.now(),
-					duration = quiet ? 215 : 570;
+					duration = quiet ? 350 : 570;
 				function resolve() {
 					const fraction = (performance.now() - start) / duration;
 					if (fraction >= 1 || reduce.matches) {

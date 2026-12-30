@@ -1,5 +1,6 @@
-import { Decode } from "./Decode";
+import { SymbolMark } from "./Identity";
 import {
+	useEffect,
 	useLayoutEffect,
 	useRef,
 	useState,
@@ -7,14 +8,20 @@ import {
 	type KeyboardEventHandler,
 	type MouseEventHandler,
 } from "react";
-import { NavLink, Link, useLocation } from "react-router";
-import { Plus, X, PanelLeftClose, PanelLeftOpen, Hash } from "lucide-react";
-import { NavigationIcon } from "./NavigationIcon";
-import { SelectionMarker } from "./SelectionMarker";
-import { RouteMotion } from "./RouteMotion";
+import { Link, useLocation, useNavigate } from "react-router";
+import {
+	Plus,
+	X,
+	Command,
+	LibraryBig,
+	ChartNoAxesColumn,
+	CalendarCheck,
+	Network,
+	ChevronUp,
+} from "lucide-react";
 import { useDialogMotion } from "./useDialogMotion";
+import { SelectionMarker } from "./SelectionMarker";
 import "./journal.css";
-
 export function Logo() {
 	return (
 		<Link className="brand" to="/" aria-label="SolveSideUp">
@@ -23,50 +30,25 @@ export function Logo() {
 		</Link>
 	);
 }
-const pages = [
-	["/", "Today", "Practice"],
-	["/library", "Library"],
-	["/calendar", "Calendar"],
-	["/insights", "Insights"],
-	["/badges", "Badges"],
-	["/lists", "My lists", "Sharing"],
-	["/community", "Community"],
-	["/leaderboard", "Leaderboard"],
-	["/profile", "Profile", "Account"],
-	["/settings", "Settings"],
-] as const;
-const shortcuts = ["/", "/library", "log", "/insights", "/profile"] as const;
 
-function QuickAccess({ log }: { log: MouseEventHandler<HTMLButtonElement> }) {
-	return (
-		<nav aria-label="Shortcuts" className="quick-access">
-			{shortcuts.map((to) => {
-				if (to === "log")
-					return (
-						<button
-							data-log-problem
-							key={to}
-							onClick={log}
-							aria-label="Log problem"
-						>
-							<Plus aria-hidden="true" />
-							Log
-						</button>
-					);
-				const label = pages.find(([path]) => path === to)![1];
-				return (
-					<NavLink key={to} to={to} end>
-						<NavigationIcon path={to} />
-						{label}
-					</NavLink>
-				);
-			})}
-		</nav>
-	);
-}
+const pages = [
+	["/", "Today", CalendarCheck],
+	["/library", "Library", LibraryBig],
+	["/insights", "Stats", ChartNoAxesColumn],
+	["/community", "Friends", Network],
+] as const;
+const extras = [
+	["/profile", "Profile"],
+	["/settings", "Settings"],
+	["/calendar", "Calendar"],
+	["/lists", "My lists"],
+	["/badges", "Badges"],
+	["/leaderboard", "Leaderboard"],
+	["/settings/delete", "Delete account"],
+] as const;
+const destinations = [...pages, ...extras];
 export function Shell({
-	tags,
-	onTag,
+	accountSeed,
 	children,
 	log,
 	account,
@@ -74,190 +56,207 @@ export function Shell({
 	date,
 }: {
 	children: ReactNode;
-	tags: string[];
-	onTag: (tag: string) => void;
 	log: MouseEventHandler<HTMLButtonElement>;
+	accountSeed: string;
 	account?: ReactNode;
 	due: number;
 	date: string;
 }) {
-	const [collapsed, setCollapsed] = useState(false);
-	const [tagQuery, searchTags] = useState<string | null>(null);
-	const matches =
-		tagQuery === null
-			? []
-			: tags.filter((tag) => tag.includes(tagQuery.trim().toLowerCase()));
-	const [open, setOpen] = useState(false);
-	const [phone, setPhone] = useState(false);
-	const toggle = useRef<HTMLButtonElement>(null);
-	const location = useLocation();
+	const location = useLocation(),
+		navigate = useNavigate();
 	const path = location.pathname.replace(/\/+$/, "") || "/";
-	const index = pages.findIndex(([to]) => to === path);
-	const title = pages[index]?.[1] ?? "Practice";
-	const section = pages
-		.slice(0, index + 1)
-		.reverse()
-		.find((page) => page.length === 3)?.[2];
+	const [menu, setMenu] = useState<"Commands" | "Account">(),
+		[search, find] = useState("");
+	const [intro] = useState(() => {
+		try {
+			return !!sessionStorage.getItem("ssu-return");
+		} catch {
+			return false;
+		}
+	});
 	useLayoutEffect(() => {
-		const query = window.matchMedia?.("(max-width: 740px)");
-		if (!query) return;
-		const moveControls = () => setPhone(query.matches);
-		moveControls();
-		query.addEventListener("change", moveControls);
-		return () => query.removeEventListener("change", moveControls);
+		try {
+			sessionStorage.removeItem("ssu-return");
+		} catch {
+			/* optional */
+		}
 	}, []);
+	const logButton = useRef<HTMLButtonElement>(null);
+	const title = destinations.find(([to]) => to === path)?.[1] ?? "Today";
+	useEffect(() => {
+		// AuthGate sets the route's base title in its effect. Apply the count
+		// after that effect and remove it when leaving the signed-in shell.
+		let active = true;
+		const update = () => {
+			if (!active || !due) return;
+			document.title = "(" + due + ") " + document.title;
+		};
+		queueMicrotask(update);
+		return () => {
+			active = false;
+			document.title = document.title.replace(/^\(\d+\) /, "");
+		};
+	}, [path, due]);
 	useLayoutEffect(() => {
-		setOpen(false);
-	}, [location.key]);
+		setMenu(undefined);
+		find("");
+		if (scrollY || scrollX) window.scrollTo(0, 0);
+	}, [path]);
 	useLayoutEffect(() => {
-		if (!open) return;
-		const desktop = window.matchMedia("(min-width: 941px)");
-		const closeMenu = () => setOpen(false);
-		desktop.addEventListener("change", closeMenu);
-		return () => desktop.removeEventListener("change", closeMenu);
-	}, [open]);
+		function commands(e: KeyboardEvent) {
+			if (
+				(e.ctrlKey || e.metaKey) &&
+				e.key.toLowerCase() === "k" &&
+				!e.repeat
+			) {
+				if (!menu && document.querySelector("dialog[open]")) return;
+				e.preventDefault();
+				find("");
+				setMenu(menu ? undefined : "Commands");
+			}
+		}
+		window.addEventListener("keydown", commands);
+		return () => window.removeEventListener("keydown", commands);
+	}, [menu]);
+	const options = (menu === "Account" ? extras : destinations).filter(
+		([, name]) => name.toLowerCase().includes(search.trim().toLowerCase()),
+	);
 	return (
-		<div
-			data-page={path}
-			className={"app-frame" + (collapsed ? " collapsed" : "")}
-			onKeyDown={(e) => {
-				if (e.key === "Escape" && open && tagQuery === null) {
-					setOpen(false);
-					toggle.current?.focus();
-				}
-			}}
-		>
-			<aside className={open ? "side open" : "side"}>
-				<div className="row spread mast">
+		<div className="console-layout" data-page={path}>
+			<aside className="rail">
+				<div className={"rail-brand" + (intro ? " arriving" : "")}>
 					<Logo />
-					<button
-						className="icon fold"
-						aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-						aria-expanded={!collapsed}
-						onClick={() => setCollapsed(!collapsed)}
-					>
-						{collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
-					</button>
-					<button
-						className="mobile icon"
-						ref={toggle}
-						aria-controls="navigation-panel"
-						aria-label="Toggle menu"
-						aria-expanded={open}
-						onClick={() => setOpen(!open)}
-					>
-						<span className="menu-symbol" aria-hidden="true" />
-					</button>
+					{intro && (
+						<svg aria-hidden="true" viewBox="0 0 40 40">
+							<path
+								d="M1 23L9 23L16 7L23 33L30 17L39 17"
+								fill="none"
+								strokeWidth="3"
+								stroke="currentColor"
+							/>
+						</svg>
+					)}
 				</div>
-				<div className="side-content" id="navigation-panel">
-					<nav aria-label="Main">
-						{pages.map(([to, label, group]) => (
-							<div key={to} className={group ? "nav-start" : undefined}>
-								{group && (
-									<span aria-hidden="true" className="nav-caption">
-										{group}
-									</span>
-								)}
-								<NavLink
-									title={label}
-									aria-label={label}
-									to={to}
-									end
-									className={({ isActive }) =>
-										isActive ? "nav-link active" : "nav-link"
-									}
-									onClick={() => setOpen(false)}
-								>
-									<NavigationIcon path={to} />
-									<span>{label}</span>
-									{to === "/" && due > 0 && <b key={due}>{due}</b>}
-								</NavLink>
-								{to === "/library" && (
-									<button
-										className="nav-link tag-shortcut"
-										title="Search by tag"
-										aria-label="Search by tag"
-										onClick={() => searchTags("")}
-									>
-										<Hash />
-										<span>Search by tag</span>
-									</button>
-								)}
-							</div>
-						))}
-						<SelectionMarker selection={location.pathname} />
-					</nav>
-					<div className="account">{account}</div>
+				<nav aria-label="Main">
+					<SelectionMarker selection={path} />
+					<button
+						ref={logButton}
+						className="cut"
+						data-log-problem
+						onClick={log}
+						aria-label="Log a solve"
+					>
+						<Plus />
+						<span>
+							Log <span>a solve</span>
+						</span>
+						<kbd>L</kbd>
+					</button>
+					{pages.map(([to, name, Icon]) => (
+						<Link
+							key={to}
+							to={to}
+							aria-label={name}
+							aria-current={path === to ? "page" : undefined}
+							onClick={(e) => {
+								if (
+									e.button ||
+									e.metaKey ||
+									e.ctrlKey ||
+									e.altKey ||
+									e.shiftKey
+								)
+									return;
+								e.preventDefault();
+								if (to !== path)
+									navigate(to === "/community" ? "/community?activity" : to);
+							}}
+						>
+							<Icon />
+							{name}
+							{to === "/" && due > 0 && <small>{due}</small>}
+						</Link>
+					))}
+				</nav>
+				<div className="rail-bottom">
+					<button
+						className="flat"
+						aria-label="Commands"
+						onClick={() => {
+							find("");
+							setMenu("Commands");
+						}}
+					>
+						<Command />
+						Commands <kbd>⌘ K</kbd>
+					</button>
+					<button
+						className="flat"
+						aria-label="Account"
+						onClick={() => {
+							find("");
+							setMenu("Account");
+						}}
+					>
+						<SymbolMark handle={accountSeed} />
+						Account <ChevronUp />
+					</button>
 				</div>
 			</aside>
-			{tagQuery !== null && (
-				<Modal label="Search by tag" close={() => searchTags(null)}>
-					<div className="stack">
-						<h2>Search by tag</h2>
-						<input
-							type="search"
-							aria-label="Find a private tag"
-							placeholder="Type a tag"
-							autoFocus
-							value={tagQuery}
-							onChange={(event) => searchTags(event.target.value)}
-						/>
-						<div className="tag-results">
-							{matches.length ? (
-								matches.map((tag) => (
+			<main className="workspace">
+				<header className="desk-head">
+					<h1>{title}</h1>
+					<time>{date}</time>
+				</header>
+				<div className="desk-page" key={path}>
+					{children}
+				</div>
+			</main>
+			{menu && (
+				<Modal label={menu} close={() => setMenu(undefined)}>
+					<div className="commands">
+						<h2>{menu}</h2>
+						{menu === "Commands" && (
+							<>
+								<input
+									type="search"
+									placeholder="Find a command"
+									aria-label="Find a command"
+									value={search}
+									autoFocus
+									onKeyDown={(e) => {
+										if (e.key === "Enter") {
+											e.preventDefault();
+											e.currentTarget.parentElement
+												?.querySelector<HTMLElement>("button,a")
+												?.click();
+										}
+									}}
+									onChange={(e) => find(e.target.value)}
+								/>
+								{"log a solve".includes(search.trim().toLowerCase()) && (
 									<button
-										className="subtle"
-										key={tag}
+										className="flat"
 										onClick={() => {
-											searchTags(null);
-											setOpen(false);
-											onTag(tag);
+											setMenu(undefined);
+											requestAnimationFrame(() => logButton.current?.click());
 										}}
 									>
-										#{tag}
+										Log a solve <kbd>L</kbd>
 									</button>
-								))
-							) : (
-								<p>
-									{tags.length
-										? "No matching tags."
-										: "Add private tags when logging or managing a problem."}
-								</p>
-							)}
-						</div>
+								)}
+							</>
+						)}
+						{options.map(([to, name]) => (
+							<Link key={to} to={to} onClick={() => setMenu(undefined)}>
+								{name}
+								{to === "/settings" && <small>Privacy & time zone</small>}
+							</Link>
+						))}
+						{menu === "Account" && <div className="row spread">{account}</div>}
 					</div>
 				</Modal>
 			)}
-			<main className="workspace" inert={open}>
-				<div className="page-title row spread" key={path}>
-					<div className="page-heading">
-						{path === "/" ? (
-							<span className="date-caption">
-								<span className="today-marker" aria-hidden="true" />
-								{date}
-							</span>
-						) : (
-							<span className="date-caption" aria-hidden="true">
-								<span className="index-tick" />
-								{section} / {String(index + 1).padStart(2, "0")}
-							</span>
-						)}
-						<h1>
-							<Decode quiet>{title}</Decode>
-							<span className="title-stop" aria-hidden="true" />
-						</h1>
-					</div>
-					{!phone && (
-						<button data-log-problem onClick={log}>
-							<Plus />
-							Log problem<kbd aria-hidden="true">N</kbd>
-						</button>
-					)}
-				</div>
-				{children}
-				<RouteMotion path={path} />
-			</main>
-			{phone && !open && <QuickAccess log={log} />}
 		</div>
 	);
 }
@@ -282,8 +281,11 @@ export function Modal({
 		const el = ref.current!;
 		if (el.showModal) el.showModal();
 		else el.setAttribute("open", "");
+		if (label === "Log problem" && window.matchMedia?.("(pointer: fine)").matches) {
+			el.querySelector<HTMLInputElement>("#problem-url")?.focus({ preventScroll: true });
+		}
 		return () => el.close?.();
-	}, []);
+	}, [label]);
 	const dismiss = useDialogMotion(ref, trigger);
 	const requestClose = () => {
 		if (!busy) dismiss(close);

@@ -27,6 +27,8 @@ export default function AuthGate() {
 					{
 						"": "Coding practice journal",
 						lists: "My lists",
+						insights: "Stats",
+						community: "Friends",
 						"settings/delete": "Delete account",
 					} as Record<string, string>
 				)[slug] ||
@@ -83,11 +85,7 @@ export default function AuthGate() {
 	if (path === "/settings/delete")
 		return (
 			<main className="setup stack">
-				<DeleteAccount
-					key={user.id}
-					owner={user.id}
-					email={user.email}
-				/>
+				<DeleteAccount key={user.id} owner={user.id} email={user.email} />
 			</main>
 		);
 	if (path === "/" && deletionReturn(user.id))
@@ -100,11 +98,7 @@ export default function AuthGate() {
 				suggestedName={user.user_metadata?.full_name ?? ""}
 				account={
 					<>
-						<Link
-							to="/settings"
-							className="account-name"
-							title={user.email}
-						>
+						<Link to="/settings" className="account-name" title={user.email}>
 							{user.email ?? "Signed in"}
 						</Link>
 						<AuthButton action="sign-out" />
@@ -135,6 +129,7 @@ function AuthButton({ action }: AuthButtonProps) {
 		setHasError(false);
 		try {
 			sessionStorage.removeItem("ssu-removal");
+			if (isSignIn) sessionStorage.setItem("ssu-return", "1");
 		} catch {
 			/* Storage can be disabled. */
 		}
@@ -145,8 +140,7 @@ function AuthButton({ action }: AuthButtonProps) {
 				? await supabase.auth.signInWithOAuth({
 						provider: "google",
 						options: {
-							redirectTo: new URL("/", window.location.origin)
-								.href,
+							redirectTo: new URL("/", window.location.origin).href,
 							queryParams: { prompt: "select_account" },
 						},
 					})

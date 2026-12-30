@@ -15,7 +15,7 @@
 }
 .app-frame .title-stop {
 	display: inline-block;
-	background: var(--signal);
+	background: var(--hot);
 	border-radius: 50%;
 	width: 0.129em;
 	height: 0.129em;
@@ -25,7 +25,7 @@
 	display: flex;
 	align-items: center;
 	gap: 0.5rem;
-	font-size: 0.74rem;
+	font-size: 0.875rem;
 	text-transform: uppercase;
 	letter-spacing: 0.055em;
 	margin-bottom: 0.45rem;
@@ -33,7 +33,7 @@
 .today-marker {
 	width: 6px;
 	height: 6px;
-	background: var(--signal);
+	background: var(--hot);
 	border-radius: 100%;
 }
 .app-frame .side .nav-start {
@@ -48,7 +48,8 @@
 .date-caption,
 .review-index,
 .day-readout > small {
-	font: 520 0.72rem/1.4 var(--mono);
+	font: 520 0.875rem/1.4 var(--mono);
+	font-stretch: var(--number-width);
 	letter-spacing: 0.045em;
 }
 .nav-caption {
@@ -211,7 +212,7 @@
 	color: var(--ink);
 }
 .app-frame [data-log-problem] kbd {
-	font-size: 0.72rem;
+	font-size: 0.875rem;
 	padding: 0.12rem 0.31rem;
 	border-radius: 4px;
 	border: 1px solid currentColor;
@@ -251,7 +252,7 @@
 .review-index {
 	font-variant-numeric: tabular-nums;
 	color: var(--muted);
-	font-size: 0.8rem;
+	font-size: 0.875rem;
 }
 .entries li:is(:hover, :focus-within) .review-index {
 	color: var(--accent);
@@ -295,7 +296,7 @@
 		display: none;
 	}
 	.workspace .queue .start-review {
-		font-size: 0.87rem;
+		font-size: 0.875rem;
 		min-height: 44px;
 		padding-inline: 0.8rem;
 	}
@@ -321,11 +322,11 @@
 	display: grid;
 	align-items: stretch;
 	grid-template-columns: minmax(245px, 0.88fr) minmax(0, 1.8fr);
-	gap: clamp(1.25rem, 2.25vw, 2.5rem);
+	gap: var(--section-space);
 }
 .insights-layout .dashboard {
 	grid-column: 1/-1;
-	gap: clamp(1.4rem, 3vw, 3rem);
+	gap: var(--section-space);
 }
 .workspace .insights-layout .summary {
 	display: flex;
@@ -369,7 +370,8 @@
 .workspace .summary .streak-dial h2 {
 	display: grid;
 	justify-items: center;
-	font: 500 0.75rem/1.2 var(--mono);
+	font: 500 0.875rem/1.2 var(--mono);
+	font-stretch: var(--number-width);
 	letter-spacing: 0.09em;
 	text-transform: uppercase;
 	margin: 0;
@@ -377,7 +379,7 @@
 }
 .streak-dial strong {
 	font:
-		540 31cqi/1 "Geist Variable",
+		540 31cqi/1 "Archivo Variable",
 		sans-serif;
 	letter-spacing: -0.07em;
 	color: white;
@@ -399,7 +401,8 @@
 .week-chart .bar-track b {
 	position: absolute;
 	top: 0.52rem;
-	font: 500 0.79rem/1 var(--mono);
+	font: 500 0.875rem/1 var(--mono);
+	font-stretch: var(--number-width);
 	left: 50%;
 	translate: -50%;
 	color: white;
@@ -429,13 +432,13 @@
 .day-readout > small {
 	display: block;
 	font-weight: 590;
-	font-size: 0.8rem;
+	font-size: 0.875rem;
 }
 .day-readout > div {
 	display: flex;
 	gap: 0.4rem 1.25rem;
 	flex-wrap: wrap;
-	font-size: 0.83rem;
+	font-size: 0.875rem;
 	margin-top: 0.55rem;
 }
 .day-readout b {
@@ -485,10 +488,10 @@
 		grid-area: 1/1/4/2;
 	}
 	.workspace .summary .streak-dial h2 {
-		font-size: 0.58rem;
+		font-size: 0.875rem;
 	}
 	.workspace .summary .badge-shortcut {
-		font-size: 0.86rem;
+		font-size: 0.875rem;
 		padding: 0.45rem 0.65rem;
 	}
 	.day-readout > div {
@@ -524,7 +527,7 @@
 	font-weight: 560;
 }
 .profile-columns .activity-line small {
-	font-size: 0.83rem;
+	font-size: 0.875rem;
 }
 .calendar-date {
 	display: none;
@@ -682,8 +685,8 @@
 	margin: 0 0 1rem;
 }
 .workspace .list-row {
-	padding: 1.3rem 0;
-	gap: 1.6rem;
+	padding: 24px 0;
+	gap: 24px;
 }
 .list-row > div:first-of-type {
 	flex: 1 1 160px;
@@ -691,9 +694,7 @@
 	overflow-wrap: anywhere;
 }
 .list-row h3 {
-	font-size: 1.2rem;
-	font-weight: 600;
-	letter-spacing: -0.035em;
+	font-size: 1.125rem;
 }
 .list-folder {
 	position: relative;
@@ -723,7 +724,7 @@
 	transition: transform var(--move);
 }
 .list-folder.published:before {
-	background: var(--signal);
+	background: var(--hot);
 }
 .list-folder.published:after {
 	background: var(--accent);
@@ -772,7 +773,7 @@
 }
 .gallery-intro strong {
 	font-size: 1.4rem;
-	letter-spacing: -0.045em;
+	letter-spacing: -0.02em;
 	font-weight: 540;
 }
 .gallery-intro p {
@@ -792,9 +793,6 @@
 .gallery-meter i.earned {
 	background: var(--accent);
 }
-.workspace .collection h2 {
-	letter-spacing: -0.04em;
-}
 .workspace .weekly {
 	border: 0;
 	padding-top: 0;
@@ -807,6 +805,7 @@
 }
 .weekly tbody td:first-child {
 	font: 600 1rem var(--mono);
+	font-stretch: var(--number-width);
 }
 .weekly tbody tr.mine {
 	background: #1d1d1f;
@@ -819,7 +818,12 @@
 	border: 0;
 }
 .workspace .segmented {
-	gap: clamp(0.55rem, 2vw, 1.8rem);
+	gap: 24px;
+}
+@media (max-width: 400px) {
+	.workspace .segmented {
+		gap: 16px;
+	}
 }
 .workspace .segmented button[aria-pressed="true"] {
 	color: var(--accent);
@@ -836,12 +840,11 @@
 	background: #0e0e10;
 	border-radius: 12px;
 	border: 0;
-	padding: 1.45rem;
-	margin-bottom: 1rem;
+	padding: 24px;
 }
 .workspace .preferences .switch-row {
 	transition: background-color var(--move);
-	padding-block: 1.1rem;
+	padding-block: 16px;
 }
 .workspace .preferences .switch-row:is(:hover, :focus-within) {
 	background: #0e0e10;
@@ -872,7 +875,7 @@
 		font-size: 0.9rem;
 	}
 	.workspace .preferences .zone-settings {
-		padding: 1.2rem;
+		padding: 16px;
 	}
 }
 
@@ -880,7 +883,7 @@
 .index-tick {
 	height: 1px;
 	width: 1.25rem;
-	background: var(--signal);
+	background: var(--hot);
 }
 .app-frame .page-title {
 	align-items: flex-end;
@@ -892,11 +895,12 @@
 	margin-bottom: 0.35rem;
 }
 .app-frame .page-title button kbd {
-	font: 500 0.69rem/1.1 var(--mono);
+	font: 500 0.875rem/1.1 var(--mono);
+	font-stretch: var(--number-width);
 	border-color: #8888;
 }
 .app-frame .nav-caption {
-	font-size: 0.655rem;
+	font-size: 0.875rem;
 	letter-spacing: 0.095em;
 }
 .app-frame .nav-caption:after {
@@ -917,11 +921,11 @@
 	background: linear-gradient(100deg, #28282b, #151517);
 }
 .app-frame .side .nav-link.active b {
-	background: #e8a4bd22;
+	background: #ffe45c22;
 	color: #f1b8cd;
 }
 .app-frame .side .nav-link.active svg {
-	color: var(--signal);
+	color: var(--hot);
 }
 .app-frame .side .brand {
 	letter-spacing: -0.052em;
@@ -933,7 +937,7 @@
 	}
 }
 .quick-access a.active svg {
-	color: var(--signal);
+	color: var(--hot);
 }
 .quick-access a.active {
 	color: var(--ink);
@@ -965,15 +969,13 @@
 	letter-spacing: -0.042em;
 }
 .workspace .upcoming time {
-	font: 450 0.78rem/1.45 var(--mono);
+	font: 450 0.875rem/1.45 var(--mono);
+	font-stretch: var(--number-width);
 	color: var(--muted);
 	white-space: nowrap;
 }
-.workspace .upcoming h2 {
-	letter-spacing: -0.04em;
-}
 .workspace .upcoming .flat {
-	font-size: 0.85rem;
+	font-size: 0.875rem;
 	color: #c6c6cc;
 	padding-inline: 0;
 }
@@ -984,7 +986,7 @@
 	font-weight: 470;
 }
 .workspace .today-stack .metric:first-child b {
-	color: var(--signal);
+	color: var(--hot);
 }
 @media (min-width: 741px) {
 	.workspace .queue .entries li {
@@ -1003,10 +1005,10 @@
 	}
 	.workspace .queue .review-index {
 		color: #96969f;
-		font-size: 0.69rem;
+		font-size: 0.875rem;
 	}
 	.workspace .queue .entries li:hover .review-index {
-		color: var(--signal);
+		color: var(--hot);
 	}
 	.workspace .start-review {
 		padding-inline: 1.2rem;
@@ -1087,7 +1089,7 @@
 }
 .workspace :is(.connections, .community-tabs, .weekly) .selection-marker,
 .workspace .segmented .selection-marker {
-	background: var(--signal);
+	background: var(--hot);
 }
 .workspace .library .entry-title a:hover,
 .workspace .person-row a:hover,
@@ -1101,8 +1103,8 @@
 	color: var(--ink);
 }
 .workspace .calendar.large .month .selection-marker {
-	box-shadow: inset 0 0 0 1px var(--signal);
-	outline-color: var(--signal);
+	box-shadow: inset 0 0 0 1px var(--hot);
+	outline-color: var(--hot);
 	border-radius: 9px;
 }
 .workspace .calendar .day-summary {
@@ -1120,19 +1122,19 @@
 	background: #aaaab2;
 }
 .week-chart .bars button[aria-pressed="true"] .bar-track i {
-	background: var(--signal);
+	background: var(--hot);
 }
 .week-chart .bars button[aria-pressed="true"] .bar-track b {
 	color: #fff;
 }
 .workspace .week-chart .bars .selection-marker {
-	outline-color: var(--signal);
+	outline-color: var(--hot);
 }
 .workspace .summary .badge-shortcut {
 	border-radius: 100px;
 }
 .workspace .summary .eyebrow {
-	font-size: 0.72rem;
+	font-size: 0.875rem;
 	letter-spacing: 0.09em;
 }
 .workspace .dashboard progress {
@@ -1153,9 +1155,7 @@
 		padding-block: 0;
 	}
 	.workspace .week-chart h2 {
-		font-size: 1.62rem;
-		letter-spacing: -0.054em;
-		font-weight: 510;
+		font-size: 1.125rem;
 	}
 }
 
@@ -1168,7 +1168,7 @@
 	overflow: hidden;
 	border: 1px solid var(--line);
 	background: #0e0e11;
-	padding: clamp(1.4rem, 3vw, 2.65rem);
+	padding: 32px;
 	border-radius: 18px;
 }
 .public-page .profile-hero {
@@ -1189,12 +1189,13 @@
 	mask-image: linear-gradient(to left, #000, transparent 84%);
 }
 .profile-hero .id-line :is(h1, h2) {
-	letter-spacing: -0.055em;
-	font-size: clamp(1.65rem, 2.5vw, 2.3rem);
-	font-weight: 520;
+	letter-spacing: -0.02em;
+	font-size: 1.375rem;
+	font-weight: 700;
 }
 .profile-hero .id-line p {
-	font: 450 0.87rem/1.6 var(--mono);
+	font: 450 0.875rem/1.6 var(--mono);
+	font-stretch: var(--number-width);
 }
 .profile-hero .profile-facts {
 	border-top: 1px solid #ffffff18;
@@ -1204,9 +1205,8 @@
 	color: #b4b4bd;
 }
 .profile-hero .profile-numbers strong {
-	font-size: 1.85rem;
-	letter-spacing: -0.045em;
-	font-weight: 490;
+	font: 500 1.5rem/1.25 var(--mono);
+	font-stretch: var(--number-width);
 	color: var(--ink);
 }
 .profile-hero .row .subtle {
@@ -1223,7 +1223,7 @@
 	line-height: 1.05;
 }
 .workspace .gallery-intro > .signal {
-	color: var(--signal);
+	color: var(--hot);
 	opacity: 0.75;
 }
 .workspace .gallery-meter i {
@@ -1231,7 +1231,7 @@
 	transform: skew(-17deg);
 }
 .workspace .gallery-meter i.earned {
-	background: var(--signal);
+	background: var(--hot);
 }
 .workspace .weekly tr.mine {
 	background: #271a21;
@@ -1249,12 +1249,14 @@
 .workspace .preferences .zone-settings {
 	border: 1px solid var(--line);
 }
+.zone-settings select {
+	margin-top: 0;
+}
 .workspace .preferences h2 {
-	font-size: 1.45rem;
-	letter-spacing: -0.04em;
+	font-size: 1.125rem;
 }
 .workspace .preferences input[type="checkbox"]:checked {
-	background-color: var(--signal);
+	background-color: var(--hot);
 }
 .setup.onboarding .brand {
 	padding-bottom: 1rem;
@@ -1262,8 +1264,7 @@
 }
 .setup.onboarding h1 {
 	font-size: clamp(2rem, 5vw, 2.75rem);
-	letter-spacing: -0.06em;
-	font-weight: 510;
+	letter-spacing: -0.02em;
 }
 @media (max-width: 740px) {
 	.personal .profile-hero:has(.id-line),
@@ -1289,7 +1290,7 @@
 		gap: 0.75rem;
 	}
 	.profile-hero .profile-numbers strong {
-		font-size: 1.56rem;
+		font-size: 1.25rem;
 	}
 	.profile-hero .profile-facts {
 		padding-top: 1rem;
@@ -1299,7 +1300,7 @@
 		margin-top: 1.3rem;
 	}
 	.profile-hero .id-line :is(h1, h2) {
-		font-size: 1.45rem;
+		font-size: 1.25rem;
 	}
 	.workspace .preferences .switch-row {
 		padding-block: 1rem;

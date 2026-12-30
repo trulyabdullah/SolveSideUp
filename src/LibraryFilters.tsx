@@ -76,7 +76,7 @@ export default function LibraryFilters({
 					onClick={() => setExpanded(!expanded)}
 				>
 					<ListFilter />
-					{count > 0 ? count : null}
+					{count > 0 && <span className="filter-count" key={count}>{count}</span>}
 				</button>
 				<button
 					type="button"
@@ -86,10 +86,8 @@ export default function LibraryFilters({
 					Clear
 				</button>
 			</div>
-			<div
-				id="filter-selects"
-				className={"filter-selects" + (expanded ? " expanded" : "")}
-			>
+			<div className="filter-disclosure" data-open={expanded}>
+			<div id="filter-selects" className="filter-selects">
 				<SelectField
 					id="library-status"
 					label="Status"
@@ -156,6 +154,7 @@ export default function LibraryFilters({
 						onFiltersChange({ ...filters, confidence })
 					}
 				/>
+			</div>
 			</div>
 		</div>
 	);

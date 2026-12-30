@@ -53,7 +53,7 @@ export function ComputerLoader({
 						width="6"
 						height="4"
 						rx="1"
-						fill="var(--signal)"
+						fill="var(--hot)"
 					/>
 				))}
 				<path stroke="#939397" strokeWidth="3" d="M32 70h22" />

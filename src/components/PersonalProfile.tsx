@@ -1,11 +1,9 @@
-import { Signal } from "./KeyMotion";
 import { Link } from "react-router";
 import { Connections } from "./Community";
 import { SymbolMark } from "./Identity";
 import { useRemote } from "./remote";
 import { awards, getProfile } from "../lib/community";
 import { badgeGoals } from "../domain/badges";
-import { BadgeArt } from "./BadgeArt";
 import { streaks, type Attempt } from "../domain/review";
 import { formatDay } from "../domain/dates";
 import type { LibraryEntry } from "../domain/library";
@@ -57,7 +55,6 @@ export function PersonalProfile({
 	return (
 		<div className="stack personal">
 			<section className="panel profile-hero stack">
-				<Signal variant={2} />
 				<div className="row spread">
 					<div className="row id-line">
 						<SymbolMark handle={profile.handle} />
@@ -105,7 +102,9 @@ export function PersonalProfile({
 											aria-label={goal.label}
 											to={"/badges?badge=" + goal.code}
 										>
-											<BadgeArt code={goal.code} />
+											<span className="plate">
+												#{String(badgeGoals.indexOf(goal) + 1).padStart(2, "0")}
+											</span>
 										</Link>
 									) : null;
 								})

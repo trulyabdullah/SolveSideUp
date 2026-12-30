@@ -1,3 +1,4 @@
+import { Decode } from "./components/Decode";
 import { ProblemUrl, problemLink } from "./components/ProblemUrl";
 import { formatDay } from "./domain/dates";
 import { useEffect, useState, type SubmitEvent } from "react";
@@ -116,10 +117,7 @@ export default function LogSolveForm({
 			setError("Use up to 30 tags of up to 60 characters each.");
 			return;
 		}
-		if (
-			languages.length > 30 ||
-			languages.some((name) => name.length > 60)
-		) {
+		if (languages.length > 30 || languages.some((name) => name.length > 60)) {
 			setError("Use up to 30 languages of up to 60 characters each.");
 			return;
 		}
@@ -132,11 +130,7 @@ export default function LogSolveForm({
 			confidence,
 			languages,
 		};
-		if (
-			mode === "solve" &&
-			selectedDay === "yesterday" &&
-			!yesterdayAllowed
-		) {
+		if (mode === "solve" && selectedDay === "yesterday" && !yesterdayAllowed) {
 			setError("Choose Today. Yesterday was before your signup date.");
 			return;
 		}
@@ -211,16 +205,17 @@ export default function LogSolveForm({
 						onChange={(event) => setTitle(event.target.value)}
 					/>
 					{fallback && !title && (
-						<small>Suggested title · Type to override</small>
+						<small>
+							Suggested title · <Decode quiet>{fallback}</Decode> · Type to
+							override
+						</small>
 					)}
 					{facts?.difficulty && (
 						<small> · Source rating {facts.difficulty}</small>
 					)}
 				</p>
 				<p>
-					<label htmlFor="problem-heading">
-						Problem heading (optional)
-					</label>
+					<label htmlFor="problem-heading">Problem heading (optional)</label>
 					<input
 						id="problem-heading"
 						maxLength={200}
@@ -314,9 +309,7 @@ export default function LogSolveForm({
 					{cleanHeading && <p>{cleanHeading}</p>}
 					<p>
 						<strong>Personal difficulty</strong>{" "}
-						<span data-rating={personalDifficulty}>
-							{personalDifficulty}
-						</span>
+						<span data-rating={personalDifficulty}>{personalDifficulty}</span>
 					</p>
 					<p>
 						<strong>Confidence</strong>{" "}
@@ -341,9 +334,7 @@ export default function LogSolveForm({
 					{mode === "solve" && (
 						<p>
 							Solved on{" "}
-							<time dateTime={practiceDay}>
-								{formatDay(practiceDay)}
-							</time>
+							<time dateTime={practiceDay}>{formatDay(practiceDay)}</time>
 						</p>
 					)}
 				</section>

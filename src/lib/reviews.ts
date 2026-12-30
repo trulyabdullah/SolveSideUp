@@ -1,5 +1,5 @@
 import type { Attempt, ReviewAction } from "../domain/review";
-import type { LibraryEntry } from "../domain/library";
+import type { BookmarkDraft, LibraryEntry } from "../domain/library";
 import { supabase } from "./supabase";
 import { toEntry, type LibraryRow } from "./practice";
 
@@ -9,14 +9,12 @@ export type ReviewChange = {
 	date?: string;
 	stage?: number;
 	gaps?: number[];
-	ratings?: Pick<LibraryEntry, "personalDifficulty" | "confidence">;
-	labels?: { tags: string[]; languages: string[] };
+	details?: BookmarkDraft;
 };
 export async function changeReviews(userId: string, change: ReviewChange) {
 	if (change.action === "delete") {
 		const [entry] = change.targets;
-		if (!entry || change.targets.length !== 1)
-			throw Error("Select one entry.");
+		if (!entry || change.targets.length !== 1) throw Error("Select one entry.");
 		const { data, error } = await supabase.rpc("delete_problem", {
 			p_owner: userId,
 			p_entry: entry.id,
@@ -25,43 +23,39 @@ export async function changeReviews(userId: string, change: ReviewChange) {
 		if (data !== entry.id) throw Error("Missing confirmation.");
 		return { removed: entry.id, entries: [], unlocked: [] };
 	}
-	if (change.action === "labels") {
+	if (change.action === "edit") {
 		const [entry] = change.targets;
-		if (!entry || !change.labels || change.targets.length !== 1)
+		if (!entry || !change.details || change.targets.length !== 1)
 			throw Error("Select one entry.");
+		const {
+			url,
+			title,
+			heading,
+			personalDifficulty,
+			confidence,
+			tags,
+			languages,
+		} = entry;
 		const { data, error } = await supabase
-			.from("library_entries")
-			.update(change.labels)
-			.eq("id", entry.id)
-			.eq("user_id", userId)
-			.select("tags,languages")
-			.single<{ tags: string[]; languages: string[] }>();
-		if (error) throw error;
-		return { entries: [{ ...entry, ...data }], unlocked: [] };
-	}
-	if (change.action === "ratings") {
-		const [entry] = change.targets;
-		if (!entry || !change.ratings || change.targets.length !== 1)
-			throw Error("Select one entry.");
-		const { error } = await supabase
-			.from("library_entries")
-			.update({
-				personal_difficulty: change.ratings.personalDifficulty,
-				confidence: change.ratings.confidence,
+			.rpc("edit_problem", {
+				p_owner: userId,
+				p_entry: entry.id,
+				p_before: {
+					url,
+					title,
+					heading: heading ?? "",
+					personalDifficulty,
+					confidence,
+					tags,
+					languages: languages ?? [],
+				},
+				p_details: change.details,
 			})
-			.eq("user_id", userId)
-			.eq("id", entry.id)
-			.eq("personal_difficulty", entry.personalDifficulty)
-			.eq("confidence", entry.confidence)
-			.select("id")
-			.single();
-		if (error?.code === "PGRST116")
-			throw {
-				code: "P0001",
-				message: "Ratings changed in another tab. Reload to see them.",
-			};
+			.single<LibraryRow>();
 		if (error) throw error;
-		return { entries: [{ ...entry, ...change.ratings }], unlocked: [] };
+		if (!data || data.id !== entry.id)
+			throw Error("Missing edit confirmation.");
+		return { entries: [toEntry(data, userId)], unlocked: [] };
 	}
 	const { data, error } = await supabase
 		.rpc("review_result", {

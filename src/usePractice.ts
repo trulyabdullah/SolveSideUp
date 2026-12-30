@@ -70,7 +70,10 @@ export function usePractice(userId: string) {
 		};
 	}, [userId, historyVersion, attempt]);
 
-	async function review(change: ReviewChange) {
+	async function review(
+		change: ReviewChange,
+		beforeCommit?: (rows: LibraryEntry[]) => Promise<void> | void,
+	) {
 		if (inFlight.current) return false;
 		inFlight.current = true;
 		setSaving("review");
@@ -78,6 +81,14 @@ export function usePractice(userId: string) {
 		setFeedback(null);
 		try {
 			const result = await changeReviews(userId, change);
+			// A visual effect must never turn a confirmed write into a retry.
+			if (beforeCommit) {
+				try {
+					await beforeCommit(result.entries);
+				} catch {
+					// The page or the animation may have gone away during the save.
+				}
+			}
 			if (result.unlocked?.length) setUnlocked(result.unlocked);
 			if (change.action === "solved" || change.action === "need_help")
 				setHistoryVersion((n) => n + 1);
@@ -91,9 +102,7 @@ export function usePractice(userId: string) {
 				);
 				pending.current.delete(result.removed);
 			}
-			const updated = new Map(
-				result.entries.map((entry) => [entry.id, entry]),
-			);
+			const updated = new Map(result.entries.map((entry) => [entry.id, entry]));
 			setEntries(
 				(rows) =>
 					rows
@@ -137,7 +146,10 @@ export function usePractice(userId: string) {
 		setAttempt((previous) => previous + 1);
 	}
 
-	async function submit(input: PracticeInput): Promise<boolean> {
+	async function submit(
+		input: PracticeInput,
+		receiptMessage?: (message: string) => void,
+	): Promise<boolean> {
 		// A ref closes the gap between two clicks before React can repaint.
 		if (inFlight.current || !entries) return false;
 		const target = input.action === "convert" ? input.entryId : "form";
@@ -168,6 +180,7 @@ export function usePractice(userId: string) {
 					: [...rows, entry];
 			});
 			setFeedback({ target, message: successMessage(receipt) });
+			receiptMessage?.(successMessage(receipt));
 			return true;
 		} catch (error) {
 			// Keep the exact request for a lost response. Edits get a fresh ID.
